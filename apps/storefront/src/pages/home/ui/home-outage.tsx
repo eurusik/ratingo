@@ -4,7 +4,7 @@ import { Button } from '@heroui/react';
 import { MY_ROUTE } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
 import { useRefreshRetry } from '@/shared/lib';
-import { ERROR_STATE_ACTION, ErrorState, ErrorStateLink } from '@/shared/ui';
+import { ERROR_STATE_ACTION, ERROR_STATE_LINK, ErrorState, ForwardLink } from '@/shared/ui';
 
 export function HomeOutage() {
   const { dict } = useTranslation();
@@ -24,7 +24,9 @@ export function HomeOutage() {
             <Button size="lg" className={ERROR_STATE_ACTION} isPending={isRetrying} onPress={retry}>
               {dict.common.retry}
             </Button>
-            <ErrorStateLink href={MY_ROUTE}>{copy.openMy}</ErrorStateLink>
+            <ForwardLink href={MY_ROUTE} className={ERROR_STATE_LINK}>
+              {copy.openMy}
+            </ForwardLink>
           </>
         }
       />

@@ -41,7 +41,7 @@ describe('RouteCommitSignal', () => {
     jest.mocked(usePathname).mockReturnValue('/browse');
     const { rerender } = render(<RouteCommitSignal />);
 
-    arriveOnNextRouteCommit({ scrollY: 640, fadesIn: false });
+    arriveOnNextRouteCommit({ scrollY: 640 });
     jest.mocked(usePathname).mockReturnValue('/my');
     rerender(<RouteCommitSignal />);
     jest.mocked(usePathname).mockReturnValue('/calendar');
@@ -52,13 +52,13 @@ describe('RouteCommitSignal', () => {
     scrollTo.mockRestore();
   });
 
-  it('fades a tab in only on platforms that expect it, and lets the fade go', () => {
+  it('fades a tab in and lets the fade go', () => {
     jest.useFakeTimers();
     jest.spyOn(window, 'scrollTo').mockImplementation(() => {});
     jest.mocked(usePathname).mockReturnValue('/browse');
     const { rerender } = render(<RouteCommitSignal />);
 
-    arriveOnNextRouteCommit({ scrollY: 0, fadesIn: true });
+    arriveOnNextRouteCommit({ scrollY: 0 });
     jest.mocked(usePathname).mockReturnValue('/my');
     rerender(<RouteCommitSignal />);
 

@@ -1,5 +1,6 @@
 'use client';
 
+import type { MouseEvent } from 'react';
 import { usePathname } from 'next/navigation';
 import { Button, Skeleton } from '@heroui/react';
 import { useAuth } from '@ratingo/web-core/auth';
@@ -21,7 +22,7 @@ import {
   isSettingsPath,
 } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
-import { LAUNCH_TARGET_PROPS } from '@/shared/lib';
+import { LAUNCH_TARGET_PROPS, fadeInOnNextRouteCommit, isPlainClick } from '@/shared/lib';
 import {
   BRAND_ICON_EM,
   BRAND_LOCKUP_STYLE,
@@ -105,6 +106,11 @@ export function SiteHeader() {
   const showsAccountOnPhone = PHONE_ACCOUNT_ROUTES.has(pathname);
   const hidesOnPhone = hasOwnPhoneHeader(pathname);
 
+  const openSection = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (!isPlainClick(event) || event.currentTarget.pathname === pathname) return;
+    fadeInOnNextRouteCommit();
+  };
+
   return (
     <header
       className={cn(
@@ -116,6 +122,7 @@ export function SiteHeader() {
       <Container className={cn(PHONE_HEADER_LINE, 'gap-4 md:h-16')}>
         <InPlaceLink
           href={HOME_ROUTE}
+          onClick={openSection}
           aria-label={dict.nav.home}
           translate="no"
           {...LAUNCH_TARGET_PROPS}
@@ -129,6 +136,7 @@ export function SiteHeader() {
             <InPlaceLink
               key={route.section}
               href={route.href}
+              onClick={openSection}
               className={LINK_CLASS}
               aria-current={isNavRouteActive(route, pathname) ? 'page' : undefined}
             >

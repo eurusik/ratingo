@@ -12,8 +12,7 @@ const TAB_ARRIVAL_ATTRIBUTE = 'data-tab-arrival';
 const TAB_ARRIVAL_MS = 320;
 
 interface RouteArrival {
-  scrollY: number;
-  fadesIn: boolean;
+  scrollY?: number;
 }
 
 let nextArrival: RouteArrival | null = null;
@@ -30,10 +29,13 @@ export function arriveOnNextRouteCommit(arrival: RouteArrival): void {
   }, PENDING_ARRIVAL_TTL_MS);
 }
 
-function arrive({ scrollY, fadesIn }: RouteArrival): void {
-  window.scrollTo(0, scrollY);
-  reportNavigationStep('tab-arrival', { scrollY, fadesIn });
-  if (!fadesIn) return;
+export function fadeInOnNextRouteCommit(): void {
+  arriveOnNextRouteCommit({});
+}
+
+function arrive({ scrollY }: RouteArrival): void {
+  if (scrollY !== undefined) window.scrollTo(0, scrollY);
+  reportNavigationStep('tab-arrival', { scrollY });
   const root = document.documentElement;
   root.setAttribute(TAB_ARRIVAL_ATTRIBUTE, '');
   clearTimeout(fadeInTimer);

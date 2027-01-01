@@ -18,10 +18,14 @@ The storefront is installed as a PWA and must feel like a native app: every tap 
 - Steps inside one route (wizard, review queue) use `changeStep` with `StepTransition`
 - A route under `app/(shell)/` gets push and pop from `template.tsx`; don't wrap it in `PageTransition` again
 - A poster or photo that exists on both screens is marked with `SHARED_ART_SOURCE` / `SHARED_ART_TARGET` and travels between them
+- A route opened by a push exports `prefetch = 'partial'` from its layout or page (`app/prefetched-shells.test.ts` checks it). Layouts and `loading.tsx` read the locale cookie, so without it the prefetched shell is empty, every push waits for the server and the old screen freezes. Dock tabs don't export it: they have a full prefetch. Don't put `prefetch={false}` on a `ForwardLink`: the shell is one small request for all links to a route and doesn't read its params
+- A push waits up to 2.5 s for its screen and then slides it in. If the screen is later than that, the transition is skipped rather than sliding the old page over itself
+- Dock tabs, the desktop header and browser back between sections fade the new screen in (`navigateToTab`, `fadeInOnNextRouteCommit`). They don't use a view transition: it would freeze the moving capsule in the dock
 
 ## Arriving content
 - Every route has a `loading.tsx` whose skeleton repeats the real layout: same bars, gaps and sizes, so nothing moves when content replaces it. Dock tab skeletons show without a delay; hiding them gave a black screen
 - Content that replaces a placeholder fades in through `Reveal` / `useContentReveal`, never with a hard cut
+- Content that a tab, chip or filter switches fades in through `SwitchedReveal`. With cached data there is no placeholder before it, and a fade from zero shows an empty frame between two lists
 - Code and data behind a tap (sheet, thread, tab) load on idle or on touch, before the tap needs them
 - Work that moves or grows the page (opening a thread, scrolling to a comment) starts after `onNavigationTransitionEnd`
 

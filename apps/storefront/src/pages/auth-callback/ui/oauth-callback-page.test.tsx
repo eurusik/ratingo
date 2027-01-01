@@ -11,6 +11,7 @@ let searchParams = new URLSearchParams();
 let provider: OAuthProvider = 'google';
 
 jest.mock('next/navigation', () => ({
+  useRouter: () => ({ back: jest.fn(), replace: jest.fn() }),
   useSearchParams: () => searchParams,
 }));
 

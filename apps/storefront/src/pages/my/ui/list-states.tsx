@@ -13,6 +13,7 @@ import {
   ListSearchSkeleton,
   MASCOT_CARD_ACTION,
   MEDIA_ROW_POSTER,
+  SwitchedReveal,
   SectionError,
   SegmentedFilterSkeleton,
   STICKY_TOOLBAR,
@@ -171,14 +172,14 @@ export function ListFailure({ onRetry, isRetrying }: ListFailureProps) {
   const { dict } = useTranslation();
 
   return (
-    <div className="py-4">
+    <SwitchedReveal className="py-4">
       <SectionError
         title={dict.my.failed}
         onRetry={onRetry}
         isRetrying={isRetrying}
         className="min-h-80"
       />
-    </div>
+    </SwitchedReveal>
   );
 }
 
@@ -192,14 +193,16 @@ interface EmptyListProps {
 
 export function EmptyList({ mascot, title, text, action, href }: EmptyListProps) {
   return (
-    <EmptyPage mascot={mascot} title={title} titleAs="h3" text={text}>
-      <ForwardLink
-        href={href}
-        className={cn(buttonVariants({ variant: 'primary' }), MASCOT_CARD_ACTION)}
-      >
-        {action}
-      </ForwardLink>
-    </EmptyPage>
+    <SwitchedReveal className="flex flex-1 flex-col">
+      <EmptyPage mascot={mascot} title={title} titleAs="h3" text={text}>
+        <ForwardLink
+          href={href}
+          className={cn(buttonVariants({ variant: 'primary' }), MASCOT_CARD_ACTION)}
+        >
+          {action}
+        </ForwardLink>
+      </EmptyPage>
+    </SwitchedReveal>
   );
 }
 

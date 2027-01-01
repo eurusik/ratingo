@@ -34,6 +34,7 @@ export {
   ERROR_STATE_TEXT,
   ERROR_STATE_TITLE,
   ErrorState,
+  ERROR_STATE_LINK,
   ErrorStateLink,
 } from './error-state/error-state';
 export { EdgeFade } from './edge-fade/edge-fade';
@@ -95,7 +96,7 @@ export { ListSearch, ListSearchSkeleton } from './list-search/list-search';
 export { LateReveal } from './late-reveal/late-reveal';
 export { ProviderMark } from './provider-mark/provider-mark';
 export { PageTransition } from './page-transition/page-transition';
-export { Reveal } from './reveal/reveal';
+export { Reveal, SwitchedReveal } from './reveal/reveal';
 export { StepTransition } from './step-transition/step-transition';
 export { Rail, RailItem } from './rail/rail';
 export { RailPager } from './rail/rail-pager';

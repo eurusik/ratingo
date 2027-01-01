@@ -61,13 +61,7 @@ function PeopleValue({ people }: { people: CreditName[] }) {
     <dd className="flex flex-col items-end gap-1 text-end text-sm font-semibold">
       {people.map((person) =>
         person.href ? (
-          <ForwardLink
-            key={person.id}
-            href={person.href}
-            rel={person.rel}
-            prefetch={false}
-            className={PERSON_LINK}
-          >
+          <ForwardLink key={person.id} href={person.href} rel={person.rel} className={PERSON_LINK}>
             {person.name}
           </ForwardLink>
         ) : (

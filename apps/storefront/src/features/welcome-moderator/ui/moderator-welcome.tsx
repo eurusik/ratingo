@@ -7,6 +7,7 @@ import { beginModeratorGuide, repeatModeratorGuide } from '@/entities/team-role'
 import { HOME_ROUTE, MODERATION_ROUTE, MY_ROUTE, isModerationPath } from '@/shared/config';
 import {
   navigateForward,
+  replaceCurrentVisit,
   useHasOpenOverlay,
   useMountedOnceOpened,
   useOnCalmMoment,
@@ -60,8 +61,12 @@ export function ModeratorWelcome() {
     dismiss();
     if (content.kind !== 'greeting') repeatModeratorGuide(user.id);
     if (pathname === MODERATION_ROUTE) scrollToTop({ movesFocus: false });
-    else if (isModerationPath(pathname)) router.replace(MODERATION_ROUTE);
-    else void navigateForward(() => router.push(MODERATION_ROUTE));
+    else if (isModerationPath(pathname)) {
+      void navigateForward(() => {
+        replaceCurrentVisit(MODERATION_ROUTE);
+        router.replace(MODERATION_ROUTE);
+      });
+    } else void navigateForward(() => router.push(MODERATION_ROUTE));
   };
 
   return (

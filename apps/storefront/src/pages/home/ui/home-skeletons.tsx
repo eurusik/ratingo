@@ -179,7 +179,8 @@ function TopThreeSkeleton() {
   );
 }
 
-export const HOME_ROOT = 'flex flex-col gap-8 pb-8 md:gap-10';
+export const HOME_SECTIONS = 'flex flex-col gap-8 md:gap-10';
+export const HOME_ROOT = `${HOME_SECTIONS} pb-8`;
 
 export function HeroSkeletons() {
   return (

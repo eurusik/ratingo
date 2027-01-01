@@ -1,6 +1,7 @@
 import { ChevronLeft } from 'lucide-react';
 import { cn } from '@ratingo/web-core/lib';
 import { BackLink } from '../back-link/back-link';
+import { SwitchedReveal } from '../reveal/reveal';
 import {
   SUB_PAGE_TITLE,
   SUB_PAGE_TOP_BAR_SLOT,
@@ -31,7 +32,9 @@ export function SubPageTopBar({
           <ChevronLeft aria-hidden className="size-6" />
         </BackLink>
       }
-      title={<span className="min-w-0 truncate text-base font-bold">{title}</span>}
+      title={
+        <SwitchedReveal className="min-w-0 truncate text-base font-bold">{title}</SwitchedReveal>
+      }
     />
   );
 }

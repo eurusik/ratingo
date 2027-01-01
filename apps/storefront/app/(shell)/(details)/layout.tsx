@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { RouteTranslationScope } from '@/app/entrypoint';
 
+export const prefetch = 'partial';
+
 export default function DetailsRouteLayout({ children }: { children: ReactNode }) {
   return (
     <RouteTranslationScope

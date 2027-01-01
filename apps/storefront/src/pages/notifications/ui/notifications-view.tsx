@@ -29,6 +29,7 @@ import {
   EmptyPage,
   ForwardLink,
   PageHeader,
+  SwitchedReveal,
   SECTION_TITLE_DESKTOP,
   SectionError,
   SegmentedFilter,
@@ -64,11 +65,13 @@ function NoNotifications({ filter }: { filter: NotificationFilter }) {
   const { allCaughtUp, empty } = dict.notifications;
 
   return (
-    <EmptyPage
-      mascot="plane"
-      title={filter === 'unread' ? allCaughtUp.title : empty}
-      text={allCaughtUp.text}
-    />
+    <SwitchedReveal className="flex flex-1 flex-col">
+      <EmptyPage
+        mascot="plane"
+        title={filter === 'unread' ? allCaughtUp.title : empty}
+        text={allCaughtUp.text}
+      />
+    </SwitchedReveal>
   );
 }
 
@@ -89,14 +92,14 @@ function NotificationList({ filter, pages, opened, onOpen }: NotificationListPro
   if (pages.isPending) return <ListSkeleton />;
   if (pages.isError) {
     return (
-      <div className="py-4">
+      <SwitchedReveal className="py-4">
         <SectionError
           title={dict.notifications.failedTitle}
           onRetry={() => void pages.refetch()}
           isRetrying={pages.isFetching}
           className="min-h-80"
         />
-      </div>
+      </SwitchedReveal>
     );
   }
 
@@ -107,7 +110,7 @@ function NotificationList({ filter, pages, opened, onOpen }: NotificationListPro
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <SwitchedReveal className="flex flex-col gap-3">
       {groupByAge(items, now).map(({ group, items: groupItems }) => (
         <section key={group} aria-labelledby={`notifications-${group}`}>
           <h2 id={`notifications-${group}`} className="mb-1.5 text-sm font-bold text-muted">
@@ -138,7 +141,7 @@ function NotificationList({ filter, pages, opened, onOpen }: NotificationListPro
         rearmKey={pages.data.pages.length}
         onMore={() => void pages.fetchNextPage({ cancelRefetch: false })}
       />
-    </div>
+    </SwitchedReveal>
   );
 }
 

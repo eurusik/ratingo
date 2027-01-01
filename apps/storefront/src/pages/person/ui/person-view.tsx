@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import { useFollowingState } from '@/entities/person';
 import type { PersonPage } from '@/shared/api';
+import { Reveal } from '@/shared/ui';
 import { filmographyGroups } from '../model/filmography-groups';
 import { isDeceased, personBio, personIdentity } from '../model/person-identity';
 import { usePersonPage } from '../model/use-person-page';
@@ -23,7 +24,12 @@ const NOTHING_COMING_UP: PersonPage['comingUp'] = [];
 
 function progressSlotView(slot: ProgressSlot) {
   if (slot.kind === 'loading') return <ProgressCardSkeleton />;
-  return slot.kind === 'ready' ? <ProgressCard summary={slot.summary} /> : null;
+  if (slot.kind !== 'ready') return null;
+  return (
+    <Reveal>
+      <ProgressCard summary={slot.summary} />
+    </Reveal>
+  );
 }
 
 interface PersonViewProps {
