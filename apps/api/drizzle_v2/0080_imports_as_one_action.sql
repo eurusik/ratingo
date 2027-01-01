@@ -35,7 +35,18 @@ SELECT ("created_at" AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/Kyiv')::date, "user
 FROM "user_media_actions" WHERE "action" IN ('save_for_later', 'consider') AND "context" IS DISTINCT FROM 'import'
 UNION ALL
 SELECT ("created_at" AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/Kyiv')::date, "user_id", 'subscription'
-FROM "user_media_actions" WHERE "action" = 'subscribe'
+FROM "user_media_actions" subscribed
+WHERE "action" = 'subscribe'
+	AND NOT EXISTS (
+		SELECT 1
+		FROM "user_media_actions" imported
+		WHERE subscribed."context" = 'auto-plan'
+			AND imported."user_id" = subscribed."user_id"
+			AND imported."media_item_id" = subscribed."media_item_id"
+			AND imported."action" = 'save_for_later'
+			AND imported."context" = 'import'
+			AND subscribed."created_at" BETWEEN imported."created_at" AND imported."created_at" + interval '1 minute'
+	)
 UNION ALL
 SELECT "day", "user_id", 'import'
 FROM (

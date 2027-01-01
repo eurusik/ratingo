@@ -50,7 +50,12 @@ INSERT INTO user_media_state (user_id, media_item_id, state, rating, created_by_
 
 INSERT INTO user_media_actions (user_id, media_item_id, action, context, created_at) VALUES
   ('00000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000004', 'save_for_later', 'import', '2026-01-16 10:05:00'),
-  ('00000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000003', 'save_for_later', 'card', '2026-01-16 11:00:00');
+  ('00000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000004', 'subscribe', 'auto-plan', '2026-01-16 10:05:01'),
+  ('00000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000004', 'subscribe', 'auto-plan', '2026-01-16 10:05:02'),
+  ('00000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000004', 'subscribe', 'details', '2026-01-16 10:05:30'),
+  ('00000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000003', 'save_for_later', 'card', '2026-01-16 11:00:00'),
+  ('00000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000003', 'subscribe', 'auto-plan', '2026-01-16 11:00:01'),
+  ('00000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000004', 'subscribe', 'auto-plan', '2026-01-20 10:00:00');
 
 INSERT INTO media_items (id, type, tmdb_id, title, slug, created_at) VALUES
   ('10000000-0000-0000-0000-000000000005', 'show', 3579, 'Злюки бобри', 'zliuky-bobry', '2026-01-02 10:00:00');
@@ -96,6 +101,9 @@ UNION ALL SELECT 'imported states and ratings are not actions of their own',
   )
 UNION ALL SELECT 'a title saved by an import is not a save, one saved by hand that day is',
   (SELECT actions FROM reporting.daily_user_actions WHERE day = '2026-01-16' AND kind = 'save') = 1
+UNION ALL SELECT 'reminders an import switched on are not subscriptions, those after a tap are',
+  (SELECT actions FROM reporting.daily_user_actions WHERE day = '2026-01-16' AND kind = 'subscription') = 2
+  AND (SELECT actions FROM reporting.daily_user_actions WHERE day = '2026-01-20' AND kind = 'subscription') = 1
 UNION ALL SELECT 'an import split into batches is one action of its day',
   (SELECT (actions, users) FROM reporting.daily_user_actions WHERE day = '2026-01-16' AND kind = 'import') = ROW(1, 1)
 UNION ALL SELECT 'an import found whole in the catalog has no batch and still counts on its Kyiv day',
