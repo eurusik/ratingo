@@ -79,6 +79,10 @@ export function bringBackNewFor(slots: BackdropSlots, screen: Screen): BackdropS
   return changeSlots(slots, [screen], { isKept: false });
 }
 
+export function isPickedEverywhere(slots: BackdropSlots, { path }: BackdropPicture): boolean {
+  return SCREENS.every((screen) => !slots[screen].isKept && slots[screen].picked?.path === path);
+}
+
 export function canBringBackNew(
   site: SiteBackdrops,
   slots: BackdropSlots,

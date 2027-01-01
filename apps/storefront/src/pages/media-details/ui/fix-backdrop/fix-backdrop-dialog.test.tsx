@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ToastProvider, toast } from '@heroui/react/toast';
@@ -12,6 +13,7 @@ import {
   type TitleImage,
 } from '@/shared/api';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
+import { StillAsBackdrop } from '../fix-stills/still-as-backdrop';
 import { FixTitleDialog } from '../fix-title-dialog';
 
 jest.mock('next/navigation', () => ({
@@ -76,7 +78,7 @@ describe('the backdrops of a title', () => {
   const publishButton = () => screen.getByRole('button', { name: 'Опублікувати' });
   const sent = () => jest.mocked(moderationApi.publish).mock.calls.at(-1)?.[0].changes;
 
-  const open = async () => {
+  const show = (dialog: ReactNode) =>
     render(
       <QueryClientProvider
         client={
@@ -86,15 +88,19 @@ describe('the backdrops of a title', () => {
         }
       >
         <I18nProvider locale="uk" dictionary={getDictionary('uk')}>
-          <FixTitleDialog
-            media={{ mediaItemId: 'movie', type: 'movie', title: 'Матриця' }}
-            isOpen
-            onClose={onClose}
-            onFixMore={jest.fn()}
-          />
+          {dialog}
         </I18nProvider>
         <ToastProvider />
       </QueryClientProvider>,
+    );
+  const open = async () => {
+    show(
+      <FixTitleDialog
+        media={{ mediaItemId: 'movie', type: 'movie', title: 'Матриця' }}
+        isOpen
+        onClose={onClose}
+        onFixMore={jest.fn()}
+      />,
     );
     await waitFor(() => expect(screen.getByRole('button', { name: /^Фон/ })).toBeEnabled());
     press(/^Фон/);
@@ -321,5 +327,25 @@ describe('the backdrops of a title', () => {
 
     expect(await screen.findByText(/^Цієї картинки на TMDB вже немає/)).toBeInTheDocument();
     expect(publishButton()).toBeDisabled();
+  });
+
+  it('ask about unsaved changes only after the picture they opened with was changed', async () => {
+    show(
+      <StillAsBackdrop
+        place={{ mediaItemId: 'movie' }}
+        path="/one.jpg"
+        isOpen
+        offerUndo={jest.fn()}
+        onClose={onClose}
+      />,
+    );
+    await screen.findByRole('region', { name: 'На телефоні' });
+    press('Назад');
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(slot('На телефоні').getByRole('button', { name: 'Лишити як зараз' }));
+    press('Назад');
+    expect(await screen.findByText('Скинути зміни?')).toBeInTheDocument();
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

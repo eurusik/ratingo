@@ -20,6 +20,7 @@ import {
   canBringBackNew,
   hasOwnPhoneBackdrop,
   isNewOn,
+  isPickedEverywhere,
   pictureToShow,
   type BackdropPicture,
   type Screen,
@@ -204,6 +205,7 @@ export function FixBackdropDialog({
   };
   const title = titles[gridStep] ?? pictureCopy.title.backdrop;
   const lostAccess = fix.hasLostAccess ? <LostAccessNotice text={pictureCopy.lostAccess} /> : null;
+  const isAsOpened = firstPick !== undefined && isPickedEverywhere(slots, firstPick);
   const isPublishDisabled = fix.hasLostAccess || fix.problem !== undefined;
   const isUploading = step === 'own' && own !== undefined && !isRefused(own);
   const overview = fixableValueIn(context.data, 'media.overview')?.text ?? undefined;
@@ -244,7 +246,7 @@ export function FixBackdropDialog({
       hasSteps
       openedSteps={openedSteps}
       isBusy={fix.isPublishing}
-      hasUnsaved={isUploading || (step !== 'grid' && fix.hasChanges)}
+      hasUnsaved={isUploading || (step !== 'grid' && fix.hasChanges && !isAsOpened)}
       keepsUnsavedOnBack={openedSteps > 0}
       leaveCopy={pictureCopy.leave}
       onSheetSettledOpen={onSheetSettledOpen}
