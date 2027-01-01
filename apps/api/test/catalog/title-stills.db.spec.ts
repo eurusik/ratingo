@@ -14,8 +14,13 @@ const DATABASE_URL = process.env.REVIEWS_DATABASE_URL;
 const describeWithDatabase = DATABASE_URL ? describe : describe.skip;
 
 const CHECKED_AT = new Date('2027-01-01T03:00:00.000Z');
-const WIDE = { path: '/wide.jpg', width: 3840, height: 2160 };
-const SMALL = { path: '/small.jpg', width: 1920, height: 1080 };
+const WIDE = { path: '/wide.jpg', width: 3840, height: 2160, episode: null };
+const SMALL = {
+  path: '/small.jpg',
+  width: null,
+  height: null,
+  episode: { seasonNumber: 1, number: 2 },
+};
 
 interface TitleFacts {
   type?: MediaType;
@@ -119,6 +124,27 @@ describeWithDatabase('title stills on a migrated database', () => {
     await repository.save(title, [WIDE, SMALL], new Date(CHECKED_AT.getTime() + 1000));
 
     await expect(repository.findVisibleBySlug(title.type, title.slug)).resolves.toEqual([SMALL]);
+  });
+
+  it('leaves out the pictures the page already shows as backdrops', async () => {
+    const title = await addTitle();
+    const phone = { ...WIDE, path: '/phone.jpg' };
+    await repository.save(title, [WIDE, phone, SMALL], CHECKED_AT);
+
+    await client`update media_items set backdrop_path = '/wide.jpg', mobile_backdrop_path = '/phone.jpg'
+      where id = ${title.mediaItemId}`;
+
+    await expect(repository.findVisibleBySlug(title.type, title.slug)).resolves.toEqual([SMALL]);
+  });
+
+  it('drops a list stored in the old form and asks for it again', async () => {
+    const title = await addTitle({ type: MediaType.SHOW });
+    await repository.save(title, [SMALL], CHECKED_AT);
+    await client`update entity_docs set schema_version = 1 where tmdb_id = ${title.tmdbId}`;
+
+    await expect(repository.findVisibleBySlug(title.type, title.slug)).resolves.toEqual([]);
+
+    await expect(ownTitlesToCheck(CHECKED_AT)).resolves.toEqual([title.mediaItemId]);
   });
 
   it('has an empty list for a title without stills and does not ask for it again', async () => {

@@ -30,7 +30,7 @@ describe('StillFixesService', () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
-    stills.findEdits.mockResolvedValue({ title: TITLE, edits: [] });
+    stills.findEdits.mockResolvedValue({ title: TITLE, edits: [], backdropPaths: [] });
     stills.publish.mockResolvedValue({ title: { ...TITLE, slug: 'dune' }, change: CHANGE });
     source.listStills.mockResolvedValue([STILL]);
   });

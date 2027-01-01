@@ -21,6 +21,10 @@ export function pictureIn(slide: Element | undefined): HTMLElement | null {
   return slide?.querySelector<HTMLElement>(`[${PICTURE_ATTRIBUTE}]`) ?? null;
 }
 
+export function measuredRatioOf(image: HTMLImageElement | null | undefined): number | undefined {
+  return image && image.naturalHeight > 0 ? image.naturalWidth / image.naturalHeight : undefined;
+}
+
 export async function whenReadyToPaint(picture: HTMLElement | null): Promise<void> {
   await picture?.querySelector('img')?.decode?.();
 }
@@ -65,12 +69,14 @@ function StillLayers({
   description,
   previewSizes,
   isZoomed,
+  onMeasure,
   onRetry,
 }: {
   path: string;
   description: string;
   previewSizes: string;
   isZoomed: boolean;
+  onMeasure: (ratio: number | undefined) => void;
   onRetry: () => void;
 }) {
   const { dict } = useTranslation();
@@ -106,7 +112,10 @@ function StillLayers({
         loading="eager"
         sizes={previewSizes}
         draggable={false}
-        onLoad={() => setPreview('loaded')}
+        onLoad={(image) => {
+          onMeasure(measuredRatioOf(image));
+          setPreview('loaded');
+        }}
         onError={() => setPreview('failed')}
         className={LAYER}
       />
@@ -131,6 +140,7 @@ interface StillSlideProps {
   isCurrent: boolean;
   isNear: boolean;
   isZoomed: boolean;
+  startRatio?: number;
 }
 
 export function StillSlide({
@@ -140,10 +150,12 @@ export function StillSlide({
   isCurrent,
   isNear,
   isZoomed,
+  startRatio,
 }: StillSlideProps) {
   const [attempt, setAttempt] = useState(0);
+  const [measured, setMeasured] = useState(startRatio);
   const style: CSSProperties & { '--still-ratio': number } = {
-    '--still-ratio': aspectRatioOf(still),
+    '--still-ratio': aspectRatioOf(still, measured),
   };
 
   return (
@@ -163,6 +175,7 @@ export function StillSlide({
             description={description}
             previewSizes={previewSizes}
             isZoomed={isZoomed}
+            onMeasure={setMeasured}
             onRetry={() => setAttempt((count) => count + 1)}
           />
         ) : null}

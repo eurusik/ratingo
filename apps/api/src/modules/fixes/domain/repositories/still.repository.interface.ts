@@ -16,6 +16,7 @@ export interface StillFixCommand {
 export interface EditedStills {
   title: TitleIdentity;
   edits: StillEdit[];
+  backdropPaths: string[];
 }
 
 export interface SavedStillFix {

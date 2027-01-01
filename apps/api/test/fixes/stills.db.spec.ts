@@ -10,7 +10,7 @@ import { FixesDatabase } from './_harness';
 const DATABASE_URL = process.env.REVIEWS_DATABASE_URL;
 const describeWithDatabase = DATABASE_URL ? describe : describe.skip;
 
-const still = (path: string) => ({ path, width: 1920, height: 1080 });
+const still = (path: string) => ({ path, width: 1920, height: 1080, episode: null });
 
 describeWithDatabase('hidden stills on a migrated database', () => {
   let fixes: FixesDatabase;

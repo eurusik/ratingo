@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useAuth } from '@ratingo/web-core/auth';
 import { catalogApi, type TitleStill } from '@/shared/api';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
@@ -22,15 +22,22 @@ const stillsUpTo = (count: number): TitleStill[] =>
     path: `/still-${index + 1}.jpg`,
     width: 3840,
     height: 2160,
+    episode: null,
   }));
 
 interface OpenedPage {
   trailers?: Trailer[];
   shown?: number;
   total?: number;
+  stills?: TitleStill[];
 }
 
-function open({ trailers = [TRAILER], shown = 3, total = shown }: OpenedPage = {}) {
+function open({
+  trailers = [TRAILER],
+  shown = 3,
+  total = shown,
+  stills = stillsUpTo(shown),
+}: OpenedPage = {}) {
   render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
@@ -42,7 +49,7 @@ function open({ trailers = [TRAILER], shown = 3, total = shown }: OpenedPage = {
           slug="matrix"
           title="Матриця"
           pageTrailers={trailers}
-          stills={{ total, items: stillsUpTo(shown) }}
+          stills={{ total, items: stills }}
         />
       </I18nProvider>
     </QueryClientProvider>,
@@ -100,6 +107,39 @@ describe('the trailers and stills of a title', () => {
 
     fireEvent.click(opened.getByRole('button', { name: 'Закрити' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('says which episode a still is from, only when it is known', async () => {
+    const [first, second] = stillsUpTo(2);
+    const stills = [{ ...first, episode: { seasonNumber: 2, number: 5 } }, second];
+    open({ stills, total: 2 });
+    press('Кадри');
+    press('Відкрити кадр 1');
+    expect(await within(await viewer()).findByText('· С2 Е5')).toBeInTheDocument();
+    cleanup();
+
+    open({ stills, total: 2 });
+    press('Кадри');
+    press('Відкрити кадр 2');
+    expect(await within(await viewer()).findByText('2 з 2')).toBeInTheDocument();
+    expect(within(await viewer()).queryByText(/С2 Е5/)).not.toBeInTheDocument();
+  });
+
+  it('takes the shape of a still without sizes from the picture itself', async () => {
+    const [first] = stillsUpTo(1);
+    open({ stills: [{ ...first, width: null, height: null }], total: 1 });
+    press('Кадри');
+    press('Відкрити кадр 1');
+    const slide = await within(await viewer()).findByRole('listitem');
+    expect(slide.style.getPropertyValue('--still-ratio')).toBe(String(16 / 9));
+
+    const preview = within(slide).getByRole('img');
+    Object.defineProperties(preview, {
+      naturalWidth: { value: 1440 },
+      naturalHeight: { value: 1080 },
+    });
+    fireEvent.load(preview);
+    expect(slide.style.getPropertyValue('--still-ratio')).toBe(String(4 / 3));
   });
 
   it('keeps the still on the page until the viewer can draw it', async () => {

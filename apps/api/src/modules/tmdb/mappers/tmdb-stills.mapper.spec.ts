@@ -30,8 +30,8 @@ describe('toTitleStills', () => {
     ]);
 
     expect(stills).toEqual([
-      { path: '/best.jpg', width: 3840, height: 2160 },
-      { path: '/plain.jpg', width: 3840, height: 2160 },
+      { path: '/best.jpg', width: 3840, height: 2160, episode: null },
+      { path: '/plain.jpg', width: 3840, height: 2160, episode: null },
     ]);
   });
 

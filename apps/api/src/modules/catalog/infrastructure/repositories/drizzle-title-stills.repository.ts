@@ -14,7 +14,7 @@ import {
   type StoredTitleStills,
 } from '@/modules/catalog/domain/repositories/title-stills.repository.interface';
 import { type StillsOwner } from '@/modules/catalog/domain/types/title-stills.types';
-import { withoutHiddenStills } from '@/modules/catalog/domain/utils/title-stills.utils';
+import { toVisibleStills } from '@/modules/catalog/domain/utils/title-stills.utils';
 import {
   DOCUMENT_STORE,
   type IDocumentStore,
@@ -75,7 +75,7 @@ export class DrizzleTitleStillsRepository implements ITitleStillsRepository {
       await this.askToCheckAgain(title.mediaItemId);
       return [];
     }
-    return withoutHiddenStills(stills, title.hiddenStills);
+    return toVisibleStills(stills, title);
   }
 
   async findVisibleBySlug(type: MediaType, slug: string): Promise<TitleStill[] | null> {
@@ -87,6 +87,8 @@ export class DrizzleTitleStillsRepository implements ITitleStillsRepository {
           .select({
             ...STILLS_OWNER_FIELDS,
             hiddenStills: mediaItems.hiddenStills,
+            backdropPath: mediaItems.backdropPath,
+            mobileBackdropPath: mediaItems.mobileBackdropPath,
             stillsCheckedAt: mediaItems.stillsCheckedAt,
           })
           .from(mediaItems)

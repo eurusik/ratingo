@@ -1,10 +1,10 @@
 import { MediaType } from '@/common/enums/media-type.enum';
-import { type TitleStill } from '@/modules/shared/contracts';
+import { type StillEpisode, type TitleStill } from '@/modules/shared/contracts';
 
 import { ENTITY_DOC_KIND } from '../constants/entity-doc.constants';
 import { type EntityDocKey } from '../entities/entity-doc';
 
-export const TITLE_STILLS_SCHEMA_VERSION = 1;
+export const TITLE_STILLS_SCHEMA_VERSION = 2;
 
 export function toTitleStillsKey({
   type,
@@ -25,6 +25,17 @@ export function readStillsDocument(schemaVersion: number, body: unknown): TitleS
 
 function isTitleStill(value: unknown): value is TitleStill {
   if (typeof value !== 'object' || value === null) return false;
-  const { path, width, height } = value as Partial<TitleStill>;
-  return typeof path === 'string' && typeof width === 'number' && typeof height === 'number';
+  const { path, width, height, episode } = value as Partial<TitleStill>;
+  return typeof path === 'string' && isSize(width) && isSize(height) && isStillEpisode(episode);
+}
+
+function isSize(value: unknown): value is number | null {
+  return value === null || typeof value === 'number';
+}
+
+function isStillEpisode(value: unknown): value is StillEpisode | null {
+  if (value === null) return true;
+  if (typeof value !== 'object') return false;
+  const { seasonNumber, number } = value as Partial<StillEpisode>;
+  return typeof seasonNumber === 'number' && typeof number === 'number';
 }

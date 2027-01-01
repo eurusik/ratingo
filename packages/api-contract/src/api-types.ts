@@ -4016,16 +4016,27 @@ export interface components {
             data: components["schemas"]["UpcomingMovieDto"][];
             meta: components["schemas"]["OffsetPaginationMetaDto"];
         };
+        StillEpisodeDto: {
+            /** @example 2 */
+            seasonNumber: number;
+            /** @example 5 */
+            number: number;
+        };
         StillDto: {
             /**
              * @description TMDB image path
              * @example /w2uGvCpMtvRqZg6waC1hvLyZoJa.jpg
              */
             path: string;
-            /** @example 3840 */
-            width: number;
+            /**
+             * @description null: TMDB did not say
+             * @example 3840
+             */
+            width: number | null;
             /** @example 2160 */
-            height: number;
+            height: number | null;
+            /** @description Episode the still is from. null: a movie, or an episode our list does not have */
+            episode: components["schemas"]["StillEpisodeDto"] | null;
         };
         TitleStillsDto: {
             /**
@@ -4033,7 +4044,7 @@ export interface components {
              * @example 46
              */
             total: number;
-            /** @description Pictures without text, the best rated first */
+            /** @description Episode stills of a show in the order of episodes, pictures without text of a movie */
             items: components["schemas"]["StillDto"][];
         };
         UserMediaStateDto: {
@@ -6670,10 +6681,15 @@ export interface components {
              * @example /w2uGvCpMtvRqZg6waC1hvLyZoJa.jpg
              */
             path: string;
-            /** @example 3840 */
-            width: number;
+            /**
+             * @description null: TMDB did not say
+             * @example 3840
+             */
+            width: number | null;
             /** @example 2160 */
-            height: number;
+            height: number | null;
+            /** @description Episode the still is from. null: a movie, or an episode our list does not have */
+            episode: components["schemas"]["StillEpisodeDto"] | null;
             /** @description Send it as expectedHeadSeq with a change of this still */
             headSeq: number;
             /** @description Who hid it */

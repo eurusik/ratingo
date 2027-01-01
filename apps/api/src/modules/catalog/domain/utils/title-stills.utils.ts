@@ -4,12 +4,18 @@ import { type TitleStills } from '../types/title-stills.types';
 
 export const TITLE_STILLS_PREVIEW_SIZE = 12;
 
-export function withoutHiddenStills(
+interface PageStillPaths {
+  hiddenStills: readonly string[] | null;
+  backdropPath: string | null;
+  mobileBackdropPath: string | null;
+}
+
+export function toVisibleStills(
   stills: readonly TitleStill[],
-  hiddenPaths: readonly string[] | null,
+  { hiddenStills, backdropPath, mobileBackdropPath }: PageStillPaths,
 ): TitleStill[] {
-  const hidden = new Set(hiddenPaths);
-  return stills.filter(({ path }) => !hidden.has(path));
+  const leftOut = new Set([...(hiddenStills ?? []), backdropPath, mobileBackdropPath]);
+  return stills.filter(({ path }) => !leftOut.has(path));
 }
 
 export function toStillsPreview(stills: readonly TitleStill[]): TitleStills | null {

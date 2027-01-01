@@ -214,9 +214,8 @@ export class TmdbAdapter implements MetadataProviderPort {
     try {
       const data = await this.fetch<TmdbMediaResponse | null>(`/tv/${tmdbId}`, {
         append_to_response:
-          'external_ids,aggregate_credits,videos,images,content_ratings,watch/providers,alternative_titles',
+          'external_ids,aggregate_credits,videos,content_ratings,watch/providers,alternative_titles',
         include_video_language: 'uk,en',
-        include_image_language: TEXTLESS_IMAGES_ONLY,
       });
       if (!data) throw new TmdbApiException('Empty response body', HttpStatus.BAD_GATEWAY);
       const result = TmdbMapper.toDomain(data, MediaType.SHOW);

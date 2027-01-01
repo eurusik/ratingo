@@ -95,6 +95,13 @@ export function viewOver(target: Box, picture: Size, stage: Box): StillView {
   };
 }
 
+export function cropOver(target: Size, picture: Size, { scale }: StillView): Point {
+  return {
+    x: Math.max(0, (picture.width - target.width / scale) / 2),
+    y: Math.max(0, (picture.height - target.height / scale) / 2),
+  };
+}
+
 export function toTransform({ scale, x, y }: StillView): string {
   return `translate3d(${x}px, ${y}px, 0) scale(${scale})`;
 }

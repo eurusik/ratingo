@@ -4,7 +4,7 @@ import { type TitleStill } from '@/modules/shared/contracts';
 
 import { TitleStillsService } from './title-stills.service';
 
-const STILL = { path: '/still.jpg', width: 3840, height: 2160 };
+const STILL = { path: '/still.jpg', width: 3840, height: 2160, episode: null };
 
 function service(stills: TitleStill[] | null) {
   const findVisibleBySlug = jest.fn().mockResolvedValue(stills);

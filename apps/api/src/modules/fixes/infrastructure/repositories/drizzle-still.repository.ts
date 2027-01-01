@@ -31,7 +31,7 @@ import { findFixesByClientKey, insertDirectFix } from '../stores/fixes.store';
 import { insertOverride, loadStillOverrides, saveOverrides } from '../stores/overrides.store';
 import { refuseInTransaction } from '../stores/refusal';
 import { insertRevisions, listSavedChanges, listTextAuthors } from '../stores/revisions.store';
-import { showStills } from '../stores/stills.store';
+import { listBackdropPaths, showStills } from '../stores/stills.store';
 import { findTitle } from '../stores/titles.store';
 import { lockTitle, type FixesTransaction } from '../stores/transaction';
 
@@ -56,6 +56,7 @@ export class DrizzleStillRepository implements IStillRepository {
             const authors = await listTextAuthors(tx, overrides.filter(isStillHidden));
             return {
               title: { type, tmdbId },
+              backdropPaths: await listBackdropPaths(tx, mediaItemId),
               edits: overrides.map((override) => ({
                 path: toStillPath(override.itemKey),
                 isHidden: isStillHidden(override),

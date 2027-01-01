@@ -30,6 +30,7 @@ const pageStill = (number: number): TitleStill => ({
   path: pathOf(number),
   width: 3840,
   height: 2160,
+  episode: null,
 });
 const still = (number: number, headSeq = 0): ModeratedStill => ({
   ...pageStill(number),
@@ -126,6 +127,18 @@ describe('hiding the stills of a title', () => {
       isHidden: true,
       expectedHeadSeq: 4,
     });
+  });
+
+  it.each([
+    ['offers a picture of a movie as the backdrop', null, 1],
+    ['does not offer a still of an episode as the backdrop', { seasonNumber: 1, number: 2 }, 0],
+  ])('%s', async (_, episode, offers) => {
+    siteHas([{ ...still(1), episode }]);
+    openList();
+    await press('Відкрити кадр 1');
+    await openMenu();
+    expect(await screen.findByRole('menuitem', { name: 'Сховати кадр' })).toBeInTheDocument();
+    expect(screen.queryAllByRole('menuitem', { name: 'Поставити фоном' })).toHaveLength(offers);
   });
 
   it('takes the hiding back with the toast', async () => {

@@ -11,7 +11,7 @@ const MENU_KEYS = { backdrop: 'backdrop', switch: 'switch' } as const;
 interface StillMenuProps {
   isHidden: boolean;
   onOpen: () => void;
-  onUseAsBackdrop: () => void;
+  onUseAsBackdrop?: () => void;
   onSwitch: () => void;
 }
 
@@ -21,7 +21,7 @@ export function StillMenu({ isHidden, onOpen, onUseAsBackdrop, onSwitch }: Still
   const SwitchIcon = isHidden ? Eye : EyeOff;
   const onAction = async (key: Key) => {
     await whenClosingOverlaysAreGone();
-    if (key === MENU_KEYS.backdrop) onUseAsBackdrop();
+    if (key === MENU_KEYS.backdrop) onUseAsBackdrop?.();
     if (key === MENU_KEYS.switch) onSwitch();
   };
 
@@ -32,10 +32,12 @@ export function StillMenu({ isHidden, onOpen, onUseAsBackdrop, onSwitch }: Still
       </Dropdown.Trigger>
       <Dropdown.Popover placement="bottom end" className="min-w-56">
         <Dropdown.Menu aria-label={copy.menu} onAction={(key) => void onAction(key)}>
-          <Dropdown.Item id={MENU_KEYS.backdrop} textValue={copy.useAsBackdrop}>
-            <ImageIcon aria-hidden className="size-4.5" />
-            <Label>{copy.useAsBackdrop}</Label>
-          </Dropdown.Item>
+          {onUseAsBackdrop ? (
+            <Dropdown.Item id={MENU_KEYS.backdrop} textValue={copy.useAsBackdrop}>
+              <ImageIcon aria-hidden className="size-4.5" />
+              <Label>{copy.useAsBackdrop}</Label>
+            </Dropdown.Item>
+          ) : null}
           <Dropdown.Item id={MENU_KEYS.switch} textValue={switchLabel}>
             <SwitchIcon aria-hidden className="size-4.5" />
             <Label>{switchLabel}</Label>

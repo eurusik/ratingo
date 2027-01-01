@@ -18,7 +18,7 @@ import {
 } from './still-list.policy';
 
 const paths = fc.uniqueArray(fc.stringMatching(/^\/[a-z]{1,4}\.jpg$/), { maxLength: 30 });
-const still = (path: string): TitleStill => ({ path, width: 1920, height: 1080 });
+const still = (path: string): TitleStill => ({ path, width: 1920, height: 1080, episode: null });
 const edit = (path: string, isHidden: boolean): StillEdit => ({
   path,
   isHidden,
@@ -36,7 +36,7 @@ describe('arrangeStills', () => {
     fc.assert(
       fc.property(paths, fc.infiniteStream(fc.boolean()), (all, flags) => {
         const edits = all.map((path) => edit(path, flags.next().value));
-        const { shown, hidden } = arrangeStills(all.map(still), edits);
+        const { shown, hidden } = arrangeStills(all.map(still), edits, []);
 
         const isHidden = new Map(edits.map((known) => [known.path, known.isHidden]));
         expect(shown.map(({ path }) => path)).toEqual(all.filter((path) => !isHidden.get(path)));
@@ -49,6 +49,7 @@ describe('arrangeStills', () => {
     const { shown, hidden } = arrangeStills(
       [still('/a.jpg'), still('/b.jpg'), still('/c.jpg')],
       [edit('/b.jpg', false), edit('/c.jpg', true)],
+      [],
     );
     expect(shown).toMatchObject([
       { path: '/a.jpg', headSeq: 0 },
@@ -57,8 +58,18 @@ describe('arrangeStills', () => {
     expect(hidden).toMatchObject([{ path: '/c.jpg', headSeq: 2 }]);
   });
 
+  it('leaves out the backdrop of the page, but a hidden one can still be returned', () => {
+    const { shown, hidden } = arrangeStills(
+      [still('/a.jpg'), still('/b.jpg'), still('/c.jpg')],
+      [edit('/c.jpg', true)],
+      ['/b.jpg', '/c.jpg'],
+    );
+    expect(shown.map(({ path }) => path)).toEqual(['/a.jpg']);
+    expect(hidden.map(({ path }) => path)).toEqual(['/c.jpg']);
+  });
+
   it('leaves out a hidden still that TMDB no longer has', () => {
-    expect(arrangeStills([still('/a.jpg')], [edit('/gone.jpg', true)]).hidden).toEqual([]);
+    expect(arrangeStills([still('/a.jpg')], [edit('/gone.jpg', true)], []).hidden).toEqual([]);
   });
 });
 

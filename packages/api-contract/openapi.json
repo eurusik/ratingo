@@ -20877,6 +20877,23 @@
           "meta"
         ]
       },
+      "StillEpisodeDto": {
+        "type": "object",
+        "properties": {
+          "seasonNumber": {
+            "type": "number",
+            "example": 2
+          },
+          "number": {
+            "type": "number",
+            "example": 5
+          }
+        },
+        "required": [
+          "seasonNumber",
+          "number"
+        ]
+      },
       "StillDto": {
         "type": "object",
         "properties": {
@@ -20887,17 +20904,31 @@
           },
           "width": {
             "type": "number",
-            "example": 3840
+            "example": 3840,
+            "nullable": true,
+            "description": "null: TMDB did not say"
           },
           "height": {
             "type": "number",
-            "example": 2160
+            "example": 2160,
+            "nullable": true
+          },
+          "episode": {
+            "nullable": true,
+            "description": "Episode the still is from. null: a movie, or an episode our list does not have",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StillEpisodeDto"
+              }
+            ]
           }
         },
         "required": [
           "path",
           "width",
-          "height"
+          "height",
+          "episode"
         ]
       },
       "TitleStillsDto": {
@@ -20909,7 +20940,7 @@
             "description": "How many stills the title shows"
           },
           "items": {
-            "description": "Pictures without text, the best rated first",
+            "description": "Episode stills of a show in the order of episodes, pictures without text of a movie",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/StillDto"
@@ -27420,11 +27451,24 @@
           },
           "width": {
             "type": "number",
-            "example": 3840
+            "example": 3840,
+            "nullable": true,
+            "description": "null: TMDB did not say"
           },
           "height": {
             "type": "number",
-            "example": 2160
+            "example": 2160,
+            "nullable": true
+          },
+          "episode": {
+            "nullable": true,
+            "description": "Episode the still is from. null: a movie, or an episode our list does not have",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StillEpisodeDto"
+              }
+            ]
           },
           "headSeq": {
             "type": "number",
@@ -27445,6 +27489,7 @@
           "path",
           "width",
           "height",
+          "episode",
           "headSeq",
           "changedBy"
         ]

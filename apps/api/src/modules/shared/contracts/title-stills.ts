@@ -1,5 +1,11 @@
+export interface StillEpisode {
+  seasonNumber: number;
+  number: number;
+}
+
 export interface TitleStill {
   path: string;
-  width: number;
-  height: number;
+  width: number | null;
+  height: number | null;
+  episode: StillEpisode | null;
 }

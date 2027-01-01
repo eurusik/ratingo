@@ -53,6 +53,7 @@ import { IngestionJobStatusService } from './application/services/ingestion-job-
 import { IngestionSchedulerService } from './application/services/ingestion-scheduler.service';
 import { MediaPageCacheService } from './application/services/media-page-cache.service';
 import { SeasonLayoutService } from './application/services/season-layout.service';
+import { ShowStillsService } from './application/services/show-stills.service';
 import { SnapshotRetentionService } from './application/services/snapshot-retention.service';
 import { SnapshotsService } from './application/services/snapshots.service';
 import { SyncMediaService } from './application/services/sync-media.service';
@@ -296,6 +297,7 @@ import { IngestionController } from './presentation/controllers/ingestion.contro
     TitleCreditsRefreshPipeline,
     TitleStillsBackfillPipeline,
     TitleStillsSyncService,
+    ShowStillsService,
     TitleCreditsBackfillPipeline,
     TitleRefreshPipeline,
   ],

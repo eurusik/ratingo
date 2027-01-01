@@ -1,5 +1,5 @@
 import { pixelsOf, prefersReducedMotion } from '@/shared/lib';
-import { toTransform, viewOver } from './still-view';
+import { cropOver, toTransform, viewOver, type Point } from './still-view';
 
 const OPENING_MS = 320;
 const CLOSING_MS = 280;
@@ -24,13 +24,22 @@ async function play(
   await element.animate(keyframes, { easing: FLIGHT_EASING, ...options }).finished.catch(() => {});
 }
 
+function toClip({ x, y }: Point, radius: number) {
+  return { clipPath: `inset(${y}px ${x}px round ${radius}px)` };
+}
+
+function radiusOf(element: HTMLElement): number {
+  return pixelsOf(getComputedStyle(element).borderTopLeftRadius);
+}
+
 function placeOver(frame: HTMLElement, picture: HTMLElement, stage: HTMLElement) {
   const size = { width: picture.offsetWidth, height: picture.offsetHeight };
-  const view = viewOver(frame.getBoundingClientRect(), size, stage.getBoundingClientRect());
-  const radius = pixelsOf(getComputedStyle(frame).borderTopLeftRadius) / view.scale;
+  const target = frame.getBoundingClientRect();
+  const view = viewOver(target, size, stage.getBoundingClientRect());
   return {
     position: { transform: toTransform(view) },
-    corners: { borderRadius: `${radius}px` },
+    cropped: toClip(cropOver(target, size, view), radiusOf(frame) / view.scale),
+    whole: toClip({ x: 0, y: 0 }, radiusOf(picture)),
   };
 }
 
@@ -49,10 +58,10 @@ export async function playOpening({ stage, picture, curtain, bars, frame }: Flig
   const appear = [{ opacity: 0 }, { opacity: 1 }];
   const moves = [play(curtain, appear, { duration }), play(bars, appear, { duration })];
   if (picture && frame && !isCalm) {
-    const { position, corners } = placeOver(frame, picture, stage);
+    const { position, cropped, whole } = placeOver(frame, picture, stage);
     moves.push(
       play(picture, [position, { transform: 'none' }], { duration }),
-      play(picture, [corners, {}], { duration }),
+      play(picture, [cropped, whole], { duration }),
     );
   } else if (picture) {
     moves.push(play(picture, appear, { duration }));
@@ -66,8 +75,8 @@ export async function playClosing({ stage, picture, curtain, bars, frame }: Flig
   const disappear = [{ opacity: 0 }];
   const moves = [play(curtain, disappear, options), play(bars, disappear, options)];
   if (picture && frame && !isCalm) {
-    const { position, corners } = placeOver(frame, picture, stage);
-    moves.push(play(picture, [position], options), play(picture, [corners], options));
+    const { position, cropped, whole } = placeOver(frame, picture, stage);
+    moves.push(play(picture, [position], options), play(picture, [whole, cropped], options));
   } else if (picture) {
     const away = isCalm ? {} : { transform: `${picture.style.transform} scale(${AWAY_SCALE})` };
     moves.push(play(picture, [{ ...away, opacity: 0 }], options));

@@ -16,6 +16,7 @@ interface ViewerBarsProps {
   index: number;
   lastIndex: number;
   total: number;
+  source?: string;
   menu?: ReactNode;
   onStep: (by: number) => void;
   onClose: () => void;
@@ -26,6 +27,7 @@ export function ViewerBars({
   index,
   lastIndex,
   total,
+  source,
   menu,
   onStep,
   onClose,
@@ -59,6 +61,7 @@ export function ViewerBars({
           className="rounded-full bg-black/45 px-3 py-1 text-[15px] font-semibold tabular-nums"
         >
           {interpolate(position, { number: index + 1, total })}
+          {source ? <span className="font-normal text-white/80"> · {source}</span> : null}
         </span>
         {menu ? <span className="justify-self-end">{menu}</span> : null}
       </div>

@@ -9,7 +9,12 @@ const EMPTY_ROW: TitleExtrasRow = {
   hiddenStills: null,
   stillsCheckedAt: null,
 };
-const still = (index: number) => ({ path: `/${index}.jpg`, width: 1920, height: 1080 });
+const still = (index: number) => ({
+  path: `/${index}.jpg`,
+  width: 1920,
+  height: 1080,
+  episode: null,
+});
 
 describe('mapTitleExtras', () => {
   it('has nothing to show for a title nobody filled yet', () => {

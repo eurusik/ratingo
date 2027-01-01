@@ -3,6 +3,7 @@ import type { TitleStill, TitleStills } from '@/shared/api';
 export type { TitleStill, TitleStills };
 
 const STILLS_IN_RAIL = 12;
+const USUAL_RATIO = 16 / 9;
 
 const NO_STILLS: TitleStills = { total: 0, items: [] };
 
@@ -14,8 +15,8 @@ export function stillsInRail(stills: readonly TitleStill[]): TitleStills {
   return { total: stills.length, items: stills.slice(0, STILLS_IN_RAIL) };
 }
 
-export function aspectRatioOf({ width, height }: TitleStill): number {
-  return width / height;
+export function aspectRatioOf({ width, height }: TitleStill, measured?: number): number {
+  return width && height ? width / height : (measured ?? USUAL_RATIO);
 }
 
 export function isOnlyStill({ items }: TitleStills): boolean {
