@@ -22,6 +22,22 @@ export async function showStills(
     .where(eq(schema.mediaItems.id, mediaItemId));
 }
 
+export async function listBackdropPaths(
+  tx: FixesTransaction,
+  mediaItemId: string,
+): Promise<string[]> {
+  const titles = await tx
+    .select({
+      backdropPath: schema.mediaItems.backdropPath,
+      mobileBackdropPath: schema.mediaItems.mobileBackdropPath,
+    })
+    .from(schema.mediaItems)
+    .where(eq(schema.mediaItems.id, mediaItemId));
+  return titles
+    .flatMap(({ backdropPath, mobileBackdropPath }) => [backdropPath, mobileBackdropPath])
+    .filter((path) => path !== null);
+}
+
 export async function healStills(tx: FixesTransaction, mediaItemId: string): Promise<string[]> {
   const overrides = await loadStillOverrides(tx, mediaItemId);
   if (overrides.length === 0) return [];

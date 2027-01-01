@@ -723,7 +723,7 @@ describe('Moderation e2e', () => {
   });
 
   describe('stills', () => {
-    const STILL = { path: '/a.jpg', width: 3840, height: 2160 };
+    const STILL = { path: '/a.jpg', width: 3840, height: 2160, episode: null };
     const STILL_FIX = {
       clientKey: randomUUID(),
       mediaItemId: MEDIA_ID,
@@ -733,7 +733,7 @@ describe('Moderation e2e', () => {
     };
 
     beforeEach(() => {
-      stills.findEdits.mockResolvedValue({ title: TITLE, edits: [] });
+      stills.findEdits.mockResolvedValue({ title: TITLE, edits: [], backdropPaths: [] });
       storedStills.listStills.mockResolvedValue([STILL]);
     });
 

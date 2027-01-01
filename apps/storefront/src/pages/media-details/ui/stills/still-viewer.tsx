@@ -13,6 +13,7 @@ import {
 import { Modal } from '@heroui/react';
 import { DismissOnSystemBack, ViewportBottomFill, isBackShownByBrowser } from '@ratingo/ui/overlay';
 import { cn } from '@ratingo/web-core/lib';
+import { episodeCode } from '@/entities/episode';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { useMediaQuery } from '@/shared/lib';
 import {
@@ -23,7 +24,7 @@ import {
 import { playAppearing, playClosing, playLeaving, playOpening } from './still-flight';
 import { attachStillGestures, type StillGestures } from './still-gestures';
 import { revealStillFrame } from './still-frames';
-import { pictureIn, StillSlide, whenReadyToPaint } from './still-slide';
+import { measuredRatioOf, pictureIn, StillSlide, whenReadyToPaint } from './still-slide';
 import { useSlideScroll } from './use-slide-scroll';
 import { ViewerBars } from './viewer-bars';
 import { OpenedStillContext } from './viewer-context';
@@ -60,6 +61,7 @@ function ViewerStage({
 }: ViewerStageProps) {
   const { dict } = useTranslation();
   const [lookedAt, setLookedAt] = useState<ShownStill>({ path: startPath, index: 0 });
+  const [startRatio] = useState(() => measuredRatioOf(findFrame(startPath)?.querySelector('img')));
   const [phase, setPhase] = useState<Phase>('opening');
   const [areBarsWanted, setAreBarsWanted] = useState(true);
   const [isPulled, setIsPulled] = useState(false);
@@ -254,6 +256,7 @@ function ViewerStage({
             isCurrent={position === index}
             isNear={Math.abs(position - index) <= 1}
             isZoomed={isZoomed && position === index}
+            startRatio={slide.path === startPath ? startRatio : undefined}
           />
         ))}
       </ul>
@@ -263,6 +266,7 @@ function ViewerStage({
           index={index}
           lastIndex={stills.length - 1}
           total={total}
+          source={still.episode ? episodeCode(still.episode, dict) : undefined}
           menu={
             menu ? (
               <OpenedStillContext value={{ still, takeAway: (remove) => void takeAway(remove) }}>

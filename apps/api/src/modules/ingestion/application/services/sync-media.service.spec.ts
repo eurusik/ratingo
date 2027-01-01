@@ -171,7 +171,7 @@ describe('SyncMediaService', () => {
 
   describe('syncMovie', () => {
     it('should hand the fetched stills over with the stored title', async () => {
-      const stills = [{ path: '/still.jpg', width: 3840, height: 2160 }];
+      const stills = [{ path: '/still.jpg', width: 3840, height: 2160, episode: null }];
       tmdbAdapter.getMovie.mockResolvedValue({ ...mockMedia, stills });
 
       await service.syncMovie(550);
@@ -179,6 +179,7 @@ describe('SyncMediaService', () => {
       expect(titleStillsSync.saveFetched).toHaveBeenCalledWith(
         expect.objectContaining({ stills, externalIds: mockMedia.externalIds }),
         'media-item-1',
+        null,
       );
     });
 

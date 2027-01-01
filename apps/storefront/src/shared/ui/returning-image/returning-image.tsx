@@ -22,7 +22,7 @@ function rememberLoaded(src: string): void {
 type ReturningImageProps = Omit<ImageProps, 'src' | 'onLoad'> & {
   src: string;
   srcSet?: string;
-  onLoad?: () => void;
+  onLoad?: (image: HTMLImageElement) => void;
 };
 
 export function ReturningImage({
@@ -58,9 +58,9 @@ export function ReturningImage({
         srcSet={srcSet ?? imageProps.srcSet}
         sizes={sizes}
         ref={rememberIfLoadedBeforeHydration}
-        onLoad={() => {
+        onLoad={({ currentTarget }) => {
           rememberLoaded(src);
-          onLoad?.();
+          onLoad?.(currentTarget);
         }}
       />
     </picture>

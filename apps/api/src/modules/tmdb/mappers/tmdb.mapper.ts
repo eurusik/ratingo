@@ -157,7 +157,7 @@ export class TmdbMapper {
       })),
 
       videos: this.extractVideos(data),
-      stills: data.images?.backdrops && toTitleStills(data.images.backdrops),
+      stills: isMovie && data.images?.backdrops ? toTitleStills(data.images.backdrops) : undefined,
       credits: this.extractCredits(data, type),
       fullCredits: extractFullCredits(data, type),
       watchProvidersRaw: this.extractProviders(data),

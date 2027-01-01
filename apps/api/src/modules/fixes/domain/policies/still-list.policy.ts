@@ -71,6 +71,7 @@ export function isSameHiddenList(
 export function arrangeStills(
   stills: readonly TitleStill[],
   edits: readonly StillEdit[],
+  backdropPaths: readonly string[],
 ): ModeratedStills {
   const byPath = new Map(edits.map((edit) => [edit.path, edit]));
   const describe = (still: TitleStill): ModeratedStill => {
@@ -79,7 +80,9 @@ export function arrangeStills(
   };
   const isHidden = ({ path }: TitleStill): boolean => byPath.get(path)?.isHidden ?? false;
   return {
-    shown: stills.filter((still) => !isHidden(still)).map(describe),
+    shown: stills
+      .filter((still) => !isHidden(still) && !backdropPaths.includes(still.path))
+      .map(describe),
     hidden: stills.filter(isHidden).map(describe),
   };
 }

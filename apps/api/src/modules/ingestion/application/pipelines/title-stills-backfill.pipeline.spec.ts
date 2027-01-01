@@ -5,7 +5,13 @@ import { TitleStillsBackfillPipeline } from './title-stills-backfill.pipeline';
 const NOW = new Date('2027-01-10T02:45:00Z');
 const MOVIE = { mediaItemId: 'm-1', tmdbId: 27205, type: MediaType.MOVIE };
 const SHOW = { mediaItemId: 's-1', tmdbId: 27205, type: MediaType.SHOW };
-const STILL = { path: '/still.jpg', width: 3840, height: 2160 };
+const STILL = { path: '/still.jpg', width: 3840, height: 2160, episode: null };
+const EPISODE_STILL = {
+  path: '/episode.jpg',
+  width: null,
+  height: null,
+  episode: { seasonNumber: 1, number: 1 },
+};
 
 function build() {
   const titleStills = {
@@ -13,14 +19,16 @@ function build() {
     save: jest.fn().mockResolvedValue(undefined),
   };
   const queue = { addBulk: jest.fn().mockResolvedValue([]) };
-  const images = { getStills: jest.fn().mockResolvedValue([STILL]) };
+  const images = { getMovieStills: jest.fn().mockResolvedValue([STILL]) };
+  const showStills = { fetch: jest.fn().mockResolvedValue([EPISODE_STILL]) };
   const pipeline = new TitleStillsBackfillPipeline(
     titleStills as never,
     queue as never,
     { images } as never,
+    showStills as never,
     { now: () => NOW },
   );
-  return { titleStills, queue, images, pipeline };
+  return { titleStills, queue, images, showStills, pipeline };
 }
 
 describe('TitleStillsBackfillPipeline', () => {
@@ -55,23 +63,35 @@ describe('TitleStillsBackfillPipeline', () => {
     expect(queue.addBulk).not.toHaveBeenCalled();
   });
 
-  it('saves what TMDB has, also when it has nothing', async () => {
-    const { titleStills, images, pipeline } = build();
+  it('takes pictures of a movie and episode stills of a show', async () => {
+    const { titleStills, images, showStills, pipeline } = build();
 
     await pipeline.processItem(MOVIE);
-    images.getStills.mockResolvedValue([]);
     await pipeline.processItem(SHOW);
 
-    expect(images.getStills).toHaveBeenCalledWith(27205, MediaType.MOVIE);
+    expect(images.getMovieStills).toHaveBeenCalledTimes(1);
+    expect(images.getMovieStills).toHaveBeenCalledWith(27205);
+    expect(showStills.fetch).toHaveBeenCalledWith(27205);
     expect(titleStills.save).toHaveBeenNthCalledWith(1, MOVIE, [STILL], NOW);
-    expect(titleStills.save).toHaveBeenNthCalledWith(2, SHOW, [], NOW);
+    expect(titleStills.save).toHaveBeenNthCalledWith(2, SHOW, [EPISODE_STILL], NOW);
+  });
+
+  it('saves an empty list when TMDB has nothing, so the title is not asked every night', async () => {
+    const { titleStills, showStills, pipeline } = build();
+    showStills.fetch.mockResolvedValue([]);
+
+    await pipeline.processItem(SHOW);
+
+    expect(titleStills.save).toHaveBeenCalledWith(SHOW, [], NOW);
   });
 
   it('saves nothing when TMDB fails, so the job runs again', async () => {
-    const { titleStills, images, pipeline } = build();
-    images.getStills.mockRejectedValue(new Error('TMDB is down'));
+    const { titleStills, images, showStills, pipeline } = build();
+    images.getMovieStills.mockRejectedValue(new Error('TMDB is down'));
+    showStills.fetch.mockRejectedValue(new Error('TMDB is down'));
 
     await expect(pipeline.processItem(MOVIE)).rejects.toThrow('TMDB is down');
+    await expect(pipeline.processItem(SHOW)).rejects.toThrow('TMDB is down');
     expect(titleStills.save).not.toHaveBeenCalled();
   });
 });

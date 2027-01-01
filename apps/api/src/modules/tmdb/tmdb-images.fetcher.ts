@@ -42,8 +42,8 @@ export class TmdbImagesFetcher {
     return { posters: toTitleImages(images.posters), backdrops: toTitleImages(images.backdrops) };
   }
 
-  async getStills(tmdbId: number, type: MediaType): Promise<TitleStill[]> {
-    const { backdrops } = await this.fetchImages(tmdbId, type, {
+  async getMovieStills(tmdbId: number): Promise<TitleStill[]> {
+    const { backdrops } = await this.fetchImages(tmdbId, MediaType.MOVIE, {
       include_image_language: TEXTLESS_IMAGES_ONLY,
     });
     if (!backdrops) {

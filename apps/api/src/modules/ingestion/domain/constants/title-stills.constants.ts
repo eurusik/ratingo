@@ -1,3 +1,4 @@
 export const TITLE_STILLS_ENQUEUE_CHUNK_SIZE = 500;
 export const TITLE_STILLS_JOB_PRIORITY = 10;
 export const TITLE_STILLS_REFRESH_DAYS = 180;
+export const MAX_SHOW_STILLS = 240;

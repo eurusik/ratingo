@@ -22,7 +22,7 @@ interface OpenedStillMenuProps {
 
 function OpenedStillMenu({ moderated, onOpen, onUseAsBackdrop, onSwitch }: OpenedStillMenuProps) {
   const {
-    still: { path },
+    still: { path, episode },
     takeAway,
   } = useOpenedStill();
   const shown = moderated.shown.find((still) => still.path === path);
@@ -34,7 +34,7 @@ function OpenedStillMenu({ moderated, onOpen, onUseAsBackdrop, onSwitch }: Opene
     <StillMenu
       isHidden={!shown}
       onOpen={() => onOpen(path)}
-      onUseAsBackdrop={onUseAsBackdrop}
+      onUseAsBackdrop={episode ? undefined : onUseAsBackdrop}
       onSwitch={() => takeAway(() => onSwitch({ path, headSeq, action: shown ? 'hide' : 'show' }))}
     />
   );

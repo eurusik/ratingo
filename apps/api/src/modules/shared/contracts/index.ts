@@ -41,7 +41,7 @@ export { ContentClassValues, type ContentClass } from './content-class';
 export { MEDIA_CREDIT_KIND, type MediaCreditKind } from './media-credit-kind';
 export type { TitleCreditsRefreshTarget } from './title-credits-refresh';
 export { AGE_RATINGS, type AgeRating } from './age-rating';
-export type { TitleStill } from './title-stills';
+export type { StillEpisode, TitleStill } from './title-stills';
 
 export type {
   NormalizedMedia,

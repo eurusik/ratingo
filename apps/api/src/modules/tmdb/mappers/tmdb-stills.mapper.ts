@@ -19,5 +19,5 @@ export function toTitleStills(backdrops: readonly TmdbImage[]): TitleStill[] {
   return [...byPath.values()]
     .sort(byVotesThenPath)
     .slice(0, MAX_TITLE_STILLS)
-    .map(({ file_path, width, height }) => ({ path: file_path, width, height }));
+    .map(({ file_path, width, height }) => ({ path: file_path, width, height, episode: null }));
 }

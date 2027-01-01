@@ -3,6 +3,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import { Queue } from 'bullmq';
 
+import { MediaType } from '@/common/enums/media-type.enum';
 import { chunksOf } from '@/common/utils/array.utils';
 import { addUtcDays, formatUtcDayId } from '@/common/utils/date.util';
 import {
@@ -10,6 +11,7 @@ import {
   type StillsOwner,
   TITLE_STILLS_REPOSITORY,
 } from '@/modules/catalog/public';
+import { ShowStillsService } from '@/modules/ingestion/application/services/show-stills.service';
 import {
   TITLE_STILLS_ENQUEUE_CHUNK_SIZE,
   TITLE_STILLS_JOB_PRIORITY,
@@ -35,6 +37,7 @@ export class TitleStillsBackfillPipeline {
     @InjectQueue(BACKFILL_QUEUE)
     private readonly queue: Queue,
     private readonly tmdbAdapter: TmdbAdapter,
+    private readonly showStills: ShowStillsService,
     @Inject(CLOCK_PORT)
     private readonly clock: IClockPort,
   ) {}
@@ -57,7 +60,10 @@ export class TitleStillsBackfillPipeline {
   }
 
   async processItem(title: BackfillTitleStillsJobData): Promise<void> {
-    const stills = await this.tmdbAdapter.images.getStills(title.tmdbId, title.type);
+    const stills =
+      title.type === MediaType.MOVIE
+        ? await this.tmdbAdapter.images.getMovieStills(title.tmdbId)
+        : await this.showStills.fetch(title.tmdbId);
     await this.titleStills.save(title, stills, this.clock.now());
   }
 }

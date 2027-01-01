@@ -226,7 +226,7 @@ export class SyncMediaService {
         );
       }
 
-      await this.titleStillsSync.saveFetched(classified, mediaItem?.id);
+      await this.titleStillsSync.saveFetched(classified, mediaItem?.id, merged.tmdbSeasons);
 
       // Step 9: Normalize watch providers
       await this.normalizeWatchProviders(classified, mediaItem, logPrefix);

@@ -35,8 +35,8 @@ export class StillFixesService {
   ) {}
 
   async list(mediaItemId: string): Promise<ModeratedStills> {
-    const { title, edits } = await this.stills.findEdits(mediaItemId);
-    return arrangeStills(await this.source.listStills(title), edits);
+    const { title, edits, backdropPaths } = await this.stills.findEdits(mediaItemId);
+    return arrangeStills(await this.source.listStills(title), edits, backdropPaths);
   }
 
   async publish(request: Omit<StillFixCommand, 'now'>): Promise<SavedChange | null> {

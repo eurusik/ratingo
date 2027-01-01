@@ -1,6 +1,7 @@
 import fc from 'fast-check';
 import {
   RESTING_VIEW,
+  cropOver,
   curtainOpacityAt,
   keepInside,
   pinchView,
@@ -112,5 +113,14 @@ describe('still view', () => {
     );
     expect(over).toEqual({ scale: 0.5, x: -124, y: 178.75 });
     expect(toTransform(over)).toBe('translate3d(-124px, 178.75px, 0) scale(0.5)');
+  });
+
+  it('crops a taller still to its thumbnail and leaves a still of the same shape whole', () => {
+    const target = { x: 0, y: 0, width: 280, height: 157.5 };
+    const stage = { x: 0, y: 0, width: 560, height: 800 };
+    const tall = { width: 560, height: 420 };
+    const wide = { width: 560, height: 315 };
+    expect(cropOver(target, tall, viewOver(target, tall, stage))).toEqual({ x: 0, y: 52.5 });
+    expect(cropOver(target, wide, viewOver(target, wide, stage))).toEqual({ x: 0, y: 0 });
   });
 });

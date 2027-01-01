@@ -20,7 +20,10 @@ import {
   type TailedSeasons,
 } from '@/modules/ingestion/domain/episode-sync-merge';
 import { twinsByEpisode } from '@/modules/ingestion/domain/episode-twins';
-import { type EpisodesBySeason } from '@/modules/ingestion/domain/models/episode-sources.model';
+import {
+  type EpisodesBySeason,
+  type PairedTmdbSeasons,
+} from '@/modules/ingestion/domain/models/episode-sources.model';
 import {
   type NormalizedMedia,
   type NormalizedSeason,
@@ -37,14 +40,21 @@ import { TmdbEpisodeSourcesService } from './tmdb-episode-sources.service';
 export interface MergedMedia {
   media: NormalizedMedia;
   alignment: PendingAlignment | null;
+  tmdbSeasons: PairedTmdbSeasons | null;
 }
 
 interface MergedSeasons extends TailedSeasons {
   alignment: PendingAlignment | null;
   english: EpisodesBySeason;
+  tmdbSeasons: PairedTmdbSeasons | null;
 }
 
-const NO_ENGLISH_NAMES: EpisodesBySeason = new Map();
+const NOTHING_MERGED: Omit<MergedSeasons, 'seasons'> = {
+  appended: 0,
+  alignment: null,
+  english: new Map(),
+  tmdbSeasons: null,
+};
 
 @Injectable()
 export class EpisodeMergeService {
@@ -61,7 +71,9 @@ export class EpisodeMergeService {
 
   async merge(media: NormalizedMedia, type: MediaType): Promise<MergedMedia> {
     const seasons = media.details?.seasons;
-    if (type !== MediaType.SHOW || !seasons?.length) return { media, alignment: null };
+    if (type !== MediaType.SHOW || !seasons?.length) {
+      return { media, alignment: null, tmdbSeasons: null };
+    }
 
     const nowMs = this.clock.now().getTime();
     const {
@@ -69,6 +81,7 @@ export class EpisodeMergeService {
       appended,
       alignment,
       english,
+      tmdbSeasons,
     } = await this.withTmdbEpisodeDetails(
       media.externalIds.tmdbId,
       withSourceTitleLanguage(seasons, media.originalLanguage ?? null),
@@ -88,6 +101,7 @@ export class EpisodeMergeService {
         },
       },
       alignment,
+      tmdbSeasons,
     };
   }
 
@@ -144,9 +158,7 @@ export class EpisodeMergeService {
     nowMs: number,
   ): Promise<MergedSeasons> {
     const ours = alignableTvMazeEpisodes(seasons);
-    if (ours.length === 0) {
-      return { seasons, appended: 0, alignment: null, english: NO_ENGLISH_NAMES };
-    }
+    if (ours.length === 0) return { seasons, ...NOTHING_MERGED };
 
     try {
       const resolved = await this.episodeAlignment.align({
@@ -167,14 +179,23 @@ export class EpisodeMergeService {
         mergeTmdbEpisodeDetails(seasons, twins, nowMs),
         tmdbEpisodesAfterLastPair(resolved.records, resolved.localized),
       );
-      return { ...tailed, alignment: resolved.pending, english: resolved.english };
+      return {
+        ...tailed,
+        alignment: resolved.pending,
+        english: resolved.english,
+        tmdbSeasons: {
+          episodes: resolved.localized,
+          pairs: resolved.records,
+          failedSeasons: resolved.failedSeasons.filter((season) => !resolved.localized.has(season)),
+        },
+      };
     } catch (err) {
       this.logger.warn({
         message: 'TMDB episode details merge failed',
         tmdbId,
         error: errorMessage(err),
       });
-      return { seasons, appended: 0, alignment: null, english: NO_ENGLISH_NAMES };
+      return { seasons, ...NOTHING_MERGED };
     }
   }
 }

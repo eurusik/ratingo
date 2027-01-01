@@ -5,6 +5,8 @@ import { type StillsOwner } from '../types/title-stills.types';
 
 export interface StoredTitleStills extends StillsOwner {
   hiddenStills: string[] | null;
+  backdropPath: string | null;
+  mobileBackdropPath: string | null;
   stillsCheckedAt: Date | null;
 }
 
