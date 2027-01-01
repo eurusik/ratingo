@@ -23,7 +23,7 @@ import {
 const DATABASE_URL = process.env.REVIEWS_DATABASE_URL;
 const describeWithDatabase = DATABASE_URL ? describe : describe.skip;
 const NOW = new Date('2027-01-01T12:00:00.000Z');
-const REFETCH_MIGRATION = join(__dirname, '../../drizzle_v2/0080_refetch_missing_imdb_ratings.sql');
+const REFETCH_MIGRATION = join(__dirname, '../../drizzle_v2/0081_refetch_missing_imdb_ratings.sql');
 
 const daysAgo = (days: number): Date => addUtcDays(NOW, -days);
 
