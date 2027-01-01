@@ -27,6 +27,7 @@ import { BackfillAltTitlesPipeline } from '../pipelines/backfill-alt-titles.pipe
 import { BackfillEpisodeDetailsPipeline } from '../pipelines/backfill-episode-details.pipeline';
 import { BackfillImdbPipeline } from '../pipelines/backfill-imdb.pipeline';
 import { RefreshEpisodeTextsPipeline } from '../pipelines/refresh-episode-texts.pipeline';
+import { TitleStillsBackfillPipeline } from '../pipelines/title-stills-backfill.pipeline';
 
 /**
  * High-throughput worker for backfill item jobs (TMDB-only, no Trakt).
@@ -51,6 +52,7 @@ export class BackfillWorker extends WorkerHost {
     private readonly backfillEpisodeDetailsPipeline: BackfillEpisodeDetailsPipeline,
     private readonly backfillImdbPipeline: BackfillImdbPipeline,
     private readonly refreshEpisodeTextsPipeline: RefreshEpisodeTextsPipeline,
+    private readonly titleStillsBackfillPipeline: TitleStillsBackfillPipeline,
     private readonly resolveImportDispatcherPipeline: ResolveImportDispatcherPipeline,
     private readonly resolveImportItemPipeline: ResolveImportItemPipeline,
     @Inject(LINK_PENDING_IMPORTS_SWEEP)
@@ -104,6 +106,14 @@ export class BackfillWorker extends WorkerHost {
             showId: job.data.showId!,
             tmdbId: job.data.tmdbId!,
             changedSince: job.data.changedSince!,
+          });
+          break;
+
+        case IngestionJob.BACKFILL_TITLE_STILLS_ITEM:
+          await this.titleStillsBackfillPipeline.processItem({
+            mediaItemId: job.data.mediaItemId!,
+            tmdbId: job.data.tmdbId!,
+            type: job.data.type!,
           });
           break;
 

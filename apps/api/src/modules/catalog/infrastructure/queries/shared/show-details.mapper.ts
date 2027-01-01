@@ -6,6 +6,7 @@ import {
   type SeasonInfo,
 } from '@/modules/catalog/domain/repositories/show.repository.interface';
 import { type GenreInfo, type RecentRater } from '@/modules/catalog/domain/types/common.types';
+import { type TitleExtras } from '@/modules/catalog/domain/types/title-extras.types';
 import { CreditsMapper } from '@/modules/catalog/infrastructure/mappers/credits.mapper';
 import {
   MediaWatchOffersMapper,
@@ -115,7 +116,7 @@ export function mapShowDetails(
   watchOffers: WatchOfferRow[],
   recentRaters: RecentRater[],
   creditsSummary: TitleCreditsSummary,
-): ShowDetails {
+): Omit<ShowDetails, keyof TitleExtras> {
   const videos = row.videos as ShowDetails['videos'];
   return {
     id: row.id,

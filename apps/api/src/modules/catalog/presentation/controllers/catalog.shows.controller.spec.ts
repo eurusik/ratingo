@@ -8,6 +8,7 @@ import { ShowDetailsService } from '@/modules/catalog/application/services/show-
 import { AnticipatedShowsService } from '@/modules/catalog/application/services/anticipated-shows.service';
 import { ShowSyncService } from '@/modules/catalog/application/services/show-sync.service';
 import { TitleCreditsService } from '@/modules/catalog/application/services/title-credits.service';
+import { TitleStillsService } from '@/modules/catalog/application/services/title-stills.service';
 import { MediaType } from '@/common/enums/media-type.enum';
 import { ShowNotFoundError } from '@/modules/catalog/domain/errors';
 import { SHOW_REPOSITORY } from '@/modules/catalog/domain/repositories/show.repository.interface';
@@ -21,6 +22,7 @@ describe('CatalogShowsController', () => {
   let showDetailsService: any;
   let showsCalendarService: any;
   let showSyncService: any;
+  const titleStillsService = { getStills: jest.fn() };
   const titleCreditsService = { getShowCast: jest.fn(), getCrew: jest.fn() };
 
   const anticipatedShowsService = { findAnticipated: jest.fn() };
@@ -82,6 +84,7 @@ describe('CatalogShowsController', () => {
         },
         { provide: AnticipatedShowsService, useValue: anticipatedShowsService },
         { provide: TitleCreditsService, useValue: titleCreditsService },
+        { provide: TitleStillsService, useValue: titleStillsService },
       ],
     }).compile();
 
@@ -246,6 +249,32 @@ describe('CatalogShowsController', () => {
 
       expect(showSyncService.requestSync).toHaveBeenCalledWith('breaking-bad');
       expect(result).toEqual(expectedResult);
+    });
+  });
+
+  describe('stills', () => {
+    const stills = { total: 1, items: [{ path: '/still.jpg', width: 3840, height: 2160 }] };
+
+    it('returns every still with a public cache header', async () => {
+      titleStillsService.getStills.mockResolvedValue(stills);
+      const fastifyReply = { header: jest.fn() };
+
+      const result = await controller.getShowStills('dune', fastifyReply as any);
+
+      expect(titleStillsService.getStills).toHaveBeenCalledWith(MediaType.SHOW, 'dune');
+      expect(result).toEqual(stills);
+      expect(fastifyReply.header).toHaveBeenCalledWith(
+        'Cache-Control',
+        'public, max-age=60, stale-while-revalidate=300',
+      );
+    });
+
+    it('sends no cache header when the title is missing', async () => {
+      titleStillsService.getStills.mockRejectedValue(new Error('missing'));
+      const fastifyReply = { header: jest.fn() };
+
+      await expect(controller.getShowStills('nothing', fastifyReply as any)).rejects.toThrow();
+      expect(fastifyReply.header).not.toHaveBeenCalled();
     });
   });
 

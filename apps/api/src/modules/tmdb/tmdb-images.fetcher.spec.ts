@@ -35,6 +35,21 @@ describe('TmdbImagesFetcher', () => {
     expect(images.backdrops).toEqual([]);
   });
 
+  it('asks only for pictures without text when it needs stills', async () => {
+    const request = jest.fn().mockResolvedValue({
+      backdrops: [image('/still.jpg', null), image('/with-title.jpg', 'en')],
+    });
+
+    const stills = await new TmdbImagesFetcher(request).getStills(550, MediaType.MOVIE);
+
+    expect(request).toHaveBeenCalledWith(
+      '/movie/550/images',
+      { include_image_language: 'null' },
+      expect.objectContaining({ skipLanguage: true }),
+    );
+    expect(stills).toEqual([{ path: '/still.jpg', width: 2000, height: 3000 }]);
+  });
+
   it('counts the outdated Moldavian code as Romanian', async () => {
     const request = jest.fn().mockResolvedValue({
       posters: [image('/ro.jpg', 'ro'), image('/mo.jpg', 'mo')],

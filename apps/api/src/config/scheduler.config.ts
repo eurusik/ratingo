@@ -206,6 +206,14 @@ export const INGESTION_SCHEDULED_JOBS: readonly Omit<ScheduledJobConfig, 'enable
     data: {},
   },
   {
+    name: 'titleStills',
+    jobType: 'backfill-title-stills-dispatcher',
+    pattern: '45 2 * * *',
+    jobId: 'scheduled-title-stills',
+    description: 'Queues titles missing TMDB stills.',
+    data: {},
+  },
+  {
     name: 'unusedImages',
     jobType: 'clean-unused-images',
     pattern: '10 3 * * *',

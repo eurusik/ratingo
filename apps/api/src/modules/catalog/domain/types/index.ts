@@ -7,3 +7,5 @@ export * from './transaction.type';
 export * from './movie-details.types';
 export * from './show-details.types';
 export * from './title-credits.types';
+export * from './title-extras.types';
+export * from './title-stills.types';

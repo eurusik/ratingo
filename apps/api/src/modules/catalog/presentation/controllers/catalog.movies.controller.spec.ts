@@ -5,6 +5,7 @@ import { CatalogUserStateEnricher } from '@/modules/catalog/application/services
 import { MovieDetailsService } from '@/modules/catalog/application/services/movie-details.service';
 import { UpcomingMoviesService } from '@/modules/catalog/application/services/upcoming-movies.service';
 import { TitleCreditsService } from '@/modules/catalog/application/services/title-credits.service';
+import { TitleStillsService } from '@/modules/catalog/application/services/title-stills.service';
 import { MediaType } from '@/common/enums/media-type.enum';
 import { NotFoundException } from '@nestjs/common';
 import { CardEnrichmentService } from '@/modules/shared/cards/application/card-enrichment.service';
@@ -17,6 +18,7 @@ describe('CatalogMoviesController', () => {
   let cards: any;
   let movieDetailsService: any;
   let upcomingMoviesService: { findUpcoming: jest.Mock };
+  let titleStillsService: { getStills: jest.Mock };
   let titleCreditsService: { getMovieCast: jest.Mock; getCrew: jest.Mock };
 
   beforeEach(async () => {
@@ -62,6 +64,7 @@ describe('CatalogMoviesController', () => {
         ),
     };
 
+    titleStillsService = { getStills: jest.fn() };
     titleCreditsService = {
       getMovieCast: jest.fn(),
       getCrew: jest.fn(),
@@ -76,6 +79,7 @@ describe('CatalogMoviesController', () => {
         { provide: MovieDetailsService, useValue: mockMovieDetailsService },
         { provide: UpcomingMoviesService, useValue: upcomingMoviesService },
         { provide: TitleCreditsService, useValue: titleCreditsService },
+        { provide: TitleStillsService, useValue: titleStillsService },
       ],
     }).compile();
 
@@ -278,6 +282,32 @@ describe('CatalogMoviesController', () => {
       const result = await controller.getMovieBySlug('upcoming-movie');
 
       expect(result.releaseStatus).toBe('upcoming');
+    });
+  });
+
+  describe('stills', () => {
+    const stills = { total: 1, items: [{ path: '/still.jpg', width: 3840, height: 2160 }] };
+
+    it('returns every still with a public cache header', async () => {
+      titleStillsService.getStills.mockResolvedValue(stills);
+      const fastifyReply = { header: jest.fn() };
+
+      const result = await controller.getMovieStills('dune', fastifyReply as any);
+
+      expect(titleStillsService.getStills).toHaveBeenCalledWith(MediaType.MOVIE, 'dune');
+      expect(result).toEqual(stills);
+      expect(fastifyReply.header).toHaveBeenCalledWith(
+        'Cache-Control',
+        'public, max-age=60, stale-while-revalidate=300',
+      );
+    });
+
+    it('sends no cache header when the title is missing', async () => {
+      titleStillsService.getStills.mockRejectedValue(new Error('missing'));
+      const fastifyReply = { header: jest.fn() };
+
+      await expect(controller.getMovieStills('nothing', fastifyReply as any)).rejects.toThrow();
+      expect(fastifyReply.header).not.toHaveBeenCalled();
     });
   });
 

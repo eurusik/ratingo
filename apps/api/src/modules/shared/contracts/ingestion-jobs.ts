@@ -79,6 +79,9 @@ export enum IngestionJob {
   REFRESH_TITLE_CREDITS = 'refresh-title-credits',
   BACKFILL_TITLE_CREDITS_DISPATCHER = 'backfill-title-credits-dispatcher',
 
+  BACKFILL_TITLE_STILLS_DISPATCHER = 'backfill-title-stills-dispatcher',
+  BACKFILL_TITLE_STILLS_ITEM = 'backfill-title-stills-item',
+
   CHECK_OVERRIDES_DRIFT = 'check-overrides-drift',
 
   CLEAN_UNUSED_IMAGES = 'clean-unused-images',
@@ -116,6 +119,12 @@ export interface RefreshTitleJobResult {
 
 export interface RefreshTitleCreditsJobData {
   mediaItemId: string;
+}
+
+export interface BackfillTitleStillsJobData {
+  mediaItemId: string;
+  tmdbId: number;
+  type: MediaType;
 }
 
 export interface BackfillEpisodeDetailsJobData {

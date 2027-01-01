@@ -3,7 +3,10 @@ import { HttpStatus } from '@nestjs/common';
 import { MediaType } from '@/common/enums/media-type.enum';
 import { TmdbApiException } from '@/common/exceptions/external-api.exception';
 import { ResilientHttpClient, type RetryConfig } from '@/common/http/resilient-http.client';
+import { type TitleStill } from '@/modules/shared/contracts';
 
+import { TEXTLESS_IMAGES_ONLY, TMDB_NO_LANGUAGE } from './constants/image-language.constants';
+import { toTitleStills } from './mappers/tmdb-stills.mapper';
 import { type TmdbRequest } from './tmdb-person.fetcher';
 import { type TmdbImage, type TmdbImagesResponse } from './types/tmdb-api.types';
 
@@ -13,7 +16,6 @@ const TMDB_IMAGES_RETRY_CONFIG: Partial<RetryConfig> = {
   maxTotalTimeMs: 9000,
   timeoutMs: 5000,
 };
-const TMDB_NO_LANGUAGE = 'xx';
 const MOLDAVIAN = 'mo';
 const ROMANIAN = 'ro';
 
@@ -36,17 +38,33 @@ export class TmdbImagesFetcher {
   constructor(private readonly request: TmdbRequest) {}
 
   async getImages(tmdbId: number, type: MediaType): Promise<TmdbTitleImages> {
+    const images = await this.fetchImages(tmdbId, type);
+    return { posters: toTitleImages(images.posters), backdrops: toTitleImages(images.backdrops) };
+  }
+
+  async getStills(tmdbId: number, type: MediaType): Promise<TitleStill[]> {
+    const { backdrops } = await this.fetchImages(tmdbId, type, {
+      include_image_language: TEXTLESS_IMAGES_ONLY,
+    });
+    return toTitleStills(backdrops);
+  }
+
+  private async fetchImages(
+    tmdbId: number,
+    type: MediaType,
+    params: Record<string, string> = {},
+  ): Promise<TmdbImagesResponse> {
     const path = type === MediaType.MOVIE ? 'movie' : 'tv';
     try {
-      const data = await this.request<TmdbImagesResponse | null>(
+      const images = await this.request<TmdbImagesResponse | null>(
         `/${path}/${tmdbId}/images`,
-        {},
+        params,
         { httpClient: this.httpClient, skipLanguage: true },
       );
-      return { posters: toTitleImages(data?.posters), backdrops: toTitleImages(data?.backdrops) };
+      return images ?? {};
     } catch (error) {
       if (error instanceof TmdbApiException && error.upstreamStatus === HttpStatus.NOT_FOUND) {
-        return { posters: [], backdrops: [] };
+        return {};
       }
       throw error;
     }

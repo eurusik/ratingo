@@ -21,6 +21,7 @@ import type {
   ListContext,
   ScoreFilterOptions,
 } from '../types/query.types';
+import { type TitleExtras } from '../types/title-extras.types';
 import { type DatabaseTransaction } from '../types/transaction.type';
 import type { UnlistedEpisodesHandling } from '../utils/written-seasons.utils';
 
@@ -193,7 +194,7 @@ export interface ShowIdentity {
 /**
  * Full show details.
  */
-export interface ShowDetails {
+export interface ShowDetails extends TitleExtras {
   id: string;
   /** Internal shows table ID (for episode progress tracking) */
   showId: string;

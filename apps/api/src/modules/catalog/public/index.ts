@@ -18,6 +18,11 @@ export {
   MEDIA_CREDITS_REPOSITORY,
   type ITitleCreditsRefreshStore,
 } from '../domain/repositories/media-credits.repository.interface';
+export {
+  TITLE_STILLS_REPOSITORY,
+  type ITitleStillsStore,
+} from '../domain/repositories/title-stills.repository.interface';
+export type { StillsOwner } from '../domain/types/title-stills.types';
 export { MOVIE_REPOSITORY } from '../domain/repositories/movie.repository.interface';
 export { SHOW_REPOSITORY } from '../domain/repositories/show.repository.interface';
 // Repository interfaces (type-only)

@@ -16,6 +16,7 @@ import {
   type WatchProvidersMap,
   type WatchProvider,
 } from '@/modules/shared/contracts';
+import { pickUkrainianText } from '@/modules/shared/episode-text';
 
 import { ALT_TITLE_COUNTRIES, MAX_ALT_TITLES } from '../constants/alt-title.constants';
 import {
@@ -38,7 +39,9 @@ import {
   normalizeOriginalLanguage,
 } from '../utils/normalize-metadata.util';
 
+import { movieCertifications, showCertifications } from './tmdb-certification.mapper';
 import { extractFullCredits } from './tmdb-full-credits.mapper';
+import { toTitleStills } from './tmdb-stills.mapper';
 
 // TMDB mapper constants
 const CAST_LIMIT = 10;
@@ -108,6 +111,10 @@ export class TmdbMapper {
       title,
       originalTitle,
       overview: data.overview || null,
+      tagline: data.tagline === undefined ? undefined : pickUkrainianText(data.tagline),
+      ...(isMovie
+        ? movieCertifications(data as TmdbMovieResponse)
+        : showCertifications(data as TmdbShowResponse)),
       slug: generateSlug(
         isMovie ? (data as TmdbMovieResponse).title : (data as TmdbShowResponse).name,
         data.id,
@@ -150,6 +157,7 @@ export class TmdbMapper {
       })),
 
       videos: this.extractVideos(data),
+      stills: data.images && toTitleStills(data.images.backdrops),
       credits: this.extractCredits(data, type),
       fullCredits: extractFullCredits(data, type),
       watchProvidersRaw: this.extractProviders(data),

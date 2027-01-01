@@ -67,6 +67,9 @@ export class MediaItemPersistenceMapper {
       ratingRottenTomatoesAudience: media.ratingRottenTomatoesAudience,
 
       releaseDate: toDateOrNull(media.releaseDate),
+      tagline: media.tagline,
+      ageRating: media.ageRating,
+      usCertification: media.usCertification,
 
       // Origin metadata for catalog policy
       originCountries: media.originCountries ?? null,
@@ -117,6 +120,9 @@ export class MediaItemPersistenceMapper {
       // Only update these fields if explicitly provided (not undefined)
       // This prevents overwriting existing data when sync uses fallback path
       ...(media.overview !== undefined && { overview: media.overview }),
+      ...(media.tagline !== undefined && { tagline: media.tagline }),
+      ...(media.ageRating !== undefined && { ageRating: media.ageRating }),
+      ...(media.usCertification !== undefined && { usCertification: media.usCertification }),
       ...(media.originCountries !== undefined && { originCountries: media.originCountries }),
       ...(media.originalLanguage !== undefined && { originalLanguage: media.originalLanguage }),
       ...(media.alternativeTitles !== undefined && {

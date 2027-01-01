@@ -4,6 +4,7 @@ import { eq, asc, and, isNull } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { IngestionStatus } from '@/common/enums/ingestion-status.enum';
+import { MediaType } from '@/common/enums/media-type.enum';
 import { DatabaseException } from '@/common/exceptions/database.exception';
 import { toError } from '@/common/utils/error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
@@ -11,6 +12,10 @@ import * as schema from '@/database/schema';
 import { type ShowDetails } from '@/modules/catalog/domain/repositories/show.repository.interface';
 import { originalTitleLanguageOf } from '@/modules/catalog/domain/utils/episode-original-title.utils';
 import { episodeAiredFrom } from '@/modules/shared/episode-airing';
+import {
+  type ITitleStillsRepository,
+  TITLE_STILLS_REPOSITORY,
+} from '@/modules/catalog/domain/repositories/title-stills.repository.interface';
 
 import {
   GenreQuery,
@@ -20,6 +25,9 @@ import {
   SHOW_DETAILS_SELECT_FIELDS,
   type ShowDetailsQueryRow,
   mapShowDetails,
+  mapTitleExtras,
+  TITLE_EXTRAS_SELECT_FIELDS,
+  type TitleExtrasRow,
 } from './shared';
 
 /**
@@ -41,6 +49,8 @@ export class ShowDetailsQuery {
     private readonly watchOffersQuery: WatchOffersQuery,
     private readonly recentRatersQuery: RecentRatersQuery,
     private readonly titleCreditsSummaryQuery: TitleCreditsSummaryQuery,
+    @Inject(TITLE_STILLS_REPOSITORY)
+    private readonly titleStills: ITitleStillsRepository,
   ) {}
 
   /**
@@ -55,7 +65,7 @@ export class ShowDetailsQuery {
   async execute(slug: string): Promise<ShowDetails | null> {
     try {
       const result = await this.db
-        .select(SHOW_DETAILS_SELECT_FIELDS)
+        .select({ ...SHOW_DETAILS_SELECT_FIELDS, ...TITLE_EXTRAS_SELECT_FIELDS })
         .from(schema.mediaItems)
         .innerJoin(schema.shows, eq(schema.mediaItems.id, schema.shows.mediaItemId))
         .leftJoin(schema.mediaStats, eq(schema.mediaItems.id, schema.mediaStats.mediaItemId))
@@ -71,20 +81,25 @@ export class ShowDetailsQuery {
         .limit(1);
 
       if (result.length === 0) return null;
-      const show = result[0] as ShowDetailsQueryRow;
+      const show = result[0] as ShowDetailsQueryRow & TitleExtrasRow;
 
-      const [genres, seasons, watchOffers, recentRaters, creditsSummary] = await Promise.all([
-        this.genreQuery.fetchForMediaItem(show.id),
-        show.showId ? this.fetchSeasons(show.showId, show.originalLanguage) : Promise.resolve([]),
-        this.watchOffersQuery.fetchForMediaItem(show.id),
-        this.recentRatersQuery.fetchForMediaItem(show.id),
-        this.titleCreditsSummaryQuery.fetch(
-          show.id,
-          show.credits as Parameters<TitleCreditsSummaryQuery['fetch']>[1],
-        ),
-      ]);
+      const [genres, seasons, watchOffers, recentRaters, creditsSummary, stills] =
+        await Promise.all([
+          this.genreQuery.fetchForMediaItem(show.id),
+          show.showId ? this.fetchSeasons(show.showId, show.originalLanguage) : Promise.resolve([]),
+          this.watchOffersQuery.fetchForMediaItem(show.id),
+          this.recentRatersQuery.fetchForMediaItem(show.id),
+          this.titleCreditsSummaryQuery.fetch(
+            show.id,
+            show.credits as Parameters<TitleCreditsSummaryQuery['fetch']>[1],
+          ),
+          this.titleStills.findVisible({ ...show, mediaItemId: show.id, type: MediaType.SHOW }),
+        ]);
 
-      return mapShowDetails(show, genres, seasons, watchOffers, recentRaters, creditsSummary);
+      return {
+        ...mapShowDetails(show, genres, seasons, watchOffers, recentRaters, creditsSummary),
+        ...mapTitleExtras(show, stills),
+      };
     } catch (error) {
       const err = toError(error);
       this.logger.error(`Failed to find show by slug ${slug}: ${err.message}`, err.stack);

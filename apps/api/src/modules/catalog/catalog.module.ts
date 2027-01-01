@@ -9,6 +9,7 @@ import { apiOnly, workerOnly } from '@/common/runtime/app-role';
 import peopleStubsConfig from '@/config/people-stubs.config';
 import schedulerConfig from '@/config/scheduler.config';
 
+import { EntityDocsModule } from '../entity-docs/public';
 import { FixesModule } from '../fixes/fixes.module';
 import { HERO_REPOSITORY } from '../home/public';
 import { CardsModule } from '../shared/cards/cards.module';
@@ -33,6 +34,7 @@ import { ShowSyncService } from './application/services/show-sync.service';
 import { ShowsCalendarService } from './application/services/shows-calendar.service';
 import { StuckImportsSweep } from './application/services/stuck-imports-sweep.service';
 import { TitleCreditsService } from './application/services/title-credits.service';
+import { TitleStillsService } from './application/services/title-stills.service';
 import { TitleResolutionService } from './application/services/title-resolution.service';
 import { UpcomingMoviesService } from './application/services/upcoming-movies.service';
 import { StuckImportsScheduler } from './application/stuck-imports.scheduler';
@@ -52,6 +54,7 @@ import { PROVIDERS_REPOSITORY } from './domain/repositories/providers.repository
 import { SHOW_REPOSITORY } from './domain/repositories/show.repository.interface';
 import { SITEMAP_REPOSITORY } from './domain/repositories/sitemap.repository.interface';
 import { TITLE_LOOKUP_REPOSITORY } from './domain/repositories/title-lookup.repository.interface';
+import { TITLE_STILLS_REPOSITORY } from './domain/repositories/title-stills.repository.interface';
 import { BullMQImportJobAdapter } from './infrastructure/adapters/bullmq-import-job.adapter';
 import { HeroRepositoryAdapter } from './infrastructure/adapters/hero.repository.adapter';
 import {
@@ -99,6 +102,7 @@ import { DrizzleMovieRepository } from './infrastructure/repositories/drizzle-mo
 import { DrizzleShowRepository } from './infrastructure/repositories/drizzle-show.repository';
 import { DrizzleSitemapRepository } from './infrastructure/repositories/drizzle-sitemap.repository';
 import { DrizzleTitleLookupRepository } from './infrastructure/repositories/drizzle-title-lookup.repository';
+import { DrizzleTitleStillsRepository } from './infrastructure/repositories/drizzle-title-stills.repository';
 import { DrizzleProvidersRepository } from './infrastructure/repositories/providers.repository';
 import { CatalogCalendarController } from './presentation/controllers/catalog.calendar.controller';
 import { CatalogMoviesController } from './presentation/controllers/catalog.movies.controller';
@@ -117,6 +121,7 @@ import { CatalogSitemapController } from './presentation/controllers/catalog.sit
     CardsModule,
     VerdictModule,
     FixesModule,
+    EntityDocsModule,
     ConfigModule.forFeature(schedulerConfig),
     ConfigModule.forFeature(peopleStubsConfig),
     BullModule.registerQueue({
@@ -150,6 +155,7 @@ import { CatalogSitemapController } from './presentation/controllers/catalog.sit
     CatalogUserStateEnricher,
     MovieDetailsService,
     TitleCreditsService,
+    TitleStillsService,
     ShowDetailsService,
     ShowsCalendarService,
     CatalogCalendarService,
@@ -216,6 +222,10 @@ import { CatalogSitemapController } from './presentation/controllers/catalog.sit
       useClass: DrizzleMediaCreditsRepository,
     },
     {
+      provide: TITLE_STILLS_REPOSITORY,
+      useClass: DrizzleTitleStillsRepository,
+    },
+    {
       provide: MEDIA_REPOSITORY,
       useClass: DrizzleMediaRepository,
     },
@@ -261,6 +271,7 @@ import { CatalogSitemapController } from './presentation/controllers/catalog.sit
     STUCK_IMPORTS_SWEEP,
     MEDIA_REPOSITORY,
     MEDIA_CREDITS_REPOSITORY,
+    TITLE_STILLS_REPOSITORY,
     SHOW_REPOSITORY,
     GENRE_REPOSITORY,
     MOVIE_REPOSITORY,

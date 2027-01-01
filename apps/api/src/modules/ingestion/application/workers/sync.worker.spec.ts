@@ -22,6 +22,7 @@ import { BackfillEpisodeOriginalTitlesPipeline } from '../pipelines/backfill-epi
 import { BackfillImdbPipeline } from '../pipelines/backfill-imdb.pipeline';
 import { BackfillMdblistRatingsPipeline } from '../pipelines/backfill-mdblist-ratings.pipeline';
 import { TitleCreditsBackfillPipeline } from '../pipelines/title-credits-backfill.pipeline';
+import { TitleStillsBackfillPipeline } from '../pipelines/title-stills-backfill.pipeline';
 import { destroyTraktRateLimiter } from '@/modules/trakt/infrastructure/adapters/base-trakt-http';
 import { OverrideDriftService, UnusedImagesService } from '@/modules/fixes/public';
 import {
@@ -54,6 +55,7 @@ describe('SyncWorker', () => {
   let backfillEnglishTitlesPipeline: any;
   let backfillMdblistRatingsPipeline: any;
   let titleCreditsBackfillPipeline: { dispatch: jest.Mock };
+  let titleStillsBackfillPipeline: { dispatch: jest.Mock };
   let mediaPageCache: any;
   let followedPeopleSync: { dispatch: jest.Mock };
   let personCreditsCleanup: { evictUnfollowed: jest.Mock };
@@ -147,6 +149,7 @@ describe('SyncWorker', () => {
     };
 
     titleCreditsBackfillPipeline = { dispatch: jest.fn().mockResolvedValue({ titlesQueued: 3 }) };
+    titleStillsBackfillPipeline = { dispatch: jest.fn().mockResolvedValue(undefined) };
     backfillMdblistRatingsPipeline = {
       dispatch: jest.fn().mockResolvedValue(undefined),
       processItem: jest.fn().mockResolvedValue(undefined),
@@ -176,6 +179,7 @@ describe('SyncWorker', () => {
         { provide: BackfillEnglishTitlesPipeline, useValue: backfillEnglishTitlesPipeline },
         { provide: BackfillMdblistRatingsPipeline, useValue: backfillMdblistRatingsPipeline },
         { provide: TitleCreditsBackfillPipeline, useValue: titleCreditsBackfillPipeline },
+        { provide: TitleStillsBackfillPipeline, useValue: titleStillsBackfillPipeline },
         { provide: MediaPageCacheService, useValue: mediaPageCache },
         { provide: FollowedPeopleSyncService, useValue: followedPeopleSync },
         { provide: PersonCreditsCleanupService, useValue: personCreditsCleanup },
@@ -318,6 +322,15 @@ describe('SyncWorker', () => {
         id: 'title-credits',
       } as Job);
       expect(titleCreditsBackfillPipeline.dispatch).toHaveBeenCalledTimes(1);
+    });
+
+    it('should delegate the stills dispatcher to the stills pipeline', async () => {
+      await worker.process({
+        name: IngestionJob.BACKFILL_TITLE_STILLS_DISPATCHER,
+        data: {},
+        id: 'title-stills',
+      } as Job);
+      expect(titleStillsBackfillPipeline.dispatch).toHaveBeenCalledTimes(1);
     });
   });
 

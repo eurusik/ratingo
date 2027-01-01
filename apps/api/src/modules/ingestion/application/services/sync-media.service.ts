@@ -8,7 +8,9 @@ import {
   generateSlug,
   type IMediaRepository,
   MEDIA_REPOSITORY,
+  type ITitleStillsStore,
   type MediaUpsertOptions,
+  TITLE_STILLS_REPOSITORY,
 } from '@/modules/catalog/public';
 import {
   type ICatalogPolicyEvaluator,
@@ -95,6 +97,9 @@ export class SyncMediaService {
 
     @Inject(MEDIA_REPOSITORY)
     private readonly mediaRepository: IMediaRepository,
+
+    @Inject(TITLE_STILLS_REPOSITORY)
+    private readonly titleStills: ITitleStillsStore,
 
     @Inject(CLOCK_PORT)
     private readonly clock: IClockPort,
@@ -223,6 +228,8 @@ export class SyncMediaService {
           `${logPrefix} lastSyncedAt not recorded — findByTmdbId returned null after persist`,
         );
       }
+
+      await this.saveStills(classified, mediaItem, logPrefix);
 
       // Step 9: Normalize watch providers
       await this.normalizeWatchProviders(classified, mediaItem, logPrefix);
@@ -519,6 +526,20 @@ export class SyncMediaService {
         genreIds,
       }),
     };
+  }
+
+  private async saveStills(
+    { stills, type, externalIds: { tmdbId } }: NormalizedMedia,
+    mediaItem: { id: string } | null,
+    logPrefix: string,
+  ): Promise<void> {
+    if (stills === undefined || mediaItem === null) return;
+    try {
+      const title = { mediaItemId: mediaItem.id, tmdbId, type };
+      await this.titleStills.save(title, stills, this.clock.now());
+    } catch (error) {
+      this.logger.warn(`${logPrefix} Stills were not saved: ${errorMessage(error)}`);
+    }
   }
 
   /** Normalizes watch providers and stores in media_watch_offers table. */

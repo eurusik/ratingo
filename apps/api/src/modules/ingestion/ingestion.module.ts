@@ -39,6 +39,7 @@ import { ReleaseSignalsPipeline } from './application/pipelines/release-signals.
 import { SnapshotsPipeline } from './application/pipelines/snapshots.pipeline';
 import { TitleCreditsBackfillPipeline } from './application/pipelines/title-credits-backfill.pipeline';
 import { TitleCreditsRefreshPipeline } from './application/pipelines/title-credits-refresh.pipeline';
+import { TitleStillsBackfillPipeline } from './application/pipelines/title-stills-backfill.pipeline';
 import { TitleRefreshPipeline } from './application/pipelines/title-refresh.pipeline';
 import { TrackedShowsPipeline } from './application/pipelines/tracked-shows.pipeline';
 import { TrendingPipeline } from './application/pipelines/trending.pipeline';
@@ -292,6 +293,7 @@ import { IngestionController } from './presentation/controllers/ingestion.contro
     EnglishTitleService,
     BackfillMdblistRatingsPipeline,
     TitleCreditsRefreshPipeline,
+    TitleStillsBackfillPipeline,
     TitleCreditsBackfillPipeline,
     TitleRefreshPipeline,
   ],
