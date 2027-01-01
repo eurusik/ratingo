@@ -85,7 +85,7 @@ function useShownReview(): { review: ImportReview | undefined; isError: boolean 
   const isRecent = query.data !== undefined && openedAt - query.dataUpdatedAt < RECENT_REVIEW_MS;
   const review = query.isFetchedAfterMount || isRecent ? query.data : undefined;
   const isPending = usePendingWhileMoving(review === undefined && !query.isError);
-  return { review: isPending ? undefined : review, isError: query.isError };
+  return { review: isPending ? undefined : review, isError: query.isError && !isPending };
 }
 
 function useReviewHeader() {

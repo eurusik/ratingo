@@ -93,23 +93,26 @@ function Stats() {
   const period = useStatsPeriod();
   const query = useWatchStats(period);
   const { data, isPlaceholderData: isUpdating } = query;
-  const isPending = usePendingWhileMoving(data === undefined);
+  const isWaitingForNetwork = query.isPaused && (isUpdating || !data);
+  const hasNoAnswer = isWaitingForNetwork || (query.isError && !data);
+  const isPending = usePendingWhileMoving(!data && !hasNoAnswer);
+  const hasFailed = hasNoAnswer && !isPending;
   const stats = isPending ? undefined : data;
   usePrefetchNeighbours(isUpdating ? undefined : stats);
 
-  const isWaitingForNetwork = query.isPaused && (isUpdating || !data);
-  const hasFailed = isWaitingForNetwork || (query.isError && !data);
   const shownTitle = stats && shownPeriodTitle(stats, now, dict.stats, locale);
   const title = period.at ? periodTitle(period.at, now, locale) : shownTitle;
   const renderPeriod = () => {
     if (hasFailed) {
       return (
-        <SectionError
-          title={dict.stats.failedTitle}
-          onRetry={() => void query.refetch()}
-          isRetrying={query.isFetching}
-          className="min-h-80"
-        />
+        <Reveal>
+          <SectionError
+            title={dict.stats.failedTitle}
+            onRetry={() => void query.refetch()}
+            isRetrying={query.isFetching}
+            className="min-h-80"
+          />
+        </Reveal>
       );
     }
     if (!stats) return <PeriodStatsSkeleton />;

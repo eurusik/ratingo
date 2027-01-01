@@ -241,17 +241,19 @@ function Change({ revisionId }: { revisionId: string }) {
   const revert = useRevertRevision(() => setIsAsking(false));
   const isPending = usePendingWhileMoving(!revision && query.isPending);
 
+  if (isPending) return <ChangeSkeleton />;
   if (query.isError && !revision) {
     return (
-      <SectionError
-        title={copy.failed}
-        onRetry={() => void query.refetch()}
-        isRetrying={query.isFetching}
-        className="min-h-80"
-      />
+      <Reveal>
+        <SectionError
+          title={copy.failed}
+          onRetry={() => void query.refetch()}
+          isRetrying={query.isFetching}
+          className="min-h-80"
+        />
+      </Reveal>
     );
   }
-  if (isPending) return <ChangeSkeleton />;
   if (query.data === null) return <ChangeGone />;
   if (!revision) return <ChangeSkeleton />;
 

@@ -44,7 +44,7 @@ function FollowedTitles() {
   );
 
   if (isPending) return <FollowedSkeleton />;
-  if (term === undefined && !followed.data) return failure;
+  if (term === undefined && !followed.data) return <Reveal>{failure}</Reveal>;
   if (term === undefined && matching.length === 0 && !followed.isPlaceholderData) {
     return (
       <Reveal>

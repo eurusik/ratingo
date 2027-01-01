@@ -7,6 +7,7 @@ const DOCK_TABS = ['(home)', '(browse)/browse', '(browse)/browse/[category]', 'c
 const pages = readdirSync(SHELL, { recursive: true, encoding: 'utf8' })
   .filter((file) => file.endsWith('page.tsx'))
   .map((file) => dirname(file));
+const pushedRoutes = pages.filter((route) => !DOCK_TABS.includes(route));
 
 function prefetchesShell(file: string): boolean {
   return (
@@ -29,14 +30,12 @@ function waitsForSlide(route: string): boolean {
 }
 
 describe('prefetched shells', () => {
-  it.each(pages.filter((route) => !DOCK_TABS.includes(route)))(
-    'slides in %s without waiting for the server',
-    (route) => expect(hasPrefetchedShell(route)).toBe(true),
+  it.each(pushedRoutes)('slides in %s without waiting for the server', (route) =>
+    expect(hasPrefetchedShell(route)).toBe(true),
   );
 
-  it.each(pages.filter((route) => !DOCK_TABS.includes(route)))(
-    'keeps the skeleton of %s until the slide ends',
-    (route) => expect(waitsForSlide(route)).toBe(true),
+  it.each(pushedRoutes)('keeps the skeleton of %s until the slide ends', (route) =>
+    expect(waitsForSlide(route)).toBe(true),
   );
 
   it.each(DOCK_TABS)('leaves the dock tab %s with its full prefetch', (route) => {

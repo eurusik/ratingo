@@ -332,6 +332,18 @@ describe('ChangeView', () => {
     });
   });
 
+  it('keeps the skeleton when loading fails during the slide', async () => {
+    document.documentElement.setAttribute('data-nav-transition', 'nav-forward');
+    jest.mocked(moderationApi.getRevision).mockRejectedValue(new TypeError('Failed to fetch'));
+    renderView(<ChangeView revisionId="change-1" />);
+    await waitFor(() => expect(moderationApi.getRevision).toHaveBeenCalled());
+    await act(async () => {});
+    expect(screen.queryByRole('button', { name: 'Спробувати ще раз' })).not.toBeInTheDocument();
+
+    document.documentElement.removeAttribute('data-nav-transition');
+    expect(await screen.findByRole('button', { name: 'Спробувати ще раз' })).toBeInTheDocument();
+  });
+
   it('says that there is no such change', async () => {
     jest
       .mocked(moderationApi.getRevision)

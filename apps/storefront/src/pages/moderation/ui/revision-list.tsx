@@ -98,17 +98,19 @@ function RevisionRows({ pages, empty }: Pick<RevisionListProps, 'pages' | 'empty
   const now = useClientNow();
   const isPending = usePendingWhileMoving(pages.isPending);
 
-  if (pages.isError && !pages.data) {
+  if (isPending) return <RevisionListSkeleton />;
+  if (!pages.data) {
     return (
-      <SectionError
-        title={dict.moderation.changes.failed}
-        onRetry={() => void pages.refetch()}
-        isRetrying={pages.isFetching}
-        className="min-h-80"
-      />
+      <Reveal>
+        <SectionError
+          title={dict.moderation.changes.failed}
+          onRetry={() => void pages.refetch()}
+          isRetrying={pages.isFetching}
+          className="min-h-80"
+        />
+      </Reveal>
     );
   }
-  if (!pages.data || isPending) return <RevisionListSkeleton />;
 
   const revisions = pages.data.pages.flatMap((page) => page.data);
   return (
