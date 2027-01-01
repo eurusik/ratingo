@@ -1,17 +1,24 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import { useAuth } from '@ratingo/web-core/auth';
-import { TRAILER_FIELD, publishedValueOf, usePublishedValues } from '@/entities/fix';
-import type { MediaType } from '@/shared/api';
+import {
+  TRAILER_FIELD,
+  publishedStillsOf,
+  publishedValueOf,
+  usePublishedValues,
+} from '@/entities/fix';
 import { useTranslation } from '@/shared/i18n';
 import { useRememberedState } from '@/shared/lib';
 import { RailPager, SwitchedReveal, TitleSwitch } from '@/shared/ui';
+import { useModeratedStills } from '../model/fix-stills/use-moderated-stills';
 import { useTitleTrailers } from '../model/fix-trailers/use-title-trailers';
-import type { TitleStills } from '../model/stills/stills';
+import { stillsInRail, type TitleStills } from '../model/stills/stills';
+import type { StillsOwner } from '../model/stills/use-gallery-stills';
 import { toTrailer, type Trailer } from '../model/trailers';
 import { DetailsSection } from './details-section';
 import { useExpectShift } from './refresh/moving-blocks';
+import { StillsGallery, useGallery, type Gallery } from './stills/stills-gallery';
 import { StillsShowcase } from './stills/stills-showcase';
 import { TrailersRail } from './trailers-rail';
 
@@ -27,28 +34,25 @@ function useShownTrailers(mediaItemId: string, pageTrailers: Trailer[]): Trailer
   return wasChangedHere && data ? data.shown.map(toTrailer) : pageTrailers;
 }
 
-interface PageFootageProps {
-  mediaItemId: string;
-  type: MediaType;
-  slug: string;
-  title: string;
-  pageTrailers: Trailer[];
-  stills: TitleStills;
+function useShownStills(mediaItemId: string, pageStills: TitleStills): TitleStills {
+  const { canModerate } = useAuth();
+  const wasChangedHere = publishedStillsOf(usePublishedValues(), mediaItemId).length > 0;
+  const { data } = useModeratedStills(mediaItemId, canModerate && wasChangedHere);
+  return wasChangedHere && data ? stillsInRail(data.shown) : pageStills;
 }
 
-export function PageFootage({
-  mediaItemId,
-  type,
-  slug,
-  title,
-  pageTrailers,
-  stills,
-}: PageFootageProps) {
+interface FootageSectionProps {
+  trailers: Trailer[];
+  stills: TitleStills;
+  owner: StillsOwner;
+  gallery: Gallery;
+  stillsScroller: RefObject<HTMLDivElement | null>;
+}
+
+function FootageSection({ trailers, stills, owner, gallery, stillsScroller }: FootageSectionProps) {
   const { dict } = useTranslation();
-  const trailers = useShownTrailers(mediaItemId, pageTrailers);
   const [selected, setSelected] = useRememberedState<Footage>(FOOTAGE_MEMORY, 'trailers');
   const [hasSwitched, setHasSwitched] = useState(false);
-  const stillsScroller = useRef<HTMLDivElement>(null);
   const expectShift = useExpectShift();
   const hasTrailers = trailers.length > 0;
   const hasStills = stills.items.length > 0;
@@ -71,11 +75,11 @@ export function PageFootage({
       <TrailersRail trailers={trailers} />
     ) : (
       <StillsShowcase
-        type={type}
-        slug={slug}
-        title={title}
+        owner={owner}
         preview={stills}
         scrollerRef={stillsScroller}
+        onOpenStill={(path) => gallery.openStill({ path, from: 'rail', isHidden: false })}
+        onOpenAll={gallery.openGrid}
       />
     );
 
@@ -101,5 +105,45 @@ export function PageFootage({
     >
       {hasSwitched ? <SwitchedReveal key={shown}>{content}</SwitchedReveal> : content}
     </DetailsSection>
+  );
+}
+
+interface PageFootageProps extends StillsOwner {
+  title: string;
+  pageTrailers: Trailer[];
+  stills: TitleStills;
+}
+
+export function PageFootage({
+  mediaItemId,
+  type,
+  slug,
+  title,
+  pageTrailers,
+  stills: pageStills,
+}: PageFootageProps) {
+  const trailers = useShownTrailers(mediaItemId, pageTrailers);
+  const stills = useShownStills(mediaItemId, pageStills);
+  const gallery = useGallery();
+  const stillsScroller = useRef<HTMLDivElement>(null);
+  const owner = { mediaItemId, type, slug };
+
+  return (
+    <>
+      <FootageSection
+        trailers={trailers}
+        stills={stills}
+        owner={owner}
+        gallery={gallery}
+        stillsScroller={stillsScroller}
+      />
+      <StillsGallery
+        gallery={gallery}
+        owner={owner}
+        title={title}
+        preview={stills}
+        railRef={stillsScroller}
+      />
+    </>
   );
 }

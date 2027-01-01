@@ -1,10 +1,11 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { cn } from '@ratingo/web-core/lib';
 import { interpolate, useTranslation } from '@/shared/i18n';
 
-const ROUND_BUTTON =
+export const VIEWER_BUTTON =
   'pointer-events-auto flex size-11 items-center justify-center rounded-full bg-white/12 text-white transition-[background-color,opacity] outline-none hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-white pointer-fine:size-13';
 const SIDE_ARROW =
   'absolute top-1/2 hidden -translate-y-1/2 pointer-fine:flex aria-disabled:pointer-events-none aria-disabled:opacity-0';
@@ -14,11 +15,20 @@ interface ViewerBarsProps {
   index: number;
   lastIndex: number;
   total: number;
+  menu?: ReactNode;
   onStep: (by: number) => void;
   onClose: () => void;
 }
 
-export function ViewerBars({ isShown, index, lastIndex, total, onStep, onClose }: ViewerBarsProps) {
+export function ViewerBars({
+  isShown,
+  index,
+  lastIndex,
+  total,
+  menu,
+  onStep,
+  onClose,
+}: ViewerBarsProps) {
   const { dict } = useTranslation();
   const { previous, next, position } = dict.details.stills;
   const arrows = [
@@ -39,7 +49,7 @@ export function ViewerBars({ isShown, index, lastIndex, total, onStep, onClose }
           type="button"
           aria-label={dict.common.close}
           onClick={onClose}
-          className={ROUND_BUTTON}
+          className={VIEWER_BUTTON}
         >
           <X aria-hidden className="size-5.5" />
         </button>
@@ -49,6 +59,7 @@ export function ViewerBars({ isShown, index, lastIndex, total, onStep, onClose }
         >
           {interpolate(position, { number: index + 1, total })}
         </span>
+        {menu ? <span className="justify-self-end">{menu}</span> : null}
       </div>
       {lastIndex > 0
         ? arrows.map(({ by, label, isAtEdge, Icon, side }) => (
@@ -58,7 +69,7 @@ export function ViewerBars({ isShown, index, lastIndex, total, onStep, onClose }
               aria-label={label}
               aria-disabled={isAtEdge}
               onClick={() => onStep(by)}
-              className={cn(ROUND_BUTTON, SIDE_ARROW, side)}
+              className={cn(VIEWER_BUTTON, SIDE_ARROW, side)}
             >
               <Icon aria-hidden className="size-6" />
             </button>

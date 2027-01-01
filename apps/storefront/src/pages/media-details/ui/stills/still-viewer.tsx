@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type ReactNode,
   type RefObject,
 } from 'react';
 import { Modal } from '@heroui/react';
@@ -14,17 +15,24 @@ import { DismissOnSystemBack, ViewportBottomFill, isBackShownByBrowser } from '@
 import { cn } from '@ratingo/web-core/lib';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { useMediaQuery } from '@/shared/lib';
-import { indexOfStill, type TitleStill } from '@/pages/media-details/model/stills/stills';
-import { playClosing, playOpening } from './still-flight';
+import {
+  indexOfStill,
+  type ShownStill,
+  type TitleStill,
+} from '@/pages/media-details/model/stills/stills';
+import { playAppearing, playClosing, playLeaving, playOpening } from './still-flight';
 import { attachStillGestures, type StillGestures } from './still-gestures';
 import { revealStillFrame } from './still-frames';
 import { pictureIn, StillSlide } from './still-slide';
 import { useSlideScroll } from './use-slide-scroll';
 import { ViewerBars } from './viewer-bars';
+import { OpenedStillContext } from './viewer-context';
 
 type Phase = 'opening' | 'open' | 'closing';
 
+const LAYERS = '[role="dialog"], [role="menu"]';
 const MOUSE_MEDIA_QUERY = '(pointer: fine)';
+
 export interface StillViewerProps {
   stills: readonly TitleStill[];
   total: number;
@@ -32,6 +40,7 @@ export interface StillViewerProps {
   startPath: string;
   previewSizes: string;
   findFrame: (path: string) => HTMLElement | undefined;
+  menu?: ReactNode;
   onClose: () => void;
 }
 
@@ -45,11 +54,12 @@ function ViewerStage({
   startPath,
   previewSizes,
   findFrame,
+  menu,
   onClose,
   requestCloseRef,
 }: ViewerStageProps) {
   const { dict } = useTranslation();
-  const [path, setPath] = useState(startPath);
+  const [lookedAt, setLookedAt] = useState<ShownStill>({ path: startPath, index: 0 });
   const [phase, setPhase] = useState<Phase>('opening');
   const [areBarsWanted, setAreBarsWanted] = useState(true);
   const [isPulled, setIsPulled] = useState(false);
@@ -60,15 +70,21 @@ function ViewerStage({
   const bars = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLUListElement>(null);
   const gestures = useRef<StillGestures | null>(null);
-  const index = indexOfStill(stills, path);
+  const scrolledTo = useRef(startPath);
+  const isTakingAway = useRef(false);
+  const index = indexOfStill(stills, lookedAt);
+  const still = stills[index];
+  const path = still.path;
+  if (lookedAt.path !== path || lookedAt.index !== index) setLookedAt({ path, index });
   const areBarsShown = hasMouse || (areBarsWanted && !isPulled);
 
   const showIndex = useCallback(
     (next: number) => {
-      const still = stills[next];
-      if (!still) return;
+      const shown = stills[next];
+      if (!shown) return;
       gestures.current?.reset();
-      setPath(still.path);
+      scrolledTo.current = shown.path;
+      setLookedAt({ path: shown.path, index: next });
     },
     [stills],
   );
@@ -135,6 +151,32 @@ function ViewerStage({
 
   useLayoutEffect(() => hideFrame(), [path]);
 
+  const showReplacement = useEffectEvent(() => {
+    const picture = pictureIn(scroller.current?.children[index]);
+    if (picture) void playAppearing(picture);
+  });
+
+  useLayoutEffect(() => {
+    if (scrolledTo.current === path) return;
+    scrolledTo.current = path;
+    showReplacement();
+  }, [path]);
+
+  const takeAway = async (remove: () => void) => {
+    if (isTakingAway.current || phase !== 'open') return;
+    if (stills.length === 1) {
+      await close();
+      remove();
+      return;
+    }
+    isTakingAway.current = true;
+    gestures.current?.reset();
+    const picture = pictureIn(scroller.current?.children[index]);
+    if (picture) await playLeaving(picture);
+    remove();
+    isTakingAway.current = false;
+  };
+
   useEffect(() => {
     if (phase !== 'open' || !scroller.current || !curtain.current) return;
     const attached = attachStillGestures({
@@ -154,6 +196,11 @@ function ViewerStage({
     };
   }, [phase]);
 
+  const isOverViewer = (target: EventTarget | null) => {
+    const layer = target instanceof Element ? target.closest(LAYERS) : null;
+    return layer !== null && !layer.contains(stage.current);
+  };
+
   const moveByKey = useEffectEvent((event: KeyboardEvent) => {
     const moves: Partial<Record<string, () => void>> = {
       ArrowLeft: () => goBy(-1),
@@ -162,7 +209,7 @@ function ViewerStage({
       End: () => goTo(stills.length - 1),
     };
     const move = moves[event.key];
-    if (!move || event.defaultPrevented || phase !== 'open') return;
+    if (!move || event.defaultPrevented || phase !== 'open' || isOverViewer(event.target)) return;
     event.preventDefault();
     gestures.current?.reset();
     move();
@@ -190,10 +237,10 @@ function ViewerStage({
         ref={scroller}
         className="absolute inset-0 scrollbar-none flex touch-pan-x snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-contain data-zoomed:touch-none data-zoomed:overflow-x-hidden"
       >
-        {stills.map((still, position) => (
+        {stills.map((slide, position) => (
           <StillSlide
-            key={still.path}
-            still={still}
+            key={slide.path}
+            still={slide}
             description={interpolate(dict.details.stills.description, {
               number: position + 1,
               total,
@@ -211,6 +258,13 @@ function ViewerStage({
           index={index}
           lastIndex={stills.length - 1}
           total={total}
+          menu={
+            menu ? (
+              <OpenedStillContext value={{ still, takeAway: (remove) => void takeAway(remove) }}>
+                {menu}
+              </OpenedStillContext>
+            ) : null
+          }
           onStep={step}
           onClose={() => void close()}
         />
@@ -228,7 +282,7 @@ export function StillViewer(props: StillViewerProps) {
       isOpen
       onOpenChange={(isOpen) => !isOpen && requestCloseRef.current()}
       variant="transparent"
-      className="animate-none!"
+      className="animate-none! max-md:z-50"
     >
       <Modal.Container size="full" className="animate-none! sm:w-full">
         <Modal.Dialog

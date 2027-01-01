@@ -25,12 +25,13 @@ jest.mock('@/shared/api', () => ({
   moderationApi: {
     getFixContext: jest.fn(),
     getTitleImages: jest.fn(),
+    getModeratedStills: jest.fn(),
     publish: jest.fn(),
     revert: jest.fn(),
   },
 }));
 
-const MOVIE = { mediaItemId: 'movie', type: 'movie' as const };
+const MOVIE = { mediaItemId: 'movie', type: 'movie' as const, title: 'Матриця' };
 const NO_TEXT = 'zxx';
 
 const urls = (path: string): ImageUrls => {
@@ -157,6 +158,7 @@ describe('the list of what can be fixed about a title', () => {
 
   beforeEach(() => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
+    jest.mocked(moderationApi.getModeratedStills).mockResolvedValue({ shown: [], hidden: [] });
     jest.mocked(useAuth).mockReturnValue({
       user: { id: 'nadia' },
       isAuthenticated: true,
@@ -198,7 +200,7 @@ describe('the list of what can be fixed about a title', () => {
     openList();
 
     await waitFor(() => expect(screen.getByRole('button', { name: /^Опис/ })).toBeEnabled());
-    expect(within(screen.getByRole('dialog')).getAllByRole('listitem')).toHaveLength(4);
+    expect(within(screen.getByRole('dialog')).getAllByRole('listitem')).toHaveLength(5);
     expect(screen.queryByText('Невідоме')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Постер/ })).not.toBeInTheDocument();
   });

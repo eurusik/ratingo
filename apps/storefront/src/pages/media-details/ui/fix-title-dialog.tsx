@@ -26,10 +26,12 @@ import { formatCount, interpolate, useTranslation } from '@/shared/i18n';
 import { formatMoment, useClientNow, useContentReveal, useMediaQuery } from '@/shared/lib';
 import { ForwardLink, ResponsiveDialog, ROW_HOVER, SectionError } from '@/shared/ui';
 import { factsSummary } from '../model/fix-facts/fact-fields';
+import { useModeratedStills } from '../model/fix-stills/use-moderated-stills';
 import { useTitleTrailers } from '../model/fix-trailers/use-title-trailers';
 import { FixBackdropDialog } from './fix-backdrop/preloaded-dialog';
 import { FixFactsDialog } from './fix-facts/preloaded-dialog';
 import { FixPosterDialog } from './fix-picture/preloaded-dialog';
+import { FixStillsDialog } from './fix-stills/preloaded-dialog';
 import { FixTrailersDialog } from './fix-trailers/preloaded-dialog';
 import { usePageHero } from './page-hero-context';
 
@@ -39,7 +41,8 @@ type Picked =
   | { kind: 'text'; field: TitleText }
   | { kind: 'facts' }
   | { kind: ImageKind }
-  | { kind: 'trailers' };
+  | { kind: 'trailers' }
+  | { kind: 'stills' };
 
 const PICK_ROW = cn(
   'flex h-auto min-h-16 items-center justify-start gap-3 rounded-none px-0 py-2.5 text-start font-normal disabled:opacity-100 md:w-[calc(100%+1.5rem)]',
@@ -239,8 +242,21 @@ function TrailersRow({ mediaItemId, context, onPick }: TrailersRowProps) {
   );
 }
 
+function StillsRow({ mediaItemId, onPick }: { mediaItemId: string; onPick: () => void }) {
+  const { dict, locale } = useTranslation();
+  const { count: forms, none, onlyHidden } = dict.fixStills;
+  const { data: stills, isError } = useModeratedStills(mediaItemId, true);
+  const summary = () => {
+    if (!stills) return isError ? dict.details.stills.loadFailed : undefined;
+    if (stills.shown.length > 0) return formatCount(stills.shown.length, forms, locale);
+    return stills.hidden.length > 0 ? onlyHidden : none;
+  };
+
+  return <WrittenRow title={dict.details.stills.title} summary={summary()} onPick={onPick} />;
+}
+
 export interface FixTitleDialogProps {
-  media: { mediaItemId: string; type: MediaType };
+  media: { mediaItemId: string; type: MediaType; title: string };
   isOpen: boolean;
   onClose: () => void;
   onFixMore: () => void;
@@ -326,6 +342,7 @@ export function FixTitleDialog({ media, isOpen, onClose, onFixMore }: FixTitleDi
               context={context}
               onPick={() => open({ kind: 'trailers' })}
             />
+            <StillsRow mediaItemId={media.mediaItemId} onPick={() => open({ kind: 'stills' })} />
             <li>
               <ChangesRow mediaItemId={media.mediaItemId} onOpen={onClose} />
             </li>
@@ -369,6 +386,9 @@ export function FixTitleDialog({ media, isOpen, onClose, onFixMore }: FixTitleDi
       ) : null}
       {form?.picked.kind === 'trailers' ? (
         <FixTrailersDialog key={form.id} offerUndo={offerUndo} {...surface} />
+      ) : null}
+      {form?.picked.kind === 'stills' ? (
+        <FixStillsDialog key={form.id} title={media.title} {...surface} />
       ) : null}
     </>
   );

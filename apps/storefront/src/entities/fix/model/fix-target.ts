@@ -20,6 +20,7 @@ export interface FixPlace {
 
 export interface PublishedFix {
   field: FixField;
+  stillPath?: string;
   revisionId: string;
   seq: number;
   valueBefore: string | null;

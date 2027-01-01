@@ -4,7 +4,11 @@ import { cn } from '@ratingo/web-core/lib';
 import { tmdbImageUrl, tmdbSrcSet, type TmdbBackdropWidth } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { ReturningImage } from '@/shared/ui';
-import type { TitleStill } from '@/pages/media-details/model/stills/stills';
+import {
+  isOnlyStill,
+  type TitleStill,
+  type TitleStills,
+} from '@/pages/media-details/model/stills/stills';
 import { stillFrameMarker } from './still-frames';
 
 export const STILL_SIZES = {
@@ -12,6 +16,10 @@ export const STILL_SIZES = {
   only: '(min-width: 48rem) 336px, 100vw',
   grid: '(min-width: 48rem) 208px, 50vw',
 } as const;
+
+export function railSizesOf(preview: TitleStills): string {
+  return isOnlyStill(preview) ? STILL_SIZES.only : STILL_SIZES.rail;
+}
 
 const PREVIEW_WIDTHS: readonly TmdbBackdropWidth[] = ['w300', 'w780'];
 
@@ -25,17 +33,27 @@ interface StillThumbProps {
   number: number;
   sizes: string;
   onOpen: (path: string) => void;
+  isHidden?: boolean;
   className?: string;
 }
 
-export function StillThumb({ still, number, sizes, onOpen, className }: StillThumbProps) {
+export function StillThumb({
+  still,
+  number,
+  sizes,
+  onOpen,
+  isHidden = false,
+  className,
+}: StillThumbProps) {
   const { dict } = useTranslation();
 
   return (
     <button
       type="button"
       onClick={() => onOpen(still.path)}
-      aria-label={interpolate(dict.details.stills.open, { number })}
+      aria-label={interpolate(isHidden ? dict.fixStills.openHidden : dict.details.stills.open, {
+        number,
+      })}
       className={cn(
         'block rounded-[14px] transition-opacity hover:opacity-85 active:opacity-70 md:rounded-2xl',
         className,
@@ -51,7 +69,7 @@ export function StillThumb({ still, number, sizes, onOpen, className }: StillThu
           fill
           unoptimized
           sizes={sizes}
-          className="object-cover"
+          className={cn('object-cover', isHidden && 'opacity-45')}
         />
       </span>
     </button>

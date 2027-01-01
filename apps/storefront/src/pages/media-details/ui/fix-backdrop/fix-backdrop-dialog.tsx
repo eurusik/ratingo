@@ -240,6 +240,7 @@ export function FixBackdropDialog({
       title={title}
       isOpen={isOpen}
       isWide
+      isOverDialog={!firstPick}
       hasSteps
       openedSteps={openedSteps}
       isBusy={fix.isPublishing}

@@ -3352,6 +3352,32 @@
       "confirm": "Discard"
     }
   },
+  "fixStills": {
+    "count": {
+      "one": "{count} still",
+      "few": "{count} stills",
+      "many": "{count} stills"
+    },
+    "none": "None",
+    "onlyHidden": "All hidden",
+    "menu": "Still actions",
+    "useAsBackdrop": "Use as backdrop",
+    "hide": "Hide still",
+    "show": "Bring still back",
+    "hidden": "Hidden",
+    "openHidden": "Open hidden still {number}",
+    "allHidden": "All stills are hidden, so the page has no Stills tab. Bring at least one back and it will return.",
+    "empty": "Stills will be here as soon as TMDB has them",
+    "switched": {
+      "hide": "Still hidden",
+      "show": "Still brought back"
+    },
+    "failed": "Couldn’t change the still. Try again.",
+    "changedByOther": "Someone has just changed the stills",
+    "gone": "This still is no longer there",
+    "lostAccess": "Stills can’t be hidden or brought back any more",
+    "backdropFailed": "Couldn’t open the backdrop. Try again."
+  },
   "appointModerator": {
     "roles": {
       "admin": "Admin",

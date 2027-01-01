@@ -13,10 +13,11 @@ export function useUndoPublished(place: FixPlace) {
   const undone = useRef(new Set<string>());
 
   const undoAll = async (published: readonly PublishedFix[]): Promise<RevertOutcome> => {
-    for (const { field, revisionId, seq, valueBefore, valueAfter } of published) {
+    for (const fix of published) {
+      const { field, stillPath, revisionId, seq, valueBefore, valueAfter } = fix;
       if (undone.current.has(revisionId)) continue;
       const outcome = await revertFix({
-        place,
+        place: { ...place, stillPath },
         field,
         revisionId,
         expectedHeadSeq: seq,

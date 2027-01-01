@@ -122,7 +122,7 @@ describe('an own picture of a title', () => {
       >
         <I18nProvider locale="uk" dictionary={getDictionary('uk')}>
           <FixTitleDialog
-            media={{ mediaItemId: 'movie', type: 'movie' }}
+            media={{ mediaItemId: 'movie', type: 'movie', title: 'Матриця' }}
             isOpen
             onClose={onClose}
             onFixMore={jest.fn()}

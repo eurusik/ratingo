@@ -34,6 +34,15 @@ function placeOver(frame: HTMLElement, picture: HTMLElement, stage: HTMLElement)
   };
 }
 
+export function playLeaving(picture: HTMLElement): Promise<void> {
+  const away = prefersReducedMotion() ? {} : { transform: `scale(${AWAY_SCALE})` };
+  return play(picture, [{ ...away, opacity: 0 }], { duration: FADE_MS, fill: 'forwards' });
+}
+
+export function playAppearing(picture: HTMLElement): Promise<void> {
+  return play(picture, [{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS });
+}
+
 export async function playOpening({ stage, picture, curtain, bars, frame }: FlightParts) {
   const isCalm = prefersReducedMotion();
   const duration = isCalm ? FADE_MS : OPENING_MS;

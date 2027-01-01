@@ -130,6 +130,7 @@ export {
   type TitleTrailers,
   type TrailerChangeKind,
   type StillFixRequest,
+  type StillFixResult,
   type TrailerFixRequest,
   type TrailerFixResult,
   type TrailerLookup,

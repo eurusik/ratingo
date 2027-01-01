@@ -11,13 +11,14 @@ import {
 } from '@/entities/fix';
 import { completeFirstFix } from '@/entities/team-role';
 import { MODERATION_QUERY_KEY, type TitleTrailers, type TrailerFixResult } from '@/shared/api';
-import { moveTrailer, type TrailerSwitch } from './move-trailer';
+import type { ListSwitch } from '../switched-list/move-between-lists';
+import { moveTrailer } from './move-trailer';
 import { titleTrailersKey } from './use-title-trailers';
 
 export interface TrailerSwitchRequest {
   key: string;
   headSeq: number;
-  action: TrailerSwitch;
+  action: ListSwitch;
 }
 
 export function trailerSwitchKey(mediaItemId: string) {

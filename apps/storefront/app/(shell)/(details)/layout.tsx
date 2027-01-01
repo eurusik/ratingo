@@ -15,6 +15,7 @@ export default function DetailsRouteLayout({ children }: { children: ReactNode }
         'fixLanguage',
         'fixPicture',
         'fixText',
+        'fixStills',
         'fixTrailer',
         'knownPeople',
         'library',

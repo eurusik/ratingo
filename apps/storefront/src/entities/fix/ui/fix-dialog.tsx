@@ -45,6 +45,7 @@ interface FixDialogProps {
   title: string;
   isOpen: boolean;
   isWide?: boolean;
+  isOverDialog?: boolean;
   hasSteps?: boolean;
   openedSteps?: number;
   isBusy: boolean;
@@ -71,6 +72,7 @@ export function FixDialog({
   footer,
   onSheetSettledOpen,
   onBack,
+  isOverDialog = onBack !== undefined,
   onClose,
   children,
 }: FixDialogProps) {
@@ -104,7 +106,7 @@ export function FixDialog({
         size="full"
         isWide={isWide}
         isHeaderless={!isDesktop}
-        isOverDialog={onBack !== undefined}
+        isOverDialog={isOverDialog}
         leading={
           isDesktop && onBack ? (
             <Button

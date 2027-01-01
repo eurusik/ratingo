@@ -83,7 +83,7 @@ describe('the form of dates and details', () => {
       >
         <I18nProvider locale="uk" dictionary={getDictionary('uk')}>
           <FixTitleDialog
-            media={{ mediaItemId: 'dune', type }}
+            media={{ mediaItemId: 'dune', type, title: 'Дюна' }}
             isOpen
             onClose={onClose}
             onFixMore={jest.fn()}
