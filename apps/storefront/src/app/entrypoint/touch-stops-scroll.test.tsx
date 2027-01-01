@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { Button } from '@heroui/react';
 import { TouchStopsScrollGuard } from '@ratingo/ui/overlay';
 
@@ -11,6 +11,7 @@ class TouchPointerEvent extends MouseEvent {
 
 const FRAME_MS = 16;
 const REST_MS = 150;
+const REACT_ARIA_OWN_CLICK_MS = 80;
 
 describe('touch that stops a moving list', () => {
   let now = 0;
@@ -40,6 +41,7 @@ describe('touch that stops a moving list', () => {
   });
 
   afterEach(() => {
+    jest.useRealTimers();
     jest.restoreAllMocks();
     Reflect.deleteProperty(window, 'PointerEvent');
   });
@@ -58,23 +60,61 @@ describe('touch that stops a moving list', () => {
     scrollFor(target, glideFrames);
   };
 
-  const tap = (name: string) => {
-    const button = screen.getByRole('button', { name });
+  const touchDown = (button: HTMLElement) => {
     fireEvent(button, new TouchPointerEvent('pointerdown', { bubbles: true }));
     fireEvent.touchStart(button, { touches: [{}] });
+  };
+
+  const touchUp = (button: HTMLElement) => {
     now += FRAME_MS;
+    fireEvent(button, new TouchPointerEvent('pointerup', { bubbles: true }));
     fireEvent.touchEnd(button, { touches: [] });
+  };
+
+  const tap = (name: string) => {
+    const button = screen.getByRole('button', { name });
+    touchDown(button);
+    touchUp(button);
     fireEvent.click(button);
   };
 
   it('only stops the list and presses nothing under the finger', () => {
-    const cancelled = jest.fn();
-    document.addEventListener('pointercancel', cancelled, { once: true });
     flick(screen.getByTestId('list'), 20);
 
     tap('Відкрити');
 
     expect(onOpen).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { state: 'moving', restMs: 0, presses: 0 },
+    { state: 'still', restMs: REST_MS, presses: 1 },
+  ])(
+    'gives $presses presses on a $state list when the browser sends no click',
+    ({ restMs, presses }) => {
+      jest.useFakeTimers({ doNotFake: ['performance'] });
+      const button = screen.getByRole('button', { name: 'Фон 1' });
+      flick(screen.getByTestId('list'), 20);
+      now += restMs;
+
+      touchDown(button);
+      touchUp(button);
+      act(() => jest.advanceTimersByTime(REACT_ARIA_OWN_CLICK_MS));
+
+      expect(onPick).toHaveBeenCalledTimes(presses);
+    },
+  );
+
+  it('lets a swipe that starts on a moving list go on until the finger leaves', () => {
+    const cancelled = jest.fn();
+    const button = screen.getByRole('button', { name: 'Фон 1' });
+    button.addEventListener('pointercancel', cancelled);
+    flick(screen.getByTestId('list'), 20);
+
+    touchDown(button);
+    expect(cancelled).not.toHaveBeenCalled();
+
+    touchUp(button);
     expect(cancelled).toHaveBeenCalledTimes(1);
   });
 

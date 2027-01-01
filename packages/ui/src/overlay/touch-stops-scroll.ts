@@ -16,6 +16,7 @@ function liesOnMovingSurface(target: Element, isMoving: (node: Node) => boolean)
 export function letTouchStopScroll(): () => void {
   const movedByTouchAt = new WeakMap<Node, number>();
   let isTouching = false;
+  let onlyStopsScroll = false;
   let press: TouchPress | null = null;
   let ignoresClickUntil = 0;
 
@@ -29,20 +30,23 @@ export function letTouchStopScroll(): () => void {
   };
 
   const onPointerDown = (event: PointerEvent) => {
-    press = touchPressOf(event);
+    press = touchPressOf(event) ?? press;
   };
 
   const onTouchStart = ({ target }: TouchEvent) => {
     isTouching = true;
     ignoresClickUntil = 0;
-    if (!(target instanceof Element) || !liesOnMovingSurface(target, isMoving)) return;
-    ignoresClickUntil = Infinity;
-    if (press) cancelPress(press);
+    onlyStopsScroll = target instanceof Element && liesOnMovingSurface(target, isMoving);
   };
 
   const onTouchEnd = ({ touches }: TouchEvent) => {
     isTouching = touches.length > 0;
-    if (ignoresClickUntil > 0) ignoresClickUntil = performance.now() + CLICK_AFTER_TOUCH_MS;
+    if (onlyStopsScroll) {
+      ignoresClickUntil = performance.now() + CLICK_AFTER_TOUCH_MS;
+      if (press) cancelPress(press);
+    }
+    onlyStopsScroll = false;
+    press = null;
   };
 
   const onClick = (event: MouseEvent) => {
