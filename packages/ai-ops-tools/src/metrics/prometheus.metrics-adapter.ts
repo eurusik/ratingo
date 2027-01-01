@@ -1,8 +1,15 @@
+import { SILENT_LOGGER, type OpsLogger } from '../shared/ops-logger.port';
+
 import type { MetricSample, MetricsPort } from './metrics.port';
 
 export interface PrometheusConnection {
   baseUrl?: string;
   token?: string;
+}
+
+export interface MetricsRetryOptions {
+  logger?: OpsLogger;
+  pause?: (ms: number) => Promise<void>;
 }
 
 const QUERY_TIMEOUT_MS = 10_000;
@@ -34,18 +41,24 @@ interface PrometheusReply {
 
 const pauseFor = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
-const unreachable = (error: unknown): never => {
+const throwUnavailable = (error: unknown): never => {
   throw new MetricsUnavailableError(
     `Grafana недоступна (${error instanceof Error ? error.name : 'помилка'})`,
   );
 };
 
 export class PrometheusMetricsAdapter implements MetricsPort {
+  private readonly logger: OpsLogger;
+  private readonly pause: (ms: number) => Promise<void>;
+
   constructor(
     private readonly config: PrometheusConnection,
     private readonly fetchImpl: typeof fetch = fetch,
-    private readonly pause: (ms: number) => Promise<void> = pauseFor,
-  ) {}
+    { logger = SILENT_LOGGER, pause = pauseFor }: MetricsRetryOptions = {},
+  ) {
+    this.logger = logger;
+    this.pause = pause;
+  }
 
   async instant(query: string, atMs: number): Promise<MetricSample[]> {
     const { baseUrl, token } = this.config;
@@ -70,6 +83,7 @@ export class PrometheusMetricsAdapter implements MetricsPort {
         return await this.ask(url, token);
       } catch (error) {
         if (!(error instanceof MetricsUnavailableError)) throw error;
+        this.logger.warn(`metrics query asked again after: ${error.message}`);
         await this.pause(pauseMs);
       }
     }
@@ -80,7 +94,7 @@ export class PrometheusMetricsAdapter implements MetricsPort {
     const response = await this.fetchImpl(url, {
       headers: { authorization: `Bearer ${token}` },
       signal: AbortSignal.timeout(QUERY_TIMEOUT_MS),
-    }).catch(unreachable);
+    }).catch(throwUnavailable);
     if (!response.ok) {
       await response.body?.cancel().catch(() => undefined);
       const message = `Grafana відповіла HTTP ${response.status}`;
@@ -88,6 +102,6 @@ export class PrometheusMetricsAdapter implements MetricsPort {
         ? new MetricsUnavailableError(message)
         : new MetricsQueryError(message);
     }
-    return (await response.json().catch(unreachable)) as PrometheusReply;
+    return (await response.json().catch(throwUnavailable)) as PrometheusReply;
   }
 }

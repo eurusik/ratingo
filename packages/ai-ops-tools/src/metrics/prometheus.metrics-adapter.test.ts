@@ -1,3 +1,5 @@
+import { recordingLogger } from '../testing/recording-logger';
+
 import {
   MetricsQueryError,
   PrometheusMetricsAdapter,
@@ -63,11 +65,15 @@ describe('PrometheusMetricsAdapter', () => {
     const ask = async (...answers: (() => Response)[]) => {
       const fetchImpl = jest.fn(async () => (answers.shift() ?? ok)());
       const pauses: number[] = [];
-      const adapter = new PrometheusMetricsAdapter(CONFIG, fetchImpl, async (ms) => {
-        pauses.push(ms);
+      const logger = recordingLogger();
+      const adapter = new PrometheusMetricsAdapter(CONFIG, fetchImpl, {
+        logger,
+        pause: async (ms) => {
+          pauses.push(ms);
+        },
       });
       const outcome = await adapter.instant('up', 0).catch((error: unknown) => error);
-      return { outcome, calls: fetchImpl.mock.calls.length, pauses };
+      return { outcome, calls: fetchImpl.mock.calls.length, pauses, warnings: logger.warnings };
     };
 
     it.each([
@@ -81,6 +87,15 @@ describe('PrometheusMetricsAdapter', () => {
       expect(outcome).toEqual([{ labels: {}, value: 7 }]);
       expect(calls).toBe(2);
       expect(pauses).toEqual(QUERY_RETRY_PAUSES_MS.slice(0, 1));
+    });
+
+    it('logs the reason of every attempt it repeats, without the token', async () => {
+      const { warnings } = await ask(failed(522), refused);
+
+      expect(warnings).toEqual([
+        'metrics query asked again after: Grafana відповіла HTTP 522',
+        'metrics query asked again after: Grafana недоступна (TypeError)',
+      ]);
     });
 
     it('waits before every retry, gives up after the last one and reports that failure', async () => {
