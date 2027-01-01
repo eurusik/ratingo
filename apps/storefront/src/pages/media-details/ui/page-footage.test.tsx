@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useAuth } from '@ratingo/web-core/auth';
 import { catalogApi, type TitleStill } from '@/shared/api';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
@@ -100,6 +100,26 @@ describe('the trailers and stills of a title', () => {
 
     fireEvent.click(opened.getByRole('button', { name: 'Закрити' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('keeps the still on the page until the viewer can draw it', async () => {
+    let finishDecoding = () => {};
+    const decoded = new Promise<void>((resolve) => {
+      finishDecoding = resolve;
+    });
+    HTMLImageElement.prototype.decode = () => decoded;
+    try {
+      open({ trailers: [] });
+      const thumb = screen.getByRole('button', { name: 'Відкрити кадр 2' });
+      fireEvent.click(thumb);
+      await screen.findByText('2 з 3');
+
+      expect(thumb.firstElementChild).toBeVisible();
+      await act(async () => finishDecoding());
+      expect(thumb.firstElementChild).not.toBeVisible();
+    } finally {
+      Reflect.deleteProperty(HTMLImageElement.prototype, 'decode');
+    }
   });
 
   it('loads the rest of the stills for the viewer and keeps the opened one', async () => {

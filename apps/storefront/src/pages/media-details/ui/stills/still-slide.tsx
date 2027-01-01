@@ -20,6 +20,10 @@ export function pictureIn(slide: Element | undefined): HTMLElement | null {
   return slide?.querySelector<HTMLElement>(`[${PICTURE_ATTRIBUTE}]`) ?? null;
 }
 
+export async function whenReadyToPaint(picture: HTMLElement | null): Promise<void> {
+  await picture?.querySelector('img')?.decode?.();
+}
+
 function FadingLayer({
   src,
   srcSet,

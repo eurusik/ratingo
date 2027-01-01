@@ -23,7 +23,7 @@ import {
 import { playAppearing, playClosing, playLeaving, playOpening } from './still-flight';
 import { attachStillGestures, type StillGestures } from './still-gestures';
 import { revealStillFrame } from './still-frames';
-import { pictureIn, StillSlide } from './still-slide';
+import { pictureIn, StillSlide, whenReadyToPaint } from './still-slide';
 import { useSlideScroll } from './use-slide-scroll';
 import { ViewerBars } from './viewer-bars';
 import { OpenedStillContext } from './viewer-context';
@@ -143,8 +143,13 @@ function ViewerStage({
   const hideFrame = useEffectEvent(() => {
     const frame = findFrame(path);
     if (!frame) return undefined;
-    frame.style.visibility = 'hidden';
+    let isCancelled = false;
+    const hide = () => {
+      if (!isCancelled) frame.style.visibility = 'hidden';
+    };
+    void whenReadyToPaint(pictureIn(scroller.current?.children[index])).then(hide, hide);
     return () => {
+      isCancelled = true;
       frame.style.visibility = '';
     };
   });
