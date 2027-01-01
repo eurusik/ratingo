@@ -593,7 +593,7 @@ Digest rules: verdict first; actions instead of observations; plain words; every
 
 ### Data access
 
-- **Grafana:** a service account with the Viewer role for metrics. Logs use a separate Cloud access policy token with only the `logs:read` scope on the stack.
+- **Grafana:** a service account with the Viewer role for metrics. A metrics query that gets no answer (a dropped connection, 10 seconds of silence, a reply cut off or HTTP 5xx) is asked again after 1 and then 3 seconds, so one bad answer does not empty a digest section; a refused query (4xx) is never repeated. Failed attempts stay visible in `http.client.request.duration`. Logs use a separate Cloud access policy token with only the `logs:read` scope on the stack.
 - **Postgres:** `apps/api` migrations own a `reporting` schema of views that return aggregates only, with no emails or per-user rows. The view schema is the contract; an API migration that would break it has to change the view.
 - **Roles:** `ai_reader` has `SELECT` on `reporting` only. `ai_writer` owns the `ai` schema (`ai.runs`) and nothing else. `ai_explorer` has `SELECT` on the application tables of `public` except the private data listed in "Database explorer" below; it has no access to `reporting`, `ai` or the migration journal.
 - **Migrations** for the `ai` schema live in `apps/ai/veronica/drizzle`, with their own journal (`migrations: { schema: 'ai', table: '__drizzle_migrations' }`, `schemaFilter: ['ai']`) so they never collide with the API's journal. They run in the Veronica service's Railway pre-deploy step. Every statement is safe to re-run.
