@@ -863,7 +863,8 @@
         "movie": "актори та рейтинг фільму",
         "show": "актори та рейтинг серіалу"
       },
-      "titleKeywordsShort": "актори",
+      "titleKeywordsWithoutKind": "актори та рейтинг",
+      "titleKeywordsShort": "рейтинг",
       "castLabel": "У ролях",
       "withoutOverview": "Додайте його до свого списку на Ratingo."
     },

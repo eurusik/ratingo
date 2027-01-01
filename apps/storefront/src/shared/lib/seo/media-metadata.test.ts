@@ -39,13 +39,25 @@ describe('createMediaMetadata', () => {
       ).toBe('Заради всього людства: актори та рейтинг серіалу');
     });
 
-    it('keeps only the cast keyword when the rating does not fit', () => {
+    it('drops the media kind before dropping the cast keyword', () => {
       expect(
         titleOf(
-          { title: 'Каратель: Останнє вбивство', releaseDate: '2026-05-12T12:00:00.000Z' },
+          { title: 'Товариство мертвих поетів', releaseDate: '1989-06-02T12:00:00.000Z' },
           'movie',
         ),
-      ).toBe('Каратель: Останнє вбивство: актори');
+      ).toBe('Товариство мертвих поетів: актори та рейтинг');
+    });
+
+    it('keeps only the rating keyword when the cast does not fit', () => {
+      expect(
+        titleOf(
+          {
+            title: 'Як боязкий Роберт Форд убив Джессі',
+            releaseDate: '2007-09-20T12:00:00.000Z',
+          },
+          'movie',
+        ),
+      ).toBe('Як боязкий Роберт Форд убив Джессі: рейтинг');
     });
 
     it('falls back to the bare title for very long names', () => {

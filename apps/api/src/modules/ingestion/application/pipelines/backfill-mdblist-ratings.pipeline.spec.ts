@@ -4,15 +4,17 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { MediaType } from '@/common/enums/media-type.enum';
 
 import {
-  ROTTEN_TOMATOES_RATINGS_PORT,
-  type RottenTomatoesRatingsPort,
-} from '@/modules/ingestion/domain/ports/rotten-tomatoes-ratings.port';
-import { ROTTEN_TOMATOES_BACKFILL_REPOSITORY } from '@/modules/ingestion/domain/repositories/rotten-tomatoes-backfill.repository.interface';
+  noSupplementalRatings,
+  SUPPLEMENTAL_RATINGS_PORT,
+  type SupplementalRatingsPort,
+} from '@/modules/ingestion/domain/ports/supplemental-ratings.port';
+import { SUPPLEMENTAL_RATINGS_BACKFILL_REPOSITORY } from '@/modules/ingestion/domain/repositories/supplemental-ratings-backfill.repository.interface';
 import {
   BACKFILL_MDBLIST_RATINGS_BATCH_SIZE,
   IngestionJob,
   MDBLIST_DAILY_BUDGET,
   MDBLIST_RATINGS_REFRESH_DAYS,
+  MDBLIST_RATINGS_SETTLE_DAYS,
   MDBLIST_RECENT_RELEASE_DAYS,
   MDBLIST_RECENT_RELEASE_REFRESH_DAYS,
   RATINGS_BACKFILL_QUEUE,
@@ -59,7 +61,7 @@ describe('BackfillMdblistRatingsPipeline', () => {
   let repository: ReturnType<typeof buildRepositoryMock>;
   let queueAddBulk: jest.Mock;
   let queueGetJobs: jest.Mock;
-  let rottenTomatoesRatings: jest.Mocked<RottenTomatoesRatingsPort>;
+  let supplementalRatings: jest.Mocked<SupplementalRatingsPort>;
 
   const setupPipeline = async (
     repositorySetup: RepositorySetup = {},
@@ -70,20 +72,20 @@ describe('BackfillMdblistRatingsPipeline', () => {
     queueAddBulk = jest.fn().mockResolvedValue([]);
     queueGetJobs = jest.fn().mockResolvedValue(queuedJobs);
 
-    rottenTomatoesRatings = {
-      getRottenTomatoesRatings: jest.fn(),
+    supplementalRatings = {
+      getSupplementalRatings: jest.fn(),
       isConfigured: jest.fn().mockReturnValue(true),
     };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         BackfillMdblistRatingsPipeline,
-        { provide: ROTTEN_TOMATOES_BACKFILL_REPOSITORY, useValue: repository },
+        { provide: SUPPLEMENTAL_RATINGS_BACKFILL_REPOSITORY, useValue: repository },
         {
           provide: getQueueToken(RATINGS_BACKFILL_QUEUE),
           useValue: { addBulk: queueAddBulk, getJobs: queueGetJobs },
         },
-        { provide: ROTTEN_TOMATOES_RATINGS_PORT, useValue: rottenTomatoesRatings },
+        { provide: SUPPLEMENTAL_RATINGS_PORT, useValue: supplementalRatings },
       ],
     }).compile();
 
@@ -152,7 +154,7 @@ describe('BackfillMdblistRatingsPipeline', () => {
       await setupPipeline({
         candidateBatches: [[{ id: 'media-1', tmdbId: 1, type: MediaType.MOVIE }]],
       });
-      rottenTomatoesRatings.isConfigured.mockReturnValue(false);
+      supplementalRatings.isConfigured.mockReturnValue(false);
 
       await pipeline.dispatch();
 
@@ -313,6 +315,7 @@ describe('BackfillMdblistRatingsPipeline', () => {
         fetchedBefore: expect.any(Date),
         recentReleaseFrom: expect.any(Date),
         recentReleaseFetchedBefore: expect.any(Date),
+        settlingReleaseFrom: expect.any(Date),
         cursor: undefined,
         limit: BACKFILL_MDBLIST_RATINGS_BATCH_SIZE,
       });
@@ -340,7 +343,8 @@ describe('BackfillMdblistRatingsPipeline', () => {
 
     it('writes both critics and audience when MDBList returns both', async () => {
       await setupPipeline();
-      rottenTomatoesRatings.getRottenTomatoesRatings.mockResolvedValue({
+      supplementalRatings.getSupplementalRatings.mockResolvedValue({
+        ...noSupplementalRatings(),
         rottenTomatoesCritics: 78,
         rottenTomatoesAudience: 76,
       });
@@ -349,31 +353,49 @@ describe('BackfillMdblistRatingsPipeline', () => {
 
       expect(repository.saveFetchResult).toHaveBeenCalledWith('media-1', {
         fetchedAt: expect.any(Date),
-        ratings: { rottenTomatoesCritics: 78, rottenTomatoesAudience: 76 },
+        ratings: {
+          ...noSupplementalRatings(),
+          rottenTomatoesCritics: 78,
+          rottenTomatoesAudience: 76,
+        },
+        ratingsChangedAt: expect.any(Date),
+      });
+    });
+
+    it('writes an IMDb rating that comes without Rotten Tomatoes scores', async () => {
+      await setupPipeline();
+      const ratings = { ...noSupplementalRatings(), imdbRating: 7.5, imdbVotes: 32791 };
+      supplementalRatings.getSupplementalRatings.mockResolvedValue(ratings);
+
+      await pipeline.processItem(payload);
+
+      expect(repository.saveFetchResult).toHaveBeenCalledWith('media-1', {
+        fetchedAt: expect.any(Date),
+        ratings,
         ratingsChangedAt: expect.any(Date),
       });
     });
 
     it('writes only critics when audience is missing', async () => {
       await setupPipeline();
-      rottenTomatoesRatings.getRottenTomatoesRatings.mockResolvedValue({
+      supplementalRatings.getSupplementalRatings.mockResolvedValue({
+        ...noSupplementalRatings(),
         rottenTomatoesCritics: 78,
-        rottenTomatoesAudience: null,
       });
 
       await pipeline.processItem(payload);
 
       expect(repository.saveFetchResult).toHaveBeenCalledWith('media-1', {
         fetchedAt: expect.any(Date),
-        ratings: { rottenTomatoesCritics: 78, rottenTomatoesAudience: null },
+        ratings: { ...noSupplementalRatings(), rottenTomatoesCritics: 78 },
         ratingsChangedAt: expect.any(Date),
       });
     });
 
     it('writes only audience when critics is missing', async () => {
       await setupPipeline();
-      rottenTomatoesRatings.getRottenTomatoesRatings.mockResolvedValue({
-        rottenTomatoesCritics: null,
+      supplementalRatings.getSupplementalRatings.mockResolvedValue({
+        ...noSupplementalRatings(),
         rottenTomatoesAudience: 80,
       });
 
@@ -381,33 +403,30 @@ describe('BackfillMdblistRatingsPipeline', () => {
 
       expect(repository.saveFetchResult).toHaveBeenCalledWith('media-1', {
         fetchedAt: expect.any(Date),
-        ratings: { rottenTomatoesCritics: null, rottenTomatoesAudience: 80 },
+        ratings: { ...noSupplementalRatings(), rottenTomatoesAudience: 80 },
         ratingsChangedAt: expect.any(Date),
       });
     });
 
     it('stamps rtFetchedAt when MDBList returned nothing (genuine not-found, critical for quota)', async () => {
       await setupPipeline();
-      rottenTomatoesRatings.getRottenTomatoesRatings.mockResolvedValue({
-        rottenTomatoesCritics: null,
-        rottenTomatoesAudience: null,
-      });
+      supplementalRatings.getSupplementalRatings.mockResolvedValue(noSupplementalRatings());
 
       await pipeline.processItem(payload);
 
       expect(repository.saveFetchResult).toHaveBeenCalledTimes(1);
       expect(repository.saveFetchResult).toHaveBeenCalledWith('media-1', {
         fetchedAt: expect.any(Date),
-        ratings: { rottenTomatoesCritics: null, rottenTomatoesAudience: null },
+        ratings: noSupplementalRatings(),
         ratingsChangedAt: null,
       });
     });
 
     it('bumps ratingsChangedAt to the fetch time only when ratings were written', async () => {
       await setupPipeline();
-      rottenTomatoesRatings.getRottenTomatoesRatings.mockResolvedValue({
+      supplementalRatings.getSupplementalRatings.mockResolvedValue({
+        ...noSupplementalRatings(),
         rottenTomatoesCritics: 78,
-        rottenTomatoesAudience: null,
       });
 
       await pipeline.processItem(payload);
@@ -418,7 +437,7 @@ describe('BackfillMdblistRatingsPipeline', () => {
 
     it('does NOT stamp rtFetchedAt and propagates the error when the adapter throws', async () => {
       await setupPipeline();
-      rottenTomatoesRatings.getRottenTomatoesRatings.mockRejectedValue(new Error('MDBList 429'));
+      supplementalRatings.getSupplementalRatings.mockRejectedValue(new Error('MDBList 429'));
 
       await expect(pipeline.processItem(payload)).rejects.toThrow('MDBList 429');
 
@@ -427,20 +446,17 @@ describe('BackfillMdblistRatingsPipeline', () => {
 
     it('skips without fetching or stamping when MDBLIST_API_KEY is not configured', async () => {
       await setupPipeline();
-      rottenTomatoesRatings.isConfigured.mockReturnValue(false);
+      supplementalRatings.isConfigured.mockReturnValue(false);
 
       await pipeline.processItem(payload);
 
-      expect(rottenTomatoesRatings.getRottenTomatoesRatings).not.toHaveBeenCalled();
+      expect(supplementalRatings.getSupplementalRatings).not.toHaveBeenCalled();
       expect(repository.saveFetchResult).not.toHaveBeenCalled();
     });
 
     it('calls adapter with the correct tmdbId and type', async () => {
       await setupPipeline();
-      rottenTomatoesRatings.getRottenTomatoesRatings.mockResolvedValue({
-        rottenTomatoesCritics: null,
-        rottenTomatoesAudience: null,
-      });
+      supplementalRatings.getSupplementalRatings.mockResolvedValue(noSupplementalRatings());
 
       await pipeline.processItem({
         mediaItemId: 'media-42',
@@ -448,10 +464,7 @@ describe('BackfillMdblistRatingsPipeline', () => {
         type: MediaType.SHOW,
       });
 
-      expect(rottenTomatoesRatings.getRottenTomatoesRatings).toHaveBeenCalledWith(
-        42,
-        MediaType.SHOW,
-      );
+      expect(supplementalRatings.getSupplementalRatings).toHaveBeenCalledWith(42, MediaType.SHOW);
     });
 
     it('skips the MDBList call when the row is no longer due (duplicate quota protection)', async () => {
@@ -459,20 +472,21 @@ describe('BackfillMdblistRatingsPipeline', () => {
 
       await pipeline.processItem(payload);
 
-      expect(rottenTomatoesRatings.getRottenTomatoesRatings).not.toHaveBeenCalled();
+      expect(supplementalRatings.getSupplementalRatings).not.toHaveBeenCalled();
       expect(repository.saveFetchResult).not.toHaveBeenCalled();
     });
 
     it('calls MDBList when the row is due', async () => {
       await setupPipeline({ fetchDue: true });
-      rottenTomatoesRatings.getRottenTomatoesRatings.mockResolvedValue({
+      supplementalRatings.getSupplementalRatings.mockResolvedValue({
+        ...noSupplementalRatings(),
         rottenTomatoesCritics: 80,
         rottenTomatoesAudience: 75,
       });
 
       await pipeline.processItem(payload);
 
-      expect(rottenTomatoesRatings.getRottenTomatoesRatings).toHaveBeenCalledTimes(1);
+      expect(supplementalRatings.getSupplementalRatings).toHaveBeenCalledTimes(1);
       expect(repository.saveFetchResult).toHaveBeenCalled();
     });
   });
@@ -496,6 +510,9 @@ describe('BackfillMdblistRatingsPipeline', () => {
         Date.UTC(2026, 11, 18) - MDBLIST_RECENT_RELEASE_DAYS * 24 * 60 * 60 * 1000,
       ),
       recentReleaseFetchedBefore: daysBefore(MDBLIST_RECENT_RELEASE_REFRESH_DAYS),
+      settlingReleaseFrom: new Date(
+        Date.UTC(2026, 11, 18) - MDBLIST_RATINGS_SETTLE_DAYS * 24 * 60 * 60 * 1000,
+      ),
     };
 
     it('asks the dispatcher query for recent releases from the UTC day start', async () => {

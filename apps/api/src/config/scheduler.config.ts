@@ -153,8 +153,7 @@ export const INGESTION_SCHEDULED_JOBS: readonly Omit<ScheduledJobConfig, 'enable
     // (~23h), leaving headroom before next fire.
     pattern: '0 2 * * *',
     jobId: 'scheduled-mdblist-ratings',
-    description:
-      'Queues titles missing Rotten Tomatoes ratings; ratings-backfill drains them all day under a daily quota.',
+    description: 'Queues titles for IMDb and Rotten Tomatoes ratings from MDBList.',
     data: {},
   },
   {

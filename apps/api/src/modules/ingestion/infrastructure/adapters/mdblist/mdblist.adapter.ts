@@ -16,9 +16,10 @@ import {
 } from '@/common/http/resilient-http.client';
 import mdblistConfig from '@/config/mdblist.config';
 import {
-  type RottenTomatoesRatings,
-  type RottenTomatoesRatingsPort,
-} from '@/modules/ingestion/domain/ports/rotten-tomatoes-ratings.port';
+  noSupplementalRatings,
+  type SupplementalRatings,
+  type SupplementalRatingsPort,
+} from '@/modules/ingestion/domain/ports/supplemental-ratings.port';
 
 /**
  * Single rating entry in MDBList response.
@@ -45,11 +46,13 @@ interface MdblistResponse {
 }
 
 const MAX_SCORE = 100;
+const MAX_IMDB_RATING = 10;
 
 /**
  * Source identifiers in MDBList ratings array.
  */
 const SOURCE = {
+  IMDB: 'imdb',
   TOMATOES: 'tomatoes', // Rotten Tomatoes — critics (Tomatometer)
   POPCORN: 'popcorn', // Rotten Tomatoes — audience (Popcornmeter)
 } as const;
@@ -75,18 +78,8 @@ const MDBLIST_RETRY_CONFIG: Partial<RetryConfig> = {
   timeoutMs: 10_000,
 };
 
-/**
- * Adapter for MDBList API.
- *
- * Complements OMDb for Rotten Tomatoes coverage: OMDb frequently omits RT
- * values (especially for HBO/serial content), whereas MDBList mirrors
- * the public Rotten Tomatoes pages directly.
- *
- * Not a {@link MetadataProviderPort} — this is a rating-only adapter,
- * used by backfill pipelines rather than the main sync flow.
- */
 @Injectable()
-export class MdblistAdapter implements RottenTomatoesRatingsPort {
+export class MdblistAdapter implements SupplementalRatingsPort {
   private readonly logger = new Logger(MdblistAdapter.name);
   private readonly httpClient: ResilientHttpClient;
 
@@ -103,33 +96,20 @@ export class MdblistAdapter implements RottenTomatoesRatingsPort {
     return Boolean(this.config.apiKey);
   }
 
-  /**
-   * Fetches Rotten Tomatoes ratings for a media item by TMDB ID.
-   *
-   * Returns an object with null fields only for a genuine "no data" outcome:
-   * the title is unknown to MDBList (404), it has no RT entries, or the input
-   * is invalid. Every other failure (missing API key, 401/403, 429, 5xx,
-   * network) is thrown so callers can retry instead of recording "no data".
-   *
-   * @param tmdbId - The TMDB numeric ID (must be a positive integer)
-   * @param type - MediaType.MOVIE or MediaType.SHOW
-   * @returns RT critics and audience scores (each 0-100 or null)
-   * @throws MdblistApiException on any failure other than not-found
-   */
-  async getRottenTomatoesRatings(tmdbId: number, type: MediaType): Promise<RottenTomatoesRatings> {
+  async getSupplementalRatings(tmdbId: number, type: MediaType): Promise<SupplementalRatings> {
     // Defensive runtime validation — BullMQ payloads are JSON and TypeScript
     // types do not survive serialisation, so a malformed payload (e.g. from
     // an older schema or a manual re-queue) could otherwise template a
     // weird string directly into the URL path.
     if (!Number.isInteger(tmdbId) || tmdbId <= 0 || tmdbId > PG_INT_MAX) {
       this.logger.warn(`MDBList skipped: invalid tmdbId=${tmdbId}`);
-      return { rottenTomatoesCritics: null, rottenTomatoesAudience: null };
+      return noSupplementalRatings();
     }
     // Own-property check only — bare `in` would also match prototype keys
     // like 'toString'/'constructor', defeating the purpose of this guard.
     if (!Object.prototype.hasOwnProperty.call(TYPE_PATH, type)) {
       this.logger.warn(`MDBList skipped: invalid type=${type}`);
-      return { rottenTomatoesCritics: null, rottenTomatoesAudience: null };
+      return noSupplementalRatings();
     }
 
     try {
@@ -137,6 +117,7 @@ export class MdblistAdapter implements RottenTomatoesRatingsPort {
 
       const ratings = Array.isArray(data?.ratings) ? data.ratings : [];
       return {
+        ...this.extractImdb(ratings),
         rottenTomatoesCritics: this.extractScore(ratings, SOURCE.TOMATOES),
         rottenTomatoesAudience: this.extractScore(ratings, SOURCE.POPCORN),
       };
@@ -145,7 +126,7 @@ export class MdblistAdapter implements RottenTomatoesRatingsPort {
         error instanceof MdblistApiException ? (error.upstreamStatus ?? 'unknown') : 'unknown';
       if (status === HttpStatus.NOT_FOUND) {
         this.logger.debug(`MDBList has no entry for tmdbId=${tmdbId} (404)`);
-        return { rottenTomatoesCritics: null, rottenTomatoesAudience: null };
+        return noSupplementalRatings();
       }
       this.logger.warn(`MDBList request failed for tmdbId=${tmdbId} (status=${status})`);
       throw error;
@@ -187,6 +168,20 @@ export class MdblistAdapter implements RottenTomatoesRatingsPort {
     }
 
     return result.data;
+  }
+
+  private extractImdb(
+    ratings: MdblistRatingEntry[],
+  ): Pick<SupplementalRatings, 'imdbRating' | 'imdbVotes'> {
+    const entry = ratings.find((rating) => rating.source === SOURCE.IMDB);
+    const imdbRating = Number(entry?.value ?? NaN);
+    if (!(imdbRating > 0 && imdbRating <= MAX_IMDB_RATING)) {
+      return { imdbRating: null, imdbVotes: null };
+    }
+
+    const imdbVotes = Number(entry?.votes ?? NaN);
+    const hasVotes = Number.isInteger(imdbVotes) && imdbVotes > 0 && imdbVotes <= PG_INT_MAX;
+    return { imdbRating, imdbVotes: hasVotes ? imdbVotes : null };
   }
 
   /**
