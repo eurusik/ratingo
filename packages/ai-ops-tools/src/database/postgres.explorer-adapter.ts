@@ -18,7 +18,7 @@ import {
   type QueryRows,
   type SchemaListing,
 } from './database.port';
-import type { OpsLogger } from '../shared/ops-logger.port';
+import { SILENT_LOGGER, type OpsLogger } from '../shared/ops-logger.port';
 
 import { ExplorerSession } from './explorer-session';
 import { failureOfQuery, failureOfSchema } from './query-failure.policy';
@@ -35,8 +35,6 @@ export interface ExplorerConnectionOptions {
   statementTimeoutMs?: number;
   logger?: OpsLogger;
 }
-
-const SILENT_LOGGER: OpsLogger = { warn: () => undefined };
 
 const rawText = { serialize: (value: unknown) => String(value), parse: (value: string) => value };
 

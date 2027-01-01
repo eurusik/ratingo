@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Logger, Module } from '@nestjs/common';
 
 import { PrometheusMetricsAdapter } from '@ratingo/ai-ops-tools';
 
@@ -37,7 +37,10 @@ import { TelegramDigestTemplate } from './infrastructure/templates/telegram-dige
     {
       provide: METRICS_PORT,
       inject: [GRAFANA_CONFIG],
-      useFactory: (config: GrafanaConfig) => new PrometheusMetricsAdapter(config),
+      useFactory: (config: GrafanaConfig) =>
+        new PrometheusMetricsAdapter(config, fetch, {
+          logger: new Logger(PrometheusMetricsAdapter.name),
+        }),
     },
     {
       provide: PRODUCT_STATS_PORT,

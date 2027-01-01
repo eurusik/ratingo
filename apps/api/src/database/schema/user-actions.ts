@@ -43,6 +43,7 @@ export const userMediaState = pgTable(
     progress: jsonb('progress').$type<Record<string, unknown> | null>(),
     notes: text('notes'),
     stateImplied: boolean('state_implied').default(false).notNull(),
+    createdByImport: boolean('created_by_import').default(false).notNull(),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at').defaultNow().notNull(),
   },

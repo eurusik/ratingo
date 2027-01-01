@@ -66,7 +66,9 @@ export const createOpsRuntime = (config: OpsConfig, clock: ClockPort): OpsRuntim
     new Logger(JobFailuresExecutor.name),
   );
   const metrics = new MetricsQueryExecutor(
-    new PrometheusMetricsAdapter(config.prometheus),
+    new PrometheusMetricsAdapter(config.prometheus, fetch, {
+      logger: new Logger(PrometheusMetricsAdapter.name),
+    }),
     clock,
     new Logger(MetricsQueryExecutor.name),
   );
