@@ -42,6 +42,7 @@ The storefront is installed as a PWA and must feel like a native app: every tap 
 - Respect `prefers-reduced-motion` in CSS and in `element.animate`
 
 ## App shell
+- A touch on a list that is still moving only stops it: `TouchStopsScrollGuard` cancels the press and the click under the finger. Without it React Aria clicks the button itself 80 ms after the touch, because the browser gives no click. Bars that are `fixed` or `sticky` keep working while the page moves
 - Bars and docks use the `safe-top` / `safe-bottom` tokens; the phone header keeps one height on every page
 - Dialogs are `ResponsiveDialog` or `Sheet`: they already handle system back, the keyboard and the bottom inset
 - A dialog with steps or typed text also passes `backSteps`, the number of steps back that lead out of it. Safari has no `CloseWatcher`, so without held history entries an edge swipe leaves the whole page and drops the text

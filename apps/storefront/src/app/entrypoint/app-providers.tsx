@@ -7,6 +7,7 @@ import { I18nProvider as AriaI18nProvider, RouterProvider } from '@heroui/react'
 import { isServer } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { ViewTransitionTraversalGuard } from '@ratingo/ui/motion';
+import { TouchStopsScrollGuard } from '@ratingo/ui/overlay';
 import { ThemeProvider } from '@ratingo/ui/theme';
 import { AuthProvider } from '@ratingo/web-core/auth';
 import { getQueryClient } from '@ratingo/web-core/query';
@@ -66,6 +67,7 @@ export function AppProviders({ locale, children }: AppProvidersProps) {
     <ServiceWorkerProvider enabled={SERVICE_WORKER_ENABLED}>
       <ThemeProvider>
         <ViewTransitionTraversalGuard />
+        <TouchStopsScrollGuard />
         {NavigationDebugPanel ? <NavigationDebugPanel /> : null}
         <BrowserTraversalTransition />
         <RouteCommitSignal />
