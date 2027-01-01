@@ -12,7 +12,7 @@ import {
 } from '@/shared/api';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
 import { FixTitleDialog } from '../fix-title-dialog';
-import { PageTrailers } from '../page-trailers';
+import { PageFootage } from '../page-footage';
 
 jest.mock('next/navigation', () => ({
   usePathname: () => '/movies/matrix',
@@ -91,8 +91,12 @@ describe('the trailers of a title', () => {
         <I18nProvider locale="uk" dictionary={getDictionary('uk')}>
           <FixTitleDialog media={MOVIE} isOpen onClose={onClose} onFixMore={jest.fn()} />
           <div data-testid="page">
-            <PageTrailers
+            <PageFootage
               mediaItemId="movie"
+              type="movie"
+              slug="matrix"
+              title="Матриця"
+              stills={{ total: 0, items: [] }}
               pageTrailers={[{ key: 'a', title: 'Трейлер зі сторінки', language: 'uk' }]}
             />
           </div>

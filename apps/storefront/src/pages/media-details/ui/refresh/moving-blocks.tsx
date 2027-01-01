@@ -1,6 +1,14 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
+import {
+  createContext,
+  use,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type ReactNode,
+} from 'react';
 import { prefersReducedMotion } from '@/shared/lib';
 import { DETAILS_REVEAL } from '@/pages/media-details/model/details-reveal';
 import { MOVING_BLOCK_SELECTOR } from '@/pages/media-details/model/refresh/moving-block';
@@ -12,6 +20,12 @@ const MOVE: KeyframeAnimationOptions = {
   easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
   composite: 'add',
 };
+
+const ExpectShiftContext = createContext<() => void>(() => {});
+
+export function useExpectShift(): () => void {
+  return use(ExpectShiftContext);
+}
 
 function sizesIn(element: HTMLElement): string {
   return [element, ...element.querySelectorAll<HTMLElement>(':scope > *')]
@@ -28,6 +42,10 @@ export function MovingBlocks({ className, children }: MovingBlocksProps) {
   const container = useRef<HTMLDivElement>(null);
   const isArriving = useIsRefreshArriving();
   const canMove = useRef(false);
+  const isShiftExpected = useRef(false);
+  const expectShift = useCallback(() => {
+    isShiftExpected.current = !prefersReducedMotion();
+  }, []);
 
   useLayoutEffect(() => {
     canMove.current = isArriving && !prefersReducedMotion();
@@ -44,12 +62,14 @@ export function MovingBlocks({ className, children }: MovingBlocksProps) {
     };
     const observer = new ResizeObserver(() => {
       const heldByBrowser = window.scrollY - lastScroll;
+      const isMoving = canMove.current || isShiftExpected.current;
+      isShiftExpected.current = false;
       const tops = new Map<HTMLElement, number>();
       for (const block of element.querySelectorAll<HTMLElement>(MOVING_BLOCK_SELECTOR)) {
         const top = block.offsetTop;
         const lastTop = lastTops?.get(block);
         tops.set(block, top);
-        if (!canMove.current || !lastTops) continue;
+        if (!isMoving || !lastTops) continue;
         if (lastTop === undefined) {
           block.animate([{ opacity: 0 }, { opacity: 1 }], MOVE_MS);
           continue;
@@ -72,8 +92,10 @@ export function MovingBlocks({ className, children }: MovingBlocksProps) {
   }, []);
 
   return (
-    <div ref={container} {...DETAILS_REVEAL} className={className}>
-      {children}
-    </div>
+    <ExpectShiftContext value={expectShift}>
+      <div ref={container} {...DETAILS_REVEAL} className={className}>
+        {children}
+      </div>
+    </ExpectShiftContext>
   );
 }

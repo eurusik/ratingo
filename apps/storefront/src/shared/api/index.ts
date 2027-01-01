@@ -30,6 +30,8 @@ export {
   type ShowDetails,
   type ShowSeason,
   type TitleCrew,
+  type TitleStill,
+  type TitleStills,
   type TitleResolution,
   type TrendingMovie,
   type TrendingShow,

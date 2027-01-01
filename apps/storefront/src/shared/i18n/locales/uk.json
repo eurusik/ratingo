@@ -1199,6 +1199,23 @@
       "title": "Трейлери",
       "watch": "Дивитись: {title}, {language}"
     },
+    "stills": {
+      "title": "Кадри",
+      "withTrailers": "Трейлери й кадри",
+      "open": "Відкрити кадр {number}",
+      "allCount": {
+        "one": "Усі {count} кадр",
+        "few": "Усі {count} кадри",
+        "many": "Усі {count} кадрів"
+      },
+      "viewer": "Кадри: {title}",
+      "position": "{number} з {total}",
+      "description": "Кадр {number} з {total}",
+      "previous": "Попередній кадр",
+      "next": "Наступний кадр",
+      "imageFailed": "Кадр не завантажився",
+      "loadFailed": "Не вдалося завантажити кадри"
+    },
     "cast": {
       "title": "Актори",
       "allCount": {

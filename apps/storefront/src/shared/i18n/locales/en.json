@@ -1199,6 +1199,23 @@
       "title": "Trailers",
       "watch": "Watch: {title}, {language}"
     },
+    "stills": {
+      "title": "Stills",
+      "withTrailers": "Trailers and stills",
+      "open": "Open still {number}",
+      "allCount": {
+        "one": "All {count} still",
+        "few": "All {count} stills",
+        "many": "All {count} stills"
+      },
+      "viewer": "Stills: {title}",
+      "position": "{number} of {total}",
+      "description": "Still {number} of {total}",
+      "previous": "Previous still",
+      "next": "Next still",
+      "imageFailed": "This still didn’t load",
+      "loadFailed": "Couldn’t load the stills"
+    },
     "cast": {
       "title": "Cast",
       "allCount": {

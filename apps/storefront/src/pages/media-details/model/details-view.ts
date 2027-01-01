@@ -10,6 +10,7 @@ import {
   type TitleNames,
 } from '@/shared/lib';
 import { toCredits, type Credits } from './credits';
+import { toStills, type TitleStills } from './stills/stills';
 import { toTrailers, type Trailer } from './trailers';
 import type { UpcomingKind } from './action-media';
 
@@ -41,6 +42,7 @@ interface DetailsBase extends TitleNames {
   credits: Credits;
   castCount: number;
   trailers: Trailer[];
+  stills: TitleStills;
   upcoming?: UpcomingKind;
 }
 
@@ -109,6 +111,7 @@ function toBase(media: MovieDetails | ShowDetails): DetailsBase {
     credits: toCredits(media.credits),
     castCount: media.castCount,
     trailers: toTrailers(media.videos ?? [], media.primaryTrailer),
+    stills: toStills(media.stills),
   };
 }
 

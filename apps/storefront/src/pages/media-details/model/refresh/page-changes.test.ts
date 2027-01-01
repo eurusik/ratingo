@@ -17,6 +17,7 @@ const base = {
   credits: { cast: [], directors: [], writers: [], creators: [] },
   castCount: 0,
   trailers: [{ key: 'old', title: 'Трейлер', language: 'uk' }],
+  stills: { total: 0, items: [] },
 };
 
 const episodes = (count: number) =>

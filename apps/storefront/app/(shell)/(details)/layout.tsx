@@ -16,6 +16,7 @@ export default function DetailsRouteLayout({ children }: { children: ReactNode }
         'fixTrailer',
         'knownPeople',
         'library',
+        'rail',
         'refreshTitle',
         'release',
         'reminder',

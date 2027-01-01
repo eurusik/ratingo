@@ -43,6 +43,7 @@ const movie: MovieDetailsView = {
   },
   castCount: 0,
   trailers: [],
+  stills: { total: 0, items: [] },
   status: 'Released',
   releaseDate: '2024-02-29',
 };

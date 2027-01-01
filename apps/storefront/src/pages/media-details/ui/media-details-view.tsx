@@ -24,7 +24,7 @@ import { RevealAfterSkeleton } from './reveal-after-skeleton';
 import { MyViewings } from './my-viewings';
 import { PageHeroProvider } from './page-hero-context';
 import { PublishedBackdrop } from './published-pictures';
-import { PageTrailers } from './page-trailers';
+import { PageFootage } from './page-footage';
 import { MovingBlocks } from './refresh/moving-blocks';
 import { PageRefresh } from './refresh/page-refresh';
 
@@ -93,7 +93,14 @@ export function MediaDetailsView({ view, locale, trackingState }: MediaDetailsVi
           </div>
           <div className="flex min-w-0 flex-col gap-7 md:gap-11 md:self-start">
             <AboutSection media={reviewedMediaOf(view)} overview={view.overview} />
-            <PageTrailers mediaItemId={view.mediaItemId} pageTrailers={view.trailers} />
+            <PageFootage
+              mediaItemId={view.mediaItemId}
+              type={view.type}
+              slug={view.slug}
+              title={view.title}
+              pageTrailers={view.trailers}
+              stills={view.stills}
+            />
             {view.credits.cast.length > 0 ? (
               <CastSection
                 mediaItemId={view.mediaItemId}

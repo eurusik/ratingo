@@ -38,3 +38,30 @@ describe('TitleSwitch', () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 });
+
+describe('TitleSwitch without addresses', () => {
+  const sections = [
+    { id: 'trailers', label: 'Трейлери' },
+    { id: 'stills', label: 'Кадри' },
+  ] as const;
+
+  it('switches with buttons and marks the current one', () => {
+    const onSelect = jest.fn();
+    render(
+      <TitleSwitch
+        label="Розділ"
+        size="section"
+        options={sections}
+        value="trailers"
+        onSelect={onSelect}
+      />,
+    );
+
+    const current = screen.getByRole('button', { name: 'Трейлери' });
+    expect(current).toHaveAttribute('aria-current', 'true');
+    fireEvent.click(current);
+    fireEvent.click(screen.getByRole('button', { name: 'Кадри' }));
+
+    expect(onSelect.mock.calls).toEqual([['stills']]);
+  });
+});

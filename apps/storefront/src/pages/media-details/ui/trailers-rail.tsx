@@ -10,7 +10,6 @@ import { interpolate, useTranslation } from '@/shared/i18n';
 import { preloadWhenIdle } from '@/shared/lib';
 import { Reveal, ReturningImage } from '@/shared/ui';
 import type { Trailer } from '../model/trailers';
-import { DetailsSection } from './details-section';
 import { useIsRefreshArriving } from './refresh/page-refresh';
 
 const loadTrailerPlayer = () => import('./trailer-player').then((module) => module.TrailerPlayer);
@@ -68,8 +67,7 @@ function TrailerCard(props: { trailer: Trailer; onPlay: () => void }) {
   );
 }
 
-export function TrailersSection({ trailers }: { trailers: Trailer[] }) {
-  const { dict } = useTranslation();
+export function TrailersRail({ trailers }: { trailers: Trailer[] }) {
   const [selected, setSelected] = useState<Trailer | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const rail = useRef<HTMLDivElement>(null);
@@ -88,7 +86,7 @@ export function TrailersSection({ trailers }: { trailers: Trailer[] }) {
   };
 
   return (
-    <DetailsSection id="details-trailers" title={dict.details.trailers.title}>
+    <>
       <ScrollShadow
         ref={rail}
         orientation="horizontal"
@@ -107,6 +105,6 @@ export function TrailersSection({ trailers }: { trailers: Trailer[] }) {
       {selected ? (
         <TrailerPlayer trailer={selected} isOpen={isPlaying} onClose={() => setIsPlaying(false)} />
       ) : null}
-    </DetailsSection>
+    </>
   );
 }

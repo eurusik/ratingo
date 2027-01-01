@@ -16,6 +16,7 @@ const movie: MovieDetailsView = {
   credits: { cast: [], directors: [], writers: [], creators: [] },
   castCount: 0,
   trailers: [],
+  stills: { total: 0, items: [] },
 };
 
 describe('IdentityLine', () => {
