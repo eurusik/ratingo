@@ -141,7 +141,11 @@ export class DrizzleImageUploadRepository implements IImageUploadRepository {
           .where(
             and(
               eq(mediaItems.id, mediaItemId),
-              or(eq(mediaItems.posterPath, path), eq(mediaItems.backdropPath, path)),
+              or(
+                eq(mediaItems.posterPath, path),
+                eq(mediaItems.backdropPath, path),
+                eq(mediaItems.mobileBackdropPath, path),
+              ),
             ),
           ),
       ),

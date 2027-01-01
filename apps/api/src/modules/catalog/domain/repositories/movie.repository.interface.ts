@@ -212,18 +212,6 @@ export interface IMovieRepository {
   setNowPlaying(tmdbIds: number[]): Promise<void>;
 
   /**
-   * Updates release dates for a movie.
-   */
-  updateReleaseDates(
-    mediaItemId: string,
-    data: {
-      theatricalReleaseDate?: Date | null;
-      digitalReleaseDate?: Date | null;
-      releases?: ReleaseInfo[];
-    },
-  ): Promise<void>;
-
-  /**
    * Upserts movie details transactionally.
    */
   upsertDetails(

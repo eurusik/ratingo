@@ -1608,6 +1608,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/moderation/titles/{mediaItemId}/stills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stills of a title, shown and hidden */
+        get: operations["StillsController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/moderation/still-fixes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hide one still or show it again */
+        post: operations["StillsController_publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/moderation/team": {
         parameters: {
             query?: never;
@@ -6333,7 +6367,7 @@ export interface components {
             seasonSize: number;
         };
         /** @enum {string} */
-        TextFixField: "media.title" | "media.originalTitle" | "media.englishTitle" | "media.overview" | "episode.title" | "episode.overview";
+        TextFixField: "media.title" | "media.originalTitle" | "media.englishTitle" | "media.overview" | "media.tagline" | "episode.title" | "episode.overview";
         TextAuthorDto: {
             /** @description null when the account is gone */
             username: string | null;
@@ -6356,7 +6390,7 @@ export interface components {
             changedBy: components["schemas"]["TextAuthorDto"] | null;
         };
         /** @enum {string} */
-        PictureFixField: "media.posterPath" | "media.backdropPath";
+        PictureFixField: "media.posterPath" | "media.backdropPath" | "media.mobileBackdropPath";
         FixablePictureDto: {
             field: components["schemas"]["PictureFixField"];
             /** @description Send it back as seen with the fix */
@@ -6368,12 +6402,35 @@ export interface components {
             /** @description Who chose our picture */
             changedBy: components["schemas"]["TextAuthorDto"] | null;
         };
+        /** @enum {string} */
+        FactFixField: "media.releaseDate" | "media.theatricalReleaseDate" | "media.digitalReleaseDate" | "media.runtime" | "media.ageRating";
+        FixableFactDto: {
+            field: components["schemas"]["FactFixField"];
+            /**
+             * @description What the site shows now: a day, a year alone for an old premiere, minutes or an age rating. Send it back as seen
+             * @example 2024-03-12
+             */
+            value: string | null;
+            /** @description What the source says; equal to value while there is no value of ours */
+            sourceValue: string | null;
+            /** @description The site shows our value; an empty one returns the source */
+            isOurs: boolean;
+            /** @description Who set our value */
+            changedBy: components["schemas"]["TextAuthorDto"] | null;
+        };
         FixContextDto: {
             /** @description How the episode is recognized; send it back unchanged with the fix */
             anchor: components["schemas"]["EpisodeAnchorDto"] | null;
             texts: components["schemas"]["FixableTextDto"][];
             /** @description Empty for an episode */
             pictures: components["schemas"]["FixablePictureDto"][];
+            /** @description Release days, runtime and age rating. Empty for an episode */
+            facts: components["schemas"]["FixableFactDto"][];
+            /**
+             * @description US age certification, a hint for choosing ours
+             * @example PG-13
+             */
+            usCertification: string | null;
             /** @description How many trailers the site shows. null for an episode, which has none */
             trailerCount: number | null;
         };
@@ -6392,6 +6449,8 @@ export interface components {
         TitleImagesDto: {
             /** @description Path of what the site shows now */
             current: string | null;
+            /** @description Path of the separate backdrop for phones. null for a poster or when phones show the same one */
+            currentMobile: string | null;
             /** @description Pictures that moderators uploaded for this title, newest first */
             own: components["schemas"]["TitleImageDto"][];
             /** @description Pictures of TMDB: the site language first, then the original one, without words, the rest */
@@ -6412,7 +6471,7 @@ export interface components {
             anchor: components["schemas"]["EpisodeAnchorDto"];
         };
         /** @enum {string} */
-        FixField: "media.title" | "media.originalTitle" | "media.englishTitle" | "media.overview" | "media.posterPath" | "media.backdropPath" | "media.videos" | "episode.title" | "episode.overview";
+        FixField: "media.title" | "media.originalTitle" | "media.englishTitle" | "media.overview" | "media.posterPath" | "media.backdropPath" | "media.mobileBackdropPath" | "media.tagline" | "media.releaseDate" | "media.theatricalReleaseDate" | "media.digitalReleaseDate" | "media.runtime" | "media.ageRating" | "media.videos" | "media.stills" | "episode.title" | "episode.overview";
         DirectChangeDto: {
             field: components["schemas"]["FixField"];
             /** @description text or path from the fix context. When the site shows another one, answer is 409 */
@@ -6496,6 +6555,12 @@ export interface components {
             before: components["schemas"]["LoggedTrailerDto"] | null;
             after: components["schemas"]["LoggedTrailerDto"] | null;
         };
+        /** @enum {string} */
+        StillChangeKind: "hidden" | "returned";
+        RevisionStillDto: {
+            image: components["schemas"]["ImageDto"];
+            kind: components["schemas"]["StillChangeKind"];
+        };
         RevisionActorDto: {
             /** Format: uuid */
             id: string;
@@ -6533,6 +6598,8 @@ export interface components {
             isAfterOurs: boolean;
             /** @description Only for a trailer; both texts are null then */
             trailer: components["schemas"]["RevisionTrailerDto"] | null;
+            /** @description Only for a still that was hidden or returned */
+            still: components["schemas"]["RevisionStillDto"] | null;
             /** @description null when the site did it itself or the account is gone */
             actor: components["schemas"]["RevisionActorDto"] | null;
             reason: components["schemas"]["RevisionReasonDto"] | null;
@@ -6568,6 +6635,8 @@ export interface components {
             isAfterOurs: boolean;
             /** @description Only for a trailer; both texts are null then */
             trailer: components["schemas"]["RevisionTrailerDto"] | null;
+            /** @description Only for a still that was hidden or returned */
+            still: components["schemas"]["RevisionStillDto"] | null;
             /** @description null when the site did it itself or the account is gone */
             actor: components["schemas"]["RevisionActorDto"] | null;
             reason: components["schemas"]["RevisionReasonDto"] | null;
@@ -6594,6 +6663,45 @@ export interface components {
             expectedHeadSeq: number;
             /** @description Required when the change belongs to someone else (needsReason) */
             reason?: components["schemas"]["RevisionReasonDto"];
+        };
+        ModeratedStillDto: {
+            /**
+             * @description TMDB image path
+             * @example /w2uGvCpMtvRqZg6waC1hvLyZoJa.jpg
+             */
+            path: string;
+            /** @example 3840 */
+            width: number;
+            /** @example 2160 */
+            height: number;
+            /** @description Send it as expectedHeadSeq with a change of this still */
+            headSeq: number;
+            /** @description Who hid it */
+            changedBy: components["schemas"]["TextAuthorDto"] | null;
+        };
+        ModeratedStillsDto: {
+            /** @description In the order of the site */
+            shown: components["schemas"]["ModeratedStillDto"][];
+            hidden: components["schemas"]["ModeratedStillDto"][];
+        };
+        StillFixRequestDto: {
+            /**
+             * Format: uuid
+             * @description One per tap, so a repeated request adds nothing
+             */
+            clientKey: string;
+            /** Format: uuid */
+            mediaItemId: string;
+            /** @example /w2uGvCpMtvRqZg6waC1hvLyZoJa.jpg */
+            path: string;
+            /** @description true hides the still, false shows it again */
+            isHidden: boolean;
+            /** @description headSeq the moderator saw. A newer change answers 409 */
+            expectedHeadSeq: number;
+        };
+        StillFixResponseDto: {
+            /** @description null: nothing has changed */
+            change: components["schemas"]["SavedChangeDto"] | null;
         };
         /** @enum {string} */
         ModerationRole: "moderator" | "admin";
@@ -14992,6 +15100,142 @@ export interface operations {
                 };
             };
             /** @description HISTORY_CHANGED, ALREADY_REVERTED, CANNOT_REVERT, or TARGET_CHANGED when another episode has this number now */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    StillsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mediaItemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ModeratedStillsDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    StillsController_publish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StillFixRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["StillFixResponseDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description HISTORY_CHANGED: someone has changed this still already */
             409: {
                 headers: {
                     [name: string]: unknown;

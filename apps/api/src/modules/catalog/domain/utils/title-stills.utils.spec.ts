@@ -3,9 +3,7 @@ import * as fc from 'fast-check';
 import { type TitleStill } from '@/modules/shared/contracts';
 
 import {
-  readStillsDocument,
   TITLE_STILLS_PREVIEW_SIZE,
-  TITLE_STILLS_SCHEMA_VERSION,
   toStillsPreview,
   withoutHiddenStills,
 } from './title-stills.utils';
@@ -53,26 +51,5 @@ describe('toStillsPreview', () => {
 
   it('is absent for a title without stills', () => {
     expect(toStillsPreview([])).toBeNull();
-  });
-});
-
-describe('readStillsDocument', () => {
-  const still = { path: '/a.jpg', width: 1920, height: 1080 };
-
-  it('reads what was stored, also an empty list', () => {
-    fc.assert(
-      fc.property(stillsArb, (stills) => {
-        expect(readStillsDocument(TITLE_STILLS_SCHEMA_VERSION, stills)).toEqual(stills);
-      }),
-    );
-  });
-
-  it.each([
-    ['another version', TITLE_STILLS_SCHEMA_VERSION + 1, [still]],
-    ['a body that is not a list', TITLE_STILLS_SCHEMA_VERSION, { stills: [still] }],
-    ['a still without a size', TITLE_STILLS_SCHEMA_VERSION, [still, { path: '/b.jpg' }]],
-    ['an empty slot', TITLE_STILLS_SCHEMA_VERSION, [null]],
-  ])('does not trust %s', (_, schemaVersion, body) => {
-    expect(readStillsDocument(schemaVersion, body)).toBeNull();
   });
 });

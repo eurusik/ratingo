@@ -7,10 +7,12 @@ import {
   FixWarning,
   SourceChangeRule,
   type FixEntityKindType,
+  type FactFixField,
   type FixFieldType,
   type FixReasonType,
   type FixWarningType,
   type PictureFixField,
+  type StillFixField,
   type SourceChangeRuleType,
   type TextFixField,
   type TrailerFixField,
@@ -18,6 +20,14 @@ import {
 import { ImageKind, type ImageKindType } from '../constants/image.constants';
 import { FixValueProblem, InvalidFixValueError } from '../errors/fix.errors';
 
+import {
+  checkAgeRating,
+  checkDay,
+  checkDayOrYear,
+  checkMinutes,
+  cleanMinutes,
+  type FactCheck,
+} from './fact-value.policy';
 import {
   cleanParagraphs,
   cleanSingleLine,
@@ -40,6 +50,10 @@ export interface TextFieldSpec extends FixFieldSpec {
   maxLength: number;
   allowsContacts: boolean;
   isInUkrainian: boolean;
+}
+
+export interface FactFieldSpec extends FixFieldSpec {
+  check: FactCheck;
 }
 
 export interface PictureFieldSpec extends FixFieldSpec {
@@ -97,6 +111,15 @@ const PICTURE = {
   pickNoteworthy: () => null,
 } as const;
 
+const FACT = {
+  entityKind: FixEntityKind.MEDIA,
+  clearable: true,
+  onSourceChange: SourceChangeRule.KEEP_OURS,
+  reasons: [FixReason.INACCURATE, FixReason.WRONG_TITLE, FixReason.OTHER],
+  clean: (raw: string) => raw.trim(),
+  pickNoteworthy: (sourceValue: string) => sourceValue,
+} as const;
+
 export const TEXT_FIELDS: Readonly<Record<TextFixField, TextFieldSpec>> = {
   [FixField.MEDIA_TITLE]: {
     ...TITLE,
@@ -107,6 +130,13 @@ export const TEXT_FIELDS: Readonly<Record<TextFixField, TextFieldSpec>> = {
   [FixField.MEDIA_ORIGINAL_TITLE]: NATIVE_TITLE,
   [FixField.MEDIA_ENGLISH_TITLE]: NATIVE_TITLE,
   [FixField.MEDIA_OVERVIEW]: { ...OVERVIEW, entityKind: FixEntityKind.MEDIA, maxLength: 600 },
+  [FixField.MEDIA_TAGLINE]: {
+    ...TITLE,
+    entityKind: FixEntityKind.MEDIA,
+    clearable: true,
+    allowsContacts: false,
+    pickNoteworthy: pickUkrainianText,
+  },
   [FixField.EPISODE_TITLE]: {
     ...TITLE,
     entityKind: FixEntityKind.EPISODE,
@@ -119,6 +149,15 @@ export const TEXT_FIELDS: Readonly<Record<TextFixField, TextFieldSpec>> = {
 export const PICTURE_FIELDS: Readonly<Record<PictureFixField, PictureFieldSpec>> = {
   [FixField.MEDIA_POSTER]: { ...PICTURE, imageKind: ImageKind.POSTER },
   [FixField.MEDIA_BACKDROP]: { ...PICTURE, imageKind: ImageKind.BACKDROP },
+  [FixField.MEDIA_MOBILE_BACKDROP]: { ...PICTURE, imageKind: ImageKind.BACKDROP },
+};
+
+export const FACT_FIELDS: Readonly<Record<FactFixField, FactFieldSpec>> = {
+  [FixField.MEDIA_RELEASE_DATE]: { ...FACT, check: checkDayOrYear },
+  [FixField.MEDIA_THEATRICAL_RELEASE_DATE]: { ...FACT, check: checkDay },
+  [FixField.MEDIA_DIGITAL_RELEASE_DATE]: { ...FACT, check: checkDay },
+  [FixField.MEDIA_RUNTIME]: { ...FACT, clean: cleanMinutes, check: checkMinutes },
+  [FixField.MEDIA_AGE_RATING]: { ...FACT, check: checkAgeRating },
 };
 
 const TRAILERS: FixFieldSpec = {
@@ -136,14 +175,29 @@ const TRAILERS: FixFieldSpec = {
   pickNoteworthy: () => null,
 };
 
+const STILLS: FixFieldSpec = {
+  entityKind: FixEntityKind.MEDIA,
+  clearable: true,
+  onSourceChange: SourceChangeRule.KEEP_OURS,
+  reasons: PICTURE.reasons,
+  clean: (mark) => mark,
+  pickNoteworthy: () => null,
+};
+
 export const FIX_FIELDS: Readonly<Record<FixFieldType, FixFieldSpec>> = {
   ...TEXT_FIELDS,
   ...PICTURE_FIELDS,
+  ...FACT_FIELDS,
   [FixField.MEDIA_VIDEOS]: TRAILERS,
+  [FixField.MEDIA_STILLS]: STILLS,
 };
 
 export function isTextField(field: FixFieldType): field is TextFixField {
   return field in TEXT_FIELDS;
+}
+
+export function isFactField(field: FixFieldType): field is FactFixField {
+  return field in FACT_FIELDS;
 }
 
 export function isPictureField(field: FixFieldType): field is PictureFixField {
@@ -156,6 +210,10 @@ export function toPictureField(kind: ImageKindType): PictureFixField {
 
 export function isTrailerField(field: FixFieldType): field is TrailerFixField {
   return field === FixField.MEDIA_VIDEOS;
+}
+
+export function isStillField(field: FixFieldType): field is StillFixField {
+  return field === FixField.MEDIA_STILLS;
 }
 
 export function maxFixLength(field: TextFixField, shown: string | null): number {
@@ -181,6 +239,19 @@ export function acceptFixValue(
   if (!spec.allowsContacts && hasContacts(value)) {
     throw new InvalidFixValueError(field, FixValueProblem.HAS_CONTACTS);
   }
+  return value;
+}
+
+export function acceptFactValue(
+  field: FactFixField,
+  raw: string | null,
+  today: string,
+): string | null {
+  if (raw === null) return null;
+  const { clean, check } = FACT_FIELDS[field];
+  const value = clean(raw);
+  const problem = check(value, today);
+  if (problem !== null) throw new InvalidFixValueError(field, problem);
   return value;
 }
 

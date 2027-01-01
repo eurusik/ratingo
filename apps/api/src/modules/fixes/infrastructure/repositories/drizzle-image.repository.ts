@@ -30,13 +30,21 @@ export class DrizzleImageRepository implements IImageRepository {
   ) {}
 
   async findTitle(mediaItemId: string): Promise<IllustratedTitle | null> {
-    const { type, tmdbId, originalLanguage, posterPath, backdropPath } = schema.mediaItems;
+    const { type, tmdbId, originalLanguage, posterPath, backdropPath, mobileBackdropPath } =
+      schema.mediaItems;
     const rows = await withDbError(
       'find a title to choose images for',
       this.logger,
       () =>
         this.db
-          .select({ type, tmdbId, originalLanguage, posterPath, backdropPath })
+          .select({
+            type,
+            tmdbId,
+            originalLanguage,
+            posterPath,
+            backdropPath,
+            mobileBackdrop: mobileBackdropPath,
+          })
           .from(schema.mediaItems)
           .where(and(eq(schema.mediaItems.id, mediaItemId), isNull(schema.mediaItems.deletedAt))),
       { mediaItemId },

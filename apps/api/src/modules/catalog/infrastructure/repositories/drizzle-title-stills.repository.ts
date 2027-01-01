@@ -14,16 +14,13 @@ import {
   type StoredTitleStills,
 } from '@/modules/catalog/domain/repositories/title-stills.repository.interface';
 import { type StillsOwner } from '@/modules/catalog/domain/types/title-stills.types';
-import {
-  readStillsDocument,
-  TITLE_STILLS_SCHEMA_VERSION,
-  withoutHiddenStills,
-} from '@/modules/catalog/domain/utils/title-stills.utils';
+import { withoutHiddenStills } from '@/modules/catalog/domain/utils/title-stills.utils';
 import {
   DOCUMENT_STORE,
-  ENTITY_DOC_KIND,
-  type EntityDocKey,
   type IDocumentStore,
+  readStillsDocument,
+  TITLE_STILLS_SCHEMA_VERSION,
+  toTitleStillsKey,
 } from '@/modules/entity-docs/public';
 import { type TitleStill } from '@/modules/shared/contracts';
 
@@ -40,12 +37,6 @@ const isReadyTitle = and(
   isNull(mediaItems.deletedAt),
 );
 
-function toDocumentKey({ type, tmdbId }: Pick<StillsOwner, 'type' | 'tmdbId'>): EntityDocKey {
-  const kind =
-    type === MediaType.MOVIE ? ENTITY_DOC_KIND.MOVIE_STILLS : ENTITY_DOC_KIND.SHOW_STILLS;
-  return { kind, tmdbId };
-}
-
 @Injectable()
 export class DrizzleTitleStillsRepository implements ITitleStillsRepository {
   private readonly logger = new Logger(DrizzleTitleStillsRepository.name);
@@ -59,7 +50,7 @@ export class DrizzleTitleStillsRepository implements ITitleStillsRepository {
 
   async save(title: StillsOwner, stills: readonly TitleStill[], checkedAt: Date): Promise<void> {
     await this.documents.put({
-      key: toDocumentKey(title),
+      key: toTitleStillsKey(title),
       schemaVersion: TITLE_STILLS_SCHEMA_VERSION,
       body: stills,
       fetchedAt: checkedAt,
@@ -78,7 +69,7 @@ export class DrizzleTitleStillsRepository implements ITitleStillsRepository {
 
   async findVisible(title: StoredTitleStills): Promise<TitleStill[]> {
     if (title.stillsCheckedAt === null) return [];
-    const document = await this.documents.get(toDocumentKey(title));
+    const document = await this.documents.get(toTitleStillsKey(title));
     const stills = document && readStillsDocument(document.schemaVersion, document.body);
     if (stills === null) {
       await this.askToCheckAgain(title.mediaItemId);

@@ -41,6 +41,14 @@ export class TitleImagesDto {
   current!: string | null;
 
   @ApiProperty({
+    type: String,
+    nullable: true,
+    description:
+      'Path of the separate backdrop for phones. null for a poster or when phones show the same one',
+  })
+  currentMobile!: string | null;
+
+  @ApiProperty({
     type: [TitleImageDto],
     description: 'Pictures that moderators uploaded for this title, newest first',
   })

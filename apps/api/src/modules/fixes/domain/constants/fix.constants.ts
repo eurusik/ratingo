@@ -8,14 +8,33 @@ export const FixField = {
   MEDIA_OVERVIEW: 'media.overview',
   MEDIA_POSTER: 'media.posterPath',
   MEDIA_BACKDROP: 'media.backdropPath',
+  MEDIA_MOBILE_BACKDROP: 'media.mobileBackdropPath',
+  MEDIA_TAGLINE: 'media.tagline',
+  MEDIA_RELEASE_DATE: 'media.releaseDate',
+  MEDIA_THEATRICAL_RELEASE_DATE: 'media.theatricalReleaseDate',
+  MEDIA_DIGITAL_RELEASE_DATE: 'media.digitalReleaseDate',
+  MEDIA_RUNTIME: 'media.runtime',
+  MEDIA_AGE_RATING: 'media.ageRating',
   MEDIA_VIDEOS: 'media.videos',
+  MEDIA_STILLS: 'media.stills',
   EPISODE_TITLE: 'episode.title',
   EPISODE_OVERVIEW: 'episode.overview',
 } as const;
 export type FixFieldType = (typeof FixField)[keyof typeof FixField];
-export type PictureFixField = typeof FixField.MEDIA_POSTER | typeof FixField.MEDIA_BACKDROP;
+export type PictureFixField =
+  | typeof FixField.MEDIA_POSTER
+  | typeof FixField.MEDIA_BACKDROP
+  | typeof FixField.MEDIA_MOBILE_BACKDROP;
+export type MovieFactFixField =
+  | typeof FixField.MEDIA_THEATRICAL_RELEASE_DATE
+  | typeof FixField.MEDIA_DIGITAL_RELEASE_DATE
+  | typeof FixField.MEDIA_RUNTIME;
+export type FactFixField =
+  MovieFactFixField | typeof FixField.MEDIA_RELEASE_DATE | typeof FixField.MEDIA_AGE_RATING;
 export type TrailerFixField = typeof FixField.MEDIA_VIDEOS;
-export type TextFixField = Exclude<FixFieldType, PictureFixField | TrailerFixField>;
+export type StillFixField = typeof FixField.MEDIA_STILLS;
+export type ListItemFixField = TrailerFixField | StillFixField;
+export type TextFixField = Exclude<FixFieldType, PictureFixField | FactFixField | ListItemFixField>;
 
 export const FixState = {
   PENDING: 'pending',

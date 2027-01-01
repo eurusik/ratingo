@@ -287,5 +287,18 @@ describeWithDatabase('uploaded pictures on a migrated database', () => {
       await expect(listOwn()).resolves.toMatchObject([{ path }]);
       expect(files.size).toBe(7);
     });
+
+    it('never touches a picture that only phones show', async () => {
+      const path = await upload();
+      await fixes.db
+        .update(schema.mediaItems)
+        .set({ mobileBackdropPath: path })
+        .where(eq(schema.mediaItems.id, fixes.mediaItemId));
+      now = hoursLater(48);
+
+      await cleanup.clean();
+
+      await expect(listOwn()).resolves.toMatchObject([{ path }]);
+    });
   });
 });

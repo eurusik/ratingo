@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 const SOURCE_ROOT = join(__dirname, '../..');
-const TABLE = String.raw`(?:(?:schema\.)?(?:episodes|mediaItems)\b|"?(?:episodes|media_items)\b)`;
+const TABLE = String.raw`(?:(?:schema\.)?(?:episodes|mediaItems|movies)\b|"?(?:episodes|media_items|movies)\b)`;
 const WRITES = new RegExp(
   [
     String.raw`\.(?:insert|update)\(\s*${TABLE}`,
@@ -14,15 +14,17 @@ const WRITES = new RegExp(
 const THROUGH_THE_GUARD = [
   'modules/catalog/infrastructure/queries/media-stub-upsert.query.ts',
   'modules/catalog/infrastructure/queries/media-upsert.query.ts',
+  'modules/catalog/infrastructure/repositories/drizzle-movie.repository.ts',
   'modules/catalog/infrastructure/repositories/drizzle-show.repository.ts',
   'modules/ingestion/infrastructure/repositories/english-titles.repository.ts',
   'modules/ingestion/infrastructure/repositories/episode-details-backfill.repository.ts',
 ];
 const THE_GUARD = [
   'modules/fixes/infrastructure/stores/catalog-texts.store.ts',
+  'modules/fixes/infrastructure/stores/stills.store.ts',
   'modules/fixes/infrastructure/stores/trailers.store.ts',
 ];
-const WITHOUT_TITLES_AND_OVERVIEWS = [
+const WITHOUT_EDITABLE_FIELDS = [
   'modules/catalog/infrastructure/queries/renumber-episodes.query.ts',
   'modules/catalog/infrastructure/repositories/drizzle-media.repository.ts',
   'modules/catalog/infrastructure/repositories/drizzle-title-stills.repository.ts',
@@ -40,15 +42,16 @@ function findWriters(): string[] {
     .sort();
 }
 
-describe('code that writes titles and episodes', () => {
-  it('is listed here, so a new writer is not missed: send its titles and overviews through SOURCE_WRITES_PORT', () => {
+describe('code that writes titles, movies and episodes', () => {
+  it('is listed here, so a new writer is not missed: send its editable fields through SOURCE_WRITES_PORT', () => {
     expect(findWriters()).toEqual(
-      [...THROUGH_THE_GUARD, ...THE_GUARD, ...WITHOUT_TITLES_AND_OVERVIEWS].sort(),
+      [...THROUGH_THE_GUARD, ...THE_GUARD, ...WITHOUT_EDITABLE_FIELDS].sort(),
     );
   });
 
   it.each([
     'tx.update(schema.episodes)',
+    'this.db.update(schema.movies)',
     'this.db\n.insert(\n  schema.mediaItems)',
     'sql`UPDATE ${schema.episodes} AS e`',
     'sql`update episodes set title = 1`',

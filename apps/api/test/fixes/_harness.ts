@@ -9,12 +9,14 @@ import { MediaType } from '@/common/enums/media-type.enum';
 import * as schema from '@/database/schema';
 import { MediaStubUpsertQuery } from '@/modules/catalog/infrastructure/queries/media-stub-upsert.query';
 import { MediaUpsertQuery } from '@/modules/catalog/infrastructure/queries/media-upsert.query';
+import { DrizzleMovieRepository } from '@/modules/catalog/infrastructure/repositories/drizzle-movie.repository';
 import { DrizzleShowRepository } from '@/modules/catalog/infrastructure/repositories/drizzle-show.repository';
 import { ChangedPageService } from '@/modules/fixes/application/services/changed-page.service';
 import { DirectFixesService } from '@/modules/fixes/application/services/direct-fixes.service';
 import { OverrideDriftService } from '@/modules/fixes/application/services/override-drift.service';
 import { RevisionLogService } from '@/modules/fixes/application/services/revision-log.service';
 import { SourceValuesService } from '@/modules/fixes/application/services/source-values.service';
+import { StillFixesService } from '@/modules/fixes/application/services/still-fixes.service';
 import { TitleImagesService } from '@/modules/fixes/application/services/title-images.service';
 import { TrailerFixesService } from '@/modules/fixes/application/services/trailer-fixes.service';
 import { FixField, type FixFieldType } from '@/modules/fixes/domain/constants/fix.constants';
@@ -30,13 +32,14 @@ import { DrizzleFixRepository } from '@/modules/fixes/infrastructure/repositorie
 import { DrizzleImageRepository } from '@/modules/fixes/infrastructure/repositories/drizzle-image.repository';
 import { DrizzleOverrideRepository } from '@/modules/fixes/infrastructure/repositories/drizzle-override.repository';
 import { DrizzleRevisionLogRepository } from '@/modules/fixes/infrastructure/repositories/drizzle-revision-log.repository';
+import { DrizzleStillRepository } from '@/modules/fixes/infrastructure/repositories/drizzle-still.repository';
 import { DrizzleTrailerRepository } from '@/modules/fixes/infrastructure/repositories/drizzle-trailer.repository';
 import { readCatalogTexts } from '@/modules/fixes/infrastructure/stores/catalog-texts.store';
 import { EpisodeDetailsBackfillRepository } from '@/modules/ingestion/infrastructure/repositories/episode-details-backfill.repository';
 import { EnglishTitlesRepository } from '@/modules/ingestion/infrastructure/repositories/english-titles.repository';
 import { EpisodeOriginalTitlesRepository } from '@/modules/ingestion/infrastructure/repositories/episode-original-titles.repository';
 import type { MediaUpsertOptions } from '@/modules/catalog/public';
-import type { NormalizedMedia, RenumberedEpisode } from '@/modules/shared/contracts';
+import type { NormalizedMedia, RenumberedEpisode, TitleStill } from '@/modules/shared/contracts';
 
 const NOW = new Date('2026-12-28T12:00:00Z');
 const unused = {} as never;
@@ -75,7 +78,9 @@ export class FixesDatabase {
   readonly resyncs: TitleIdentity[] = [];
   readonly refreshedPages: string[] = [];
   sourceImages: TitleImages = { poster: [], backdrop: [] };
+  sourceStills: TitleStill[] = [];
   readonly titleImages: TitleImagesService;
+  readonly stillFixes: StillFixesService;
   readonly trailerFixes: TrailerFixesService;
   readonly directFixes: DirectFixesService;
   readonly revisionLog: RevisionLogService;
@@ -128,6 +133,12 @@ export class FixesDatabase {
       pages,
       clock,
     );
+    this.stillFixes = new StillFixesService(
+      new DrizzleStillRepository(this.db),
+      { listStills: () => Promise.resolve(this.sourceStills) },
+      pages,
+      clock,
+    );
     this.directFixes = new DirectFixesService(fixes, this.titleImages, pages, clock);
     this.revisionLog = new RevisionLogService(
       new DrizzleRevisionLogRepository(this.db),
@@ -151,17 +162,38 @@ export class FixesDatabase {
       unused,
       unused,
     );
+    const movies = new DrizzleMovieRepository(
+      this.db,
+      unused,
+      unused,
+      unused,
+      unused,
+      unused,
+      unused,
+    );
     this.media = new MediaUpsertQuery(
       this.db,
       { syncGenres: () => Promise.resolve() } as never,
-      unused,
+      movies,
       shows,
       unused,
       this.sourceWrites,
     );
   }
 
-  async startShow(seasons: SentShow, over: Partial<NormalizedMedia> = {}): Promise<void> {
+  startShow(seasons: SentShow, over: Partial<NormalizedMedia> = {}): Promise<void> {
+    return this.start(() => this.sync(seasons, over));
+  }
+
+  startMovie(over: Partial<NormalizedMedia> = {}): Promise<void> {
+    return this.start(() => this.syncMovie(over));
+  }
+
+  syncMovie(over: Partial<NormalizedMedia> = {}): Promise<void> {
+    return this.sync({}, { type: MediaType.MOVIE, title: 'Source movie', details: {}, ...over });
+  }
+
+  private async start(sync: () => Promise<void>): Promise<void> {
     this.tmdbId = Math.floor(Math.random() * 1_000_000_000);
     this.userId = randomUUID();
     this.config.keepsOurTexts = true;
@@ -170,7 +202,7 @@ export class FixesDatabase {
     this.refreshedPages.length = 0;
     await this.client`insert into users (id, email, username)
       values (${this.userId}, ${`${this.userId}@example.test`}, ${`fixes_${this.userId}`})`;
-    await this.sync(seasons, over);
+    await sync();
     const [row] = await this.db
       .select({ id: schema.mediaItems.id })
       .from(schema.mediaItems)
@@ -261,8 +293,9 @@ export class FixesDatabase {
     address: EpisodeAddress | null = null,
   ): Promise<SavedChange | null> {
     const place = { mediaItemId: this.mediaItemId, address };
-    const { anchor, texts, pictures } = await this.directFixes.describe(place);
-    const seen = [...texts, ...pictures].find((text) => text.field === field)?.text ?? null;
+    const { anchor, texts, pictures, facts } = await this.directFixes.describe(place);
+    const seen =
+      [...texts, ...pictures, ...facts].find((text) => text.field === field)?.text ?? null;
     const saved = await this.directFixes.publish({
       place,
       anchor,
@@ -362,6 +395,14 @@ export class FixesDatabase {
     return row;
   }
 
+  async mobileBackdrop(): Promise<string | null> {
+    const [row] = await this.db
+      .select({ path: schema.mediaItems.mobileBackdropPath })
+      .from(schema.mediaItems)
+      .where(eq(schema.mediaItems.id, this.mediaItemId));
+    return row.path;
+  }
+
   async shownPictures(): Promise<{ poster: string | null; backdrop: string | null }> {
     const { posterPath, backdropPath } = schema.mediaItems;
     const [row] = await this.db
@@ -369,6 +410,41 @@ export class FixesDatabase {
       .from(schema.mediaItems)
       .where(eq(schema.mediaItems.id, this.mediaItemId));
     return row;
+  }
+
+  async storedFacts() {
+    const { releaseDate, releaseDateYearOnly, tagline, ageRating, updatedAt } = schema.mediaItems;
+    const { theatricalReleaseDate, digitalReleaseDate, runtime } = schema.movies;
+    const [row] = await this.db
+      .select({
+        releaseDate,
+        releaseDateYearOnly,
+        tagline,
+        ageRating,
+        updatedAt,
+        theatricalReleaseDate,
+        digitalReleaseDate,
+        runtime,
+      })
+      .from(schema.mediaItems)
+      .leftJoin(schema.movies, eq(schema.movies.mediaItemId, schema.mediaItems.id))
+      .where(eq(schema.mediaItems.id, this.mediaItemId));
+    return row;
+  }
+
+  async hiddenStills(): Promise<string[] | null> {
+    const [row] = await this.db
+      .select({ hidden: schema.mediaItems.hiddenStills })
+      .from(schema.mediaItems)
+      .where(eq(schema.mediaItems.id, this.mediaItemId));
+    return row.hidden;
+  }
+
+  async hideStillsAround(hiddenStills: string[] | null): Promise<void> {
+    await this.db
+      .update(schema.mediaItems)
+      .set({ hiddenStills })
+      .where(eq(schema.mediaItems.id, this.mediaItemId));
   }
 
   async storedVideos(): Promise<{ videos: SourceVideo[] | null; source: SourceVideo[] | null }> {
@@ -409,6 +485,13 @@ export class FixesDatabase {
       .from(schema.mediaItems)
       .where(eq(schema.mediaItems.id, this.mediaItemId));
     return row;
+  }
+
+  async writeRuntimeAround(runtime: number): Promise<void> {
+    await this.db
+      .update(schema.movies)
+      .set({ runtime })
+      .where(eq(schema.movies.mediaItemId, this.mediaItemId));
   }
 
   async renameAround(originalTitle: string): Promise<void> {

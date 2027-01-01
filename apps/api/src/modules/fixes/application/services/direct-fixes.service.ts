@@ -2,7 +2,12 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import type { FixPlace, PlaceTexts } from '@/modules/fixes/domain/entities/fix-place.entity';
 import { FixValueProblem } from '@/modules/fixes/domain/errors/fix.errors';
-import { acceptFixValue, isTextField } from '@/modules/fixes/domain/policies/fix-field.registry';
+import {
+  acceptFactValue,
+  acceptFixValue,
+  isFactField,
+  isTextField,
+} from '@/modules/fixes/domain/policies/fix-field.registry';
 import { listFieldsOf } from '@/modules/fixes/domain/policies/fix-target.policy';
 import {
   FIX_REPOSITORY,
@@ -11,6 +16,7 @@ import {
   type IFixRepository,
   type SavedChange,
 } from '@/modules/fixes/domain/repositories/fix.repository.interface';
+import { toDay } from '@/modules/fixes/domain/utils/air-day';
 import { CLOCK_PORT, type IClockPort } from '@/modules/shared/clock';
 
 import { refuseBadValue, toInvalidValue } from '../errors/invalid-fix-value.exception';
@@ -37,12 +43,13 @@ export class DirectFixesService {
 
   async publish(command: Omit<DirectFixCommand, 'now' | 'images'>): Promise<SavedChange[]> {
     const { place } = command;
-    const accepted = acceptChanges(place, command.changes);
+    const now = this.clock.now();
+    const accepted = acceptChanges(place, command.changes, toDay(now));
     const { title, changes, languageChanges } = await this.fixes.publishDirectly({
       ...command,
       changes: accepted,
       images: await this.titleImages.choose(place.mediaItemId, accepted),
-      now: this.clock.now(),
+      now,
     });
     for (const { path, before, after } of languageChanges) {
       if (before === null) continue;
@@ -68,12 +75,19 @@ export class DirectFixesService {
   }
 }
 
-function acceptChanges(place: FixPlace, changes: readonly DirectChange[]): DirectChange[] {
+function acceptChanges(
+  place: FixPlace,
+  changes: readonly DirectChange[],
+  today: string,
+): DirectChange[] {
   const fields = listFieldsOf(place);
   return changes.map((change) => {
     const { field, seen, value } = change;
     if (!fields.includes(field)) {
       throw toInvalidValue(field, FixValueProblem.WRONG_PLACE);
+    }
+    if (isFactField(field)) {
+      return { field, seen, value: refuseBadValue(() => acceptFactValue(field, value, today)) };
     }
     if (!isTextField(field)) return change;
     return { field, seen, value: refuseBadValue(() => acceptFixValue(field, value, seen)) };

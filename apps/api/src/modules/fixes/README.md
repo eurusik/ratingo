@@ -1,8 +1,8 @@
 # Fixes
 
-Our own titles, descriptions, pictures and trailers on top of what the sources send. An edit is a **fix**. A published fix leaves an **override**: the value the site shows until someone returns the text of the source.
+Our own titles, descriptions, days, pictures and trailers on top of what the sources send. An edit is a **fix**. A published fix leaves an **override**: the value the site shows until someone returns the text of the source.
 
-What works now: an admin or a moderator edits titles and descriptions, chooses another poster or backdrop of TMDB or uploads one (the upload is API only for now), adds, renames and hides trailers (API only for now), sees every change and reverts it. An admin decides who the moderators are. Our texts stay on the site through every sync and follow their episode when the source renumbers it. Viewers can't send fixes yet.
+What works now: an admin or a moderator edits titles and descriptions, chooses another poster or backdrop of TMDB or uploads one, sets premiere days, runtime, age rating and tagline, chooses another backdrop for phones, hides stills, adds, renames and hides trailers, sees every change and reverts it. An admin decides who the moderators are. Our texts stay on the site through every sync and follow their episode when the source renumbers it. Viewers can't send fixes yet.
 
 ## Texts of the source and ours
 
@@ -23,7 +23,7 @@ Every such write goes through `SOURCE_WRITES_PORT` (`modules/shared/contracts/so
 
 When the source sends a new text, ours stays. `source_changed_at` is set for a moderator only when the new text is worth a look (`isNoteworthySourceChange`), such as the first Ukrainian one. An empty text never replaces what `source_value` holds.
 
-`title-writers.spec.ts` lists every file that writes to `media_items` or `episodes`. A new writer fails it until it is added. If the writer touches titles or overviews, it must use the port.
+`title-writers.spec.ts` lists every file that writes to `media_items`, `movies` or `episodes`. A new writer fails it until it is added. If the writer touches a column that a person can edit, it must use the port.
 
 A picture is a value like a text: the path of TMDB (`/abc.jpg`) lies in `poster_path` or `backdrop_path`, and the override remembers the path of the source. Names such as `writeTitle`, `PlaceText` and `keepsOurTexts` say «text» for both.
 
@@ -33,13 +33,15 @@ A backfill copies untranslated titles into `episodes.original_title`. It skips e
 
 | Endpoint                                | What it does                                                                 |
 | --------------------------------------- | ---------------------------------------------------------------------------- |
-| `GET /moderation/fix-context`           | Texts and pictures of a title or an episode, who wrote or chose ours         |
+| `GET /moderation/fix-context`           | Texts, facts and pictures of a title or an episode, who wrote or chose ours  |
 | `GET /moderation/titles/:id/images`     | Posters or backdrops to choose from (`kind`): uploaded ones and TMDB         |
 | `POST /moderation/titles/:id/images`    | Uploads a poster or a backdrop, nothing is shown yet                         |
 | `POST /moderation/direct-fixes`         | Publishes the changed fields of one form together                            |
 | `GET /moderation/titles/:id/trailers`   | Trailers of a title, shown and hidden                                        |
 | `POST /moderation/trailer-lookups`      | Finds a video on YouTube by its link before it is added                      |
 | `POST /moderation/trailer-fixes`        | Adds, renames, hides or shows one trailer                                    |
+| `GET /moderation/titles/:id/stills`     | Stills of a title, shown and hidden                                          |
+| `POST /moderation/still-fixes`          | Hides one still or shows it again                                            |
 | `POST /moderation/titles/:id/refresh`   | Starts taking fresh data of a title from its sources                         |
 | `GET /moderation/title-refreshes/:id`   | How that refresh is going                                                    |
 | `GET /moderation/revisions`             | «Зміни»: all changes, newest first, by cursor; `mediaItemId` keeps one title |
@@ -87,6 +89,30 @@ A chosen path is checked before it is published:
 `null` returns the picture of the source, and needs no check.
 
 `catalog_images` keeps the language and size of every published picture, so the journal can name the language of a picture that TMDB has deleted since. The TMDB picture that a published one replaces is kept there too. Its language comes from the same list of TMDB, or from one more request that the person waits for at most 2 seconds. A failure is only logged as `fixes.replaced_images_failed`: the edit is saved, and the language of the old picture is `null` in the journal. In the journal a picture is in `pictureBefore` and `pictureAfter`, and both texts are `null`.
+
+### A backdrop for phones
+
+`media.mobileBackdropPath` is one more picture of the kind «backdrop». It lies in `media_items.mobile_backdrop_path`, and no source ever fills it, so `null` means that phones show the same backdrop as everyone. It is checked, kept in `catalog_images` and protected from the cleanup of uploads like the other two. `GET titles/:id/images` names it in `currentMobile`.
+
+## Days, runtime, age rating and tagline
+
+The tagline is a text. The rest are **facts**: `FACT_FIELDS` holds their checks, and `fix-context` gives them in `facts`, apart from `texts`, because a form draws them with other controls. Each one is a text on the way in and out: a day is `2026-03-20`, minutes are `166`, an age is `16+`.
+
+- `media.releaseDate` also takes a year alone (`1994`) for a past year, when nobody knows the day. It is saved as 1 January with `release_date_year_only`, and the site shows only the year
+- a day must exist and lie between 1888 and ten years from now
+- runtime is 1–999 minutes. A source that says 0 doesn't know the runtime, so it reads as empty
+- an age is one of `AGE_RATINGS`. It has no source, so `null` simply removes it. `usCertification` in `fix-context` is only a hint for the person
+- theatrical and digital days and runtime lie in `movies`, so a show has no such fields in `facts`, and an edit of them answers 400 with `wrong_place`
+
+`catalog-texts.store.ts` reads and writes facts as texts next to the other columns, so a sync, the nightly check and a revert treat them like a title. Jobs that need the day read our value.
+
+## Stills
+
+The stills of a title are a stored document (`entity-docs`), written by a sync as TMDB sends them. A moderator can only hide one. The override is about one still: `field = 'media.stills'`, `item_key = 'tmdb:<path>'` and the value `hidden`.
+
+`media_items.hidden_stills` keeps the hidden paths, `NULL` when there are none, so the public endpoint leaves them out without a join. It is always computed from the overrides. A sync never touches it, and the nightly check repairs it when it differs.
+
+A still can be hidden only while the document has it, or the answer is 400 with `still_unknown`. One that TMDB has dropped is not listed, and its override waits in case it comes back. `expectedHeadSeq` protects one still as it does a trailer. In the journal a still is in `still` with `kind` `hidden` or `returned`, and both texts are `null`.
 
 ## Trailers
 
@@ -167,19 +193,27 @@ The job `check-overrides-drift` (every day at 02:40 UTC, `OverrideDriftService`)
 
 ## Fields
 
-`domain/policies/fix-field.registry.ts` is the only list of editable fields. A new text field is one more entry in `TEXT_FIELDS`, plus its column in `catalog-texts.store.ts` when it belongs to a title. Pictures are in `PICTURE_FIELDS`, a trailer has its own entry. The entry also lists the reasons a moderator may give for a revert.
+`domain/policies/fix-field.registry.ts` is the only list of editable fields. A new text field is one more entry in `TEXT_FIELDS`, plus its column in `catalog-texts.store.ts` when it belongs to a title. Pictures are in `PICTURE_FIELDS`, facts in `FACT_FIELDS`, a trailer and a still have their own entries. The entry also lists the reasons a moderator may give for a revert.
 
-| Field                 | Length          | Can return to the source            |
-| --------------------- | --------------- | ----------------------------------- |
-| `media.title`         | 1–150, one line | no, a media item always has a title |
-| `media.originalTitle` | 1–150, one line | yes                                 |
-| `media.englishTitle`  | 1–150, one line | yes                                 |
-| `media.overview`      | 1–600           | yes                                 |
-| `episode.title`       | 1–150, one line | yes                                 |
-| `episode.overview`    | 1–300           | yes                                 |
-| `media.posterPath`    | TMDB or `/own/` | yes                                 |
-| `media.backdropPath`  | TMDB or `/own/` | yes                                 |
-| `media.videos`        | name 1–150      | yes, one trailer at a time          |
+| Field                         | Value                | Can return to the source            |
+| ----------------------------- | -------------------- | ----------------------------------- |
+| `media.title`                 | 1–150, one line      | no, a media item always has a title |
+| `media.originalTitle`         | 1–150, one line      | yes                                 |
+| `media.englishTitle`          | 1–150, one line      | yes                                 |
+| `media.overview`              | 1–600                | yes                                 |
+| `media.tagline`               | 1–150, one line      | yes                                 |
+| `media.releaseDate`           | day or a past year   | yes                                 |
+| `media.theatricalReleaseDate` | day, movies only     | yes                                 |
+| `media.digitalReleaseDate`    | day, movies only     | yes                                 |
+| `media.runtime`               | 1–999, movies only   | yes                                 |
+| `media.ageRating`             | one of `AGE_RATINGS` | yes, to nothing                     |
+| `episode.title`               | 1–150, one line      | yes                                 |
+| `episode.overview`            | 1–300                | yes                                 |
+| `media.posterPath`            | TMDB or `/own/`      | yes                                 |
+| `media.backdropPath`          | TMDB or `/own/`      | yes                                 |
+| `media.mobileBackdropPath`    | TMDB or `/own/`      | yes, to nothing                     |
+| `media.videos`                | name 1–150           | yes, one trailer at a time          |
+| `media.stills`                | `hidden`             | yes, one still at a time            |
 
 A new original or English title in the source never asks a moderator to look: only a new Ukrainian text is worth it, and these two are not expected in Ukrainian. A new picture doesn't ask either: TMDB changes its main picture often.
 

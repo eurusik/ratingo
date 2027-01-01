@@ -47,6 +47,8 @@ export function toFixContextDto({
   anchor,
   texts,
   pictures,
+  facts,
+  usCertification,
   trailerCount,
 }: PlaceTexts): FixContextDto {
   return {
@@ -63,13 +65,27 @@ export function toFixContextDto({
       isOurs,
       changedBy,
     })),
+    facts: facts.map(({ text: value, sourceText: sourceValue, ...fact }) => ({
+      ...fact,
+      value,
+      sourceValue,
+    })),
+    usCertification,
     trailerCount,
   };
 }
 
 export function toTitleImagesDto(
   kind: ImageKindType,
-  { current, own, images, hasSourceFailed, originalLanguage, blockedLanguages }: ImageChoice,
+  {
+    current,
+    currentMobile,
+    own,
+    images,
+    hasSourceFailed,
+    originalLanguage,
+    blockedLanguages,
+  }: ImageChoice,
   { canUpload }: { canUpload: boolean },
 ): TitleImagesDto {
   const toDto = ({ path, language, width, height }: TitleImage): TitleImageDto => ({
@@ -81,6 +97,7 @@ export function toTitleImagesDto(
   });
   return {
     current,
+    currentMobile,
     own: own.map(toDto),
     tmdb: images.map(toDto),
     hasTmdbFailed: hasSourceFailed,
@@ -109,6 +126,10 @@ export function toRevisionDto({
     title: { ...titleRest, poster: ImageMapper.toPoster(posterPath) },
     pictureBefore: toRevisionPictureDto(revision.field, revision.pictureBefore),
     pictureAfter: toRevisionPictureDto(revision.field, revision.pictureAfter),
+    still: revision.still && {
+      image: toImage(ImageKind.BACKDROP, revision.still.path),
+      kind: revision.still.kind,
+    },
     seasonNumber: address?.seasonNumber ?? null,
     episodeNumber: address?.episodeNumber ?? null,
   };

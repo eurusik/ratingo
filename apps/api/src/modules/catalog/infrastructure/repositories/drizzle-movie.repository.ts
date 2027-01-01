@@ -131,32 +131,6 @@ export class DrizzleMovieRepository implements IMovieRepository {
     );
   }
 
-  /** Updates release dates for a movie. */
-  async updateReleaseDates(
-    mediaItemId: string,
-    data: {
-      theatricalReleaseDate?: Date | null;
-      digitalReleaseDate?: Date | null;
-      releases?: ReleaseInfo[];
-    },
-  ): Promise<void> {
-    return withDbError(
-      'update release dates',
-      this.logger,
-      async () => {
-        await this.db
-          .update(schema.movies)
-          .set({
-            theatricalReleaseDate: data.theatricalReleaseDate,
-            digitalReleaseDate: data.digitalReleaseDate,
-            releases: data.releases,
-          })
-          .where(eq(schema.movies.mediaItemId, mediaItemId));
-      },
-      { mediaItemId },
-    );
-  }
-
   /** Finds full movie details by slug. */
   async findBySlug(slug: string): Promise<MovieDetails | null> {
     return this.movieDetailsQuery.execute(slug);

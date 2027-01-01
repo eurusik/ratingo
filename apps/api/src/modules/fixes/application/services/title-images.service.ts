@@ -6,7 +6,11 @@ import { errorMessage } from '@/common/utils/error.utils';
 import { withTimeout } from '@/common/utils/with-timeout.util';
 import { CATALOG_LANGUAGES_PORT, type ICatalogLanguages } from '@/modules/catalog-policy/public';
 import type { PictureFixField } from '@/modules/fixes/domain/constants/fix.constants';
-import { ImageOrigin, type ImageKindType } from '@/modules/fixes/domain/constants/image.constants';
+import {
+  ImageKind,
+  ImageOrigin,
+  type ImageKindType,
+} from '@/modules/fixes/domain/constants/image.constants';
 import type {
   ChosenImage,
   IllustratedTitle,
@@ -40,6 +44,7 @@ type SourceReader = () => Promise<TitleImages>;
 
 export interface ImageChoice {
   current: string | null;
+  currentMobile: string | null;
   own: TitleImage[];
   images: RatedImage[];
   hasSourceFailed: boolean;
@@ -67,9 +72,10 @@ export class TitleImagesService {
       this.images.listUploads(mediaItemId, kind),
       this.languages.listBlockedLanguages(),
     ]);
-    const { originalLanguage } = title;
+    const { originalLanguage, mobileBackdrop } = title;
     return {
       current: title.shown[kind],
+      currentMobile: kind === ImageKind.BACKDROP ? mobileBackdrop : null,
       own: own.filter(({ language }) => !isBlockedLanguage(language, blockedLanguages)),
       images: found ? arrangeImages(found[kind], { kind, originalLanguage, blockedLanguages }) : [],
       hasSourceFailed: found === null,

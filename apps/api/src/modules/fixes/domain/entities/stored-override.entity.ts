@@ -1,4 +1,10 @@
-import type { FixEntityKind, FixFieldType, TrailerFixField } from '../constants/fix.constants';
+import type {
+  FixEntityKind,
+  FixFieldType,
+  ListItemFixField,
+  StillFixField,
+  TrailerFixField,
+} from '../constants/fix.constants';
 import type { DetachReasonType, OverrideStateType } from '../constants/override.constants';
 
 import type { EpisodeFixField } from './anchored-row.entity';
@@ -17,7 +23,7 @@ interface OverrideContent {
   headSeq: number;
 }
 
-export type MediaFixField = Exclude<FixFieldType, EpisodeFixField | TrailerFixField>;
+export type MediaFixField = Exclude<FixFieldType, EpisodeFixField | ListItemFixField>;
 
 export interface MediaTextOverride extends OverrideContent {
   entityKind: typeof FixEntityKind.MEDIA;
@@ -35,12 +41,18 @@ export interface EpisodeTextOverride extends OverrideContent {
   itemKey?: undefined;
 }
 
-export interface TrailerOverride extends OverrideContent {
+export interface ListItemOverride<
+  Field extends ListItemFixField = ListItemFixField,
+> extends OverrideContent {
   entityKind: typeof FixEntityKind.MEDIA;
-  field: TrailerFixField;
+  field: Field;
   address: null;
   anchor: null;
   itemKey: string;
 }
 
-export type StoredOverride = MediaTextOverride | EpisodeTextOverride | TrailerOverride;
+export type TrailerOverride = ListItemOverride<TrailerFixField>;
+export type StillOverride = ListItemOverride<StillFixField>;
+
+export type StoredOverride =
+  MediaTextOverride | EpisodeTextOverride | TrailerOverride | StillOverride;

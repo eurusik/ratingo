@@ -28,6 +28,7 @@ import {
 } from '@/modules/fixes/domain/constants/override.constants';
 
 import { FIX_FIELD_VALUES } from './fix-context.dto';
+import { RevisionStillDto } from './still.dto';
 import { LoggedTrailerDto, RevisionTrailerDto } from './trailer.dto';
 
 export const RevisionFilter = { ALL: 'all', REVERTED: 'reverted' } as const;
@@ -207,6 +208,13 @@ export class RevisionDto {
     description: 'Only for a trailer; both texts are null then',
   })
   trailer!: RevisionTrailerDto | null;
+
+  @ApiProperty({
+    type: RevisionStillDto,
+    nullable: true,
+    description: 'Only for a still that was hidden or returned',
+  })
+  still!: RevisionStillDto | null;
 
   @ApiProperty({
     type: RevisionActorDto,

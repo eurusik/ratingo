@@ -19,7 +19,9 @@ import { REVISION_LOG_REPOSITORY } from '../../src/modules/fixes/domain/reposito
 import { TITLE_REPOSITORY } from '../../src/modules/fixes/domain/repositories/title.repository.interface';
 import { TEAM_REPOSITORY } from '../../src/modules/fixes/domain/repositories/team.repository.interface';
 import { CATALOG_LANGUAGES_PORT } from '../../src/modules/catalog-policy/public';
+import { TITLE_STILLS_PORT } from '../../src/modules/fixes/domain/ports/title-stills.port';
 import { VIDEO_LOOKUP_PORT } from '../../src/modules/fixes/domain/ports/video-lookup.port';
+import { STILL_REPOSITORY } from '../../src/modules/fixes/domain/repositories/still.repository.interface';
 import { TRAILER_REPOSITORY } from '../../src/modules/fixes/domain/repositories/trailer.repository.interface';
 import { FixesModule } from '../../src/modules/fixes/fixes.module';
 import { MODERATION_ROLES_PORT, ModerationRole } from '../../src/modules/shared/moderation-roles';
@@ -62,6 +64,7 @@ const RECORD: RevisionRecord = {
   pictureAfter: null,
   isAfterOurs: true,
   trailer: null,
+  still: null,
   actor: null,
   reason: null,
   isReverted: false,
@@ -82,6 +85,8 @@ describe('Moderation e2e', () => {
   const imageSource = { listImages: jest.fn() };
   const trailers = { list: jest.fn(), find: jest.fn(), publish: jest.fn() };
   const videos = { findVideo: jest.fn() };
+  const stills = { findEdits: jest.fn(), publish: jest.fn() };
+  const storedStills = { listStills: jest.fn() };
   const languages = { listBlockedLanguages: jest.fn() };
   const roles = { findRole: jest.fn() };
   const team = {
@@ -121,6 +126,10 @@ describe('Moderation e2e', () => {
       .useValue(imageSource)
       .overrideProvider(TRAILER_REPOSITORY)
       .useValue(trailers)
+      .overrideProvider(STILL_REPOSITORY)
+      .useValue(stills)
+      .overrideProvider(TITLE_STILLS_PORT)
+      .useValue(storedStills)
       .overrideProvider(VIDEO_LOOKUP_PORT)
       .useValue(videos)
       .overrideProvider(CATALOG_LANGUAGES_PORT)
@@ -183,6 +192,8 @@ describe('Moderation e2e', () => {
       ['get', `title-refreshes/${REFRESH_ID}`],
       ['post', 'trailer-lookups'],
       ['post', 'trailer-fixes'],
+      ['get', `titles/${MEDIA_ID}/stills`],
+      ['post', 'still-fixes'],
       ['post', 'direct-fixes'],
       ['get', 'revisions'],
       ['get', `revisions/${REVISION_ID}`],
@@ -197,6 +208,7 @@ describe('Moderation e2e', () => {
       expect(log.list).not.toHaveBeenCalled();
       expect(imageSource.listImages).not.toHaveBeenCalled();
       expect(trailers.publish).not.toHaveBeenCalled();
+      expect(stills.findEdits).not.toHaveBeenCalled();
       expect(videos.findVideo).not.toHaveBeenCalled();
       expect(titles.findReady).not.toHaveBeenCalled();
     });
@@ -418,6 +430,8 @@ describe('Moderation e2e', () => {
           },
         ],
         pictures: [],
+        facts: [],
+        usCertification: null,
         trailerCount: null,
       });
 
@@ -441,6 +455,8 @@ describe('Moderation e2e', () => {
           },
         ],
         pictures: [],
+        facts: [],
+        usCertification: null,
         trailerCount: null,
       });
     });
@@ -454,12 +470,32 @@ describe('Moderation e2e', () => {
           { field: FixField.MEDIA_POSTER, text: null, ...picture },
           { field: FixField.MEDIA_BACKDROP, text: '/wide.jpg', ...picture },
         ],
+        facts: [
+          {
+            field: FixField.MEDIA_RUNTIME,
+            text: '166',
+            sourceText: '120',
+            isOurs: true,
+            changedBy: null,
+          },
+        ],
+        usCertification: 'PG-13',
         trailerCount: 2,
       });
 
       const { body } = await send('get', `fix-context?mediaItemId=${MEDIA_ID}`).expect(200);
 
       expect(body.data.trailerCount).toBe(2);
+      expect(body.data.usCertification).toBe('PG-13');
+      expect(body.data.facts).toEqual([
+        {
+          field: 'media.runtime',
+          value: '166',
+          sourceValue: '120',
+          isOurs: true,
+          changedBy: null,
+        },
+      ]);
       expect(body.data.pictures).toEqual([
         { field: 'media.posterPath', path: null, image: null, isOurs: false, changedBy: null },
         {
@@ -492,6 +528,7 @@ describe('Moderation e2e', () => {
         tmdbId: 1,
         originalLanguage: 'en',
         shown: { poster: '/shown.jpg', backdrop: null },
+        mobileBackdrop: '/phone.jpg',
       });
       images.listUploads.mockResolvedValue([]);
       languages.listBlockedLanguages.mockResolvedValue(['ru']);
@@ -514,6 +551,7 @@ describe('Moderation e2e', () => {
 
       expect(body.data).toEqual({
         current: '/shown.jpg',
+        currentMobile: null,
         hasTmdbFailed: false,
         canUpload: false,
         originalLanguage: 'en',
@@ -543,6 +581,7 @@ describe('Moderation e2e', () => {
       const { body } = await send('get', `titles/${MEDIA_ID}/images?kind=backdrop`).expect(200);
       expect(body.data).toEqual({
         current: null,
+        currentMobile: '/phone.jpg',
         own: [],
         tmdb: [],
         hasTmdbFailed: true,
@@ -683,7 +722,113 @@ describe('Moderation e2e', () => {
     });
   });
 
+  describe('stills', () => {
+    const STILL = { path: '/a.jpg', width: 3840, height: 2160 };
+    const STILL_FIX = {
+      clientKey: randomUUID(),
+      mediaItemId: MEDIA_ID,
+      path: STILL.path,
+      isHidden: true,
+      expectedHeadSeq: 0,
+    };
+
+    beforeEach(() => {
+      stills.findEdits.mockResolvedValue({ title: TITLE, edits: [] });
+      storedStills.listStills.mockResolvedValue([STILL]);
+    });
+
+    it('lists shown and hidden ones', async () => {
+      const { body } = await send('get', `titles/${MEDIA_ID}/stills`).expect(200);
+      expect(body.data).toEqual({
+        shown: [{ ...STILL, headSeq: 0, changedBy: null }],
+        hidden: [],
+      });
+      await send('get', 'titles/the-bear/stills').expect(400);
+    });
+
+    it('hides one and refreshes the page', async () => {
+      stills.publish.mockResolvedValue({
+        title: TITLE,
+        change: {
+          field: FixField.MEDIA_STILLS,
+          overrideId: 'row',
+          revisionId: REVISION_ID,
+          seq: 1,
+        },
+      });
+
+      const { body } = await send('post', 'still-fixes').send(STILL_FIX).expect(200);
+
+      expect(body.data).toEqual({
+        change: { field: 'media.stills', revisionId: REVISION_ID, seq: 1 },
+      });
+      expect(stills.publish).toHaveBeenCalledWith({
+        ...STILL_FIX,
+        actorId: adminId,
+        now: expect.any(Date),
+      });
+      expect(pages.invalidateMediaPage).toHaveBeenCalledWith('show', 'the-bear');
+    });
+
+    it('refuses a picture that is not a still of the title', async () => {
+      const { body } = await send('post', 'still-fixes')
+        .send({ ...STILL_FIX, path: '/other.jpg' })
+        .expect(400);
+      expect(body.error.details).toEqual({ field: 'media.stills', problem: 'still_unknown' });
+    });
+
+    it.each([
+      ['no path', { path: '' }],
+      ['no answer whether to hide', { isHidden: undefined }],
+      ['no number of the latest change', { expectedHeadSeq: undefined }],
+      ['no key of the tap', { clientKey: undefined }],
+    ])('refuses %s', async (_, over) => {
+      await send('post', 'still-fixes')
+        .send({ ...STILL_FIX, ...over })
+        .expect(400);
+      expect(stills.publish).not.toHaveBeenCalled();
+    });
+
+    it('shows a hidden still in the journal as a picture of its own', async () => {
+      log.list.mockResolvedValue({
+        revisions: [
+          {
+            ...RECORD,
+            field: FixField.MEDIA_STILLS,
+            address: null,
+            textBefore: null,
+            textAfter: null,
+            still: { path: '/a.jpg', kind: 'hidden' },
+          },
+        ],
+        nextId: null,
+      });
+      const { body } = await send('get', 'revisions').expect(200);
+      expect(body.data.data[0].still).toEqual({
+        image: expect.objectContaining({ large: expect.stringMatching(/w1280\/a\.jpg$/) }),
+        kind: 'hidden',
+      });
+    });
+  });
+
   describe('POST direct-fixes', () => {
+    it.each([
+      ['media.releaseDate', '2023-02-29', 'bad_date'],
+      ['media.runtime', '0', 'bad_number'],
+      ['media.ageRating', 'PG-13', 'bad_choice'],
+      ['media.stills', 'hidden', 'wrong_place'],
+    ])('refuses %s with %p as %s', async (field, value, problem) => {
+      const { body } = await send('post', 'direct-fixes')
+        .send({
+          clientKey: randomUUID(),
+          mediaItemId: MEDIA_ID,
+          changes: [{ field, seen: null, value }],
+        })
+        .expect(400);
+      expect(body.error.details).toEqual({ field, problem });
+      expect(fixes.publishDirectly).not.toHaveBeenCalled();
+    });
+
     it('publishes and answers with what to revert', async () => {
       fixes.publishDirectly.mockResolvedValue({
         title: TITLE,
@@ -770,6 +915,7 @@ describe('Moderation e2e', () => {
           pictureAfter: null,
           isAfterOurs: true,
           trailer: null,
+          still: null,
           actor: null,
           reason: null,
           isReverted: false,

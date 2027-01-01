@@ -12,7 +12,7 @@ import { FixesDatabase, sent } from './_harness';
 const DATABASE_URL = process.env.REVIEWS_DATABASE_URL;
 const describeWithDatabase = DATABASE_URL ? describe : describe.skip;
 
-const { MEDIA_POSTER, MEDIA_BACKDROP, MEDIA_TITLE } = FixField;
+const { MEDIA_POSTER, MEDIA_BACKDROP, MEDIA_MOBILE_BACKDROP, MEDIA_TITLE } = FixField;
 const SEASONS = { 1: [sent(1, 'Pilot')] };
 const FROM_TMDB = { posterPath: '/en.jpg', backdropPath: '/wide.jpg' };
 
@@ -95,7 +95,7 @@ describeWithDatabase('pictures on a migrated database', () => {
     expect(fixes.refreshedPages).toEqual([`source-show-${fixes.tmdbId}`]);
 
     const { pictures, texts } = await fixes.directFixes.describe(place());
-    expect(texts).toHaveLength(4);
+    expect(texts.map(({ field }) => field)).not.toContain(MEDIA_POSTER);
     expect(pictures).toEqual([
       {
         field: MEDIA_POSTER,
@@ -108,6 +108,13 @@ describeWithDatabase('pictures on a migrated database', () => {
         field: MEDIA_BACKDROP,
         text: '/wide.jpg',
         sourceText: '/wide.jpg',
+        isOurs: false,
+        changedBy: null,
+      },
+      {
+        field: MEDIA_MOBILE_BACKDROP,
+        text: null,
+        sourceText: null,
         isOurs: false,
         changedBy: null,
       },
@@ -267,5 +274,39 @@ describeWithDatabase('pictures on a migrated database', () => {
     await expect(fixes.titleImages.list(fixes.mediaItemId, 'poster')).rejects.toMatchObject({
       code: ErrorCode.MEDIA_NOT_FOUND,
     });
+  });
+
+  it('keeps a separate backdrop for phones, which a sync never touches', async () => {
+    await fixes.publish(MEDIA_MOBILE_BACKDROP, '/wide2.jpg');
+    await expect(fixes.mobileBackdrop()).resolves.toBe('/wide2.jpg');
+    await expect(fixes.titleImages.list(fixes.mediaItemId, 'backdrop')).resolves.toMatchObject({
+      current: '/wide.jpg',
+      currentMobile: '/wide2.jpg',
+    });
+    await expect(fixes.titleImages.list(fixes.mediaItemId, 'poster')).resolves.toMatchObject({
+      currentMobile: null,
+    });
+
+    await fixes.sync(SEASONS, { ...FROM_TMDB, backdropPath: '/wide3.jpg' });
+    await expect(fixes.mobileBackdrop()).resolves.toBe('/wide2.jpg');
+    await expect(fixes.shownPictures()).resolves.toMatchObject({ backdrop: '/wide3.jpg' });
+
+    await fixes.publish(MEDIA_MOBILE_BACKDROP, null);
+    await expect(fixes.mobileBackdrop()).resolves.toBeNull();
+  });
+
+  it('publishes both backdrops of one form, also when they are the same picture', async () => {
+    const saved = await fixes.directFixes.publish({
+      place: place(),
+      anchor: null,
+      changes: [
+        { field: MEDIA_BACKDROP, seen: '/wide.jpg', value: '/wide2.jpg' },
+        { field: MEDIA_MOBILE_BACKDROP, seen: null, value: '/wide2.jpg' },
+      ],
+      clientKey: randomUUID(),
+      actorId: fixes.userId,
+    });
+    expect(saved.map(({ field }) => field)).toEqual([MEDIA_BACKDROP, MEDIA_MOBILE_BACKDROP]);
+    await expect(fixes.mobileBackdrop()).resolves.toBe('/wide2.jpg');
   });
 });
