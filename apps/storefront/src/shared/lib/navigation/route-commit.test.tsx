@@ -130,4 +130,73 @@ describe('RouteCommitSignal', () => {
     expect(scrollTo).toHaveBeenLastCalledWith(0, 300);
     scrollTo.mockRestore();
   });
+
+  describe('going forward to a page that is in the chain twice', () => {
+    const scrollTo = jest.fn();
+    const person = '/people/3-nora';
+    const movie = '/movies/heat';
+    let rerender: (ui: React.ReactElement) => void;
+
+    const commit = (path: string) => {
+      jest.mocked(usePathname).mockReturnValue(path);
+      rerender(<RouteCommitSignal />);
+    };
+    const open = (path: string) => {
+      window.history.pushState(null, '', path);
+      commit(path);
+    };
+    const traverse = async (step: 1 | -1) => {
+      const popped = new Promise((resolve) =>
+        window.addEventListener('popstate', resolve, { once: true }),
+      );
+      window.history.go(step);
+      await popped;
+      restoreRememberedScroll();
+      commit(window.location.pathname);
+    };
+    const scrollToPlace = (y: number) => {
+      Object.defineProperty(window, 'scrollY', { value: y, configurable: true });
+      rememberWindowScroll();
+    };
+
+    beforeEach(() => {
+      scrollTo.mockClear();
+      window.scrollTo = scrollTo;
+      jest.mocked(usePathname).mockReturnValue('/');
+      window.history.pushState(null, '', '/');
+      ({ rerender } = render(<RouteCommitSignal />));
+    });
+
+    it('brings back the scroll of that visit, not of the first one', async () => {
+      open(person);
+      scrollToPlace(300);
+      open(movie);
+      open(person);
+      scrollToPlace(710);
+
+      await traverse(-1);
+      await traverse(1);
+
+      expect(scrollTo).toHaveBeenLastCalledWith(0, 710);
+      expect(previousRoutePath()).toBe(movie);
+
+      await traverse(-1);
+      await traverse(-1);
+
+      expect(scrollTo).toHaveBeenLastCalledWith(0, 300);
+      expect(previousRoutePath()).toBe('/');
+    });
+
+    it('forgets the pages ahead once another page is opened', async () => {
+      open(person);
+      open(movie);
+      await traverse(-1);
+      open('/shows/dark');
+
+      expect(previousRoutePath()).toBe(person);
+      await traverse(-1);
+      await traverse(1);
+      expect(previousRoutePath()).toBe(person);
+    });
+  });
 });

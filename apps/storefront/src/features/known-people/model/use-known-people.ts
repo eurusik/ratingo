@@ -29,9 +29,10 @@ interface Entrance {
 }
 
 function useEntrance(key: string, hasArrived: boolean, arrivedAfterMount: boolean): boolean {
+  const [isAway, setIsAway] = useState(false);
   const [entrance, setEntrance] = useState<Entrance | null>(null);
   if (hasArrived && entrance?.key !== key) {
-    setEntrance({ key, isEntering: arrivedAfterMount });
+    setEntrance({ key, isEntering: arrivedAfterMount && !isAway });
   }
   const isEntering = entrance?.key === key && entrance.isEntering;
   const settle = useCallback(
@@ -45,7 +46,14 @@ function useEntrance(key: string, hasArrived: boolean, arrivedAfterMount: boolea
     return () => clearTimeout(timer);
   }, [isEntering, settle]);
 
-  useLayoutEffect(() => settle, [settle]);
+  useLayoutEffect(() => {
+    const firstFrame = requestAnimationFrame(() => setIsAway(false));
+    return () => {
+      cancelAnimationFrame(firstFrame);
+      setIsAway(true);
+      settle();
+    };
+  }, [settle]);
 
   return isEntering;
 }
