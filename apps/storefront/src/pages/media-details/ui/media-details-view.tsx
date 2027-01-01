@@ -7,7 +7,7 @@ import {
 import { packSeasons, type TrackingState } from '@/entities/episode';
 import { HOME_ROUTE } from '@/shared/config';
 import { getDictionary, type Locale } from '@/shared/i18n';
-import { Reveal } from '@/shared/ui';
+import { AfterNavigationTransition, Reveal } from '@/shared/ui';
 import { watchingNowLabel } from '../model/details-format';
 import type { MediaDetailsView as View } from '../model/details-view';
 import { toHeroView } from '../model/hero-view';
@@ -110,9 +110,11 @@ export function MediaDetailsView({ view, locale, trackingState }: MediaDetailsVi
           </aside>
           <div {...MOVING_BLOCK} className="md:col-span-2">
             <Suspense fallback={<ReviewsBoardSkeleton label={dict.common.loading} />}>
-              <Reveal>
-                <MediaReviewsSection media={reviewedMediaOf(view)} community={view.community} />
-              </Reveal>
+              <AfterNavigationTransition>
+                <Reveal>
+                  <MediaReviewsSection media={reviewedMediaOf(view)} community={view.community} />
+                </Reveal>
+              </AfterNavigationTransition>
             </Suspense>
           </div>
         </MovingBlocks>

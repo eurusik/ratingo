@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { User } from 'lucide-react';
 import type { PersonPage } from '@/shared/api';
 import { DESKTOP_MEDIA_QUERY } from '@/shared/config';
@@ -10,6 +10,7 @@ import {
   DETAILS_HERO_ART,
   DETAILS_HERO_TITLE,
   GLASS_BAR_PAGE_TITLE,
+  Reveal,
   ReturningImage,
 } from '@/shared/ui';
 import type { PersonBio as Bio, PersonIdentity } from '../model/person-identity';
@@ -28,6 +29,8 @@ import {
 } from './person-hero-layout';
 
 function PersonPhoto({ profile }: { profile: PersonPage['profile'] }) {
+  const [isLoaded, setIsLoaded] = useState(false);
+
   return (
     <span {...PERSON_ART_TARGET} className={DETAILS_HERO_ART}>
       {profile ? (
@@ -40,13 +43,14 @@ function PersonPhoto({ profile }: { profile: PersonPage['profile'] }) {
           fetchPriority="high"
           sizes={`${DESKTOP_MEDIA_QUERY} 240px, 120px`}
           className="object-cover object-[50%_20%]"
+          onLoad={() => setIsLoaded(true)}
         />
       ) : (
         <span className="flex size-full items-center justify-center text-muted">
           <User aria-hidden className="size-8" />
         </span>
       )}
-      <ArrivingArt fadesAfterArrival />
+      <ArrivingArt fadesAfterArrival={isLoaded || !profile} />
     </span>
   );
 }
@@ -68,22 +72,22 @@ export function PersonHero({ person, identity, bio, back, actions, progress }: P
         <div className={PERSON_HERO_PHOTO_AREA}>
           <PersonPhoto profile={person.profile} />
         </div>
-        <div className={PERSON_HERO_TITLE_AREA}>
+        <Reveal className={PERSON_HERO_TITLE_AREA}>
           <h1 {...GLASS_BAR_PAGE_TITLE} className={DETAILS_HERO_TITLE}>
             {person.name}
           </h1>
           <PersonIdentityLine identity={identity} />
-        </div>
-        {actions ? <div className={PERSON_HERO_ACTIONS_AREA}>{actions}</div> : null}
+        </Reveal>
+        {actions ? <Reveal className={PERSON_HERO_ACTIONS_AREA}>{actions}</Reveal> : null}
         {progress ? (
           <div data-person-block="progress" className={PERSON_HERO_PROGRESS_AREA}>
             {progress}
           </div>
         ) : null}
         {bio ? (
-          <div className={PERSON_HERO_BIO_AREA}>
+          <Reveal className={PERSON_HERO_BIO_AREA}>
             <PersonBio bio={bio} />
-          </div>
+          </Reveal>
         ) : null}
       </div>
     </header>

@@ -8,7 +8,7 @@ import { NamedLanguage, nameOfLanguage } from '@/entities/fix';
 import { youtubeThumbnailUrl } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { preloadWhenIdle } from '@/shared/lib';
-import { Reveal, ReturningImage } from '@/shared/ui';
+import { AppearingReveal, ReturningImage } from '@/shared/ui';
 import type { Trailer } from '../model/trailers';
 import { DetailsSection } from './details-section';
 import { useIsRefreshArriving } from './refresh/page-refresh';
@@ -62,9 +62,9 @@ function TrailerCard(props: { trailer: Trailer; onPlay: () => void }) {
   const isArriving = useIsRefreshArriving();
   const [isNew] = useState(isArriving);
   return (
-    <Reveal isEnabled={isNew}>
+    <AppearingReveal isEnabled={isNew}>
       <TrailerThumb {...props} />
-    </Reveal>
+    </AppearingReveal>
   );
 }
 

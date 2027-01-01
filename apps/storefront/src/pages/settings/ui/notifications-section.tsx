@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { cn } from '@ratingo/web-core/lib';
-import { useRevealedRows, useSearchTerm } from '@/shared/lib';
+import { usePendingWhileMoving, useRevealedRows, useSearchTerm } from '@/shared/lib';
 import {
   CARD_LIST,
   EmptyState,
@@ -30,6 +30,7 @@ function FollowedTitles() {
   const [query, setQuery] = useState('');
   const term = useSearchTerm(query);
   const followed = useFollowedTitles(term);
+  const isPending = usePendingWhileMoving(followed.isPending);
   const matching = followed.data ?? [];
   const reveal = useRevealedRows(matching, term ?? '');
 
@@ -42,8 +43,8 @@ function FollowedTitles() {
     />
   );
 
-  if (followed.isPending) return <FollowedSkeleton />;
-  if (term === undefined && !followed.data) return failure;
+  if (isPending) return <FollowedSkeleton />;
+  if (term === undefined && !followed.data) return <Reveal>{failure}</Reveal>;
   if (term === undefined && matching.length === 0 && !followed.isPlaceholderData) {
     return (
       <Reveal>

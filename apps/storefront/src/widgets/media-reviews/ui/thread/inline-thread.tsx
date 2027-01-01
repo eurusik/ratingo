@@ -1,7 +1,7 @@
 'use client';
 
 import type { Review } from '@/shared/api';
-import { Reveal } from '@/shared/ui';
+import { AppearingReveal } from '@/shared/ui';
 import { useThread } from '@/widgets/media-reviews/model/thread/use-thread';
 import { useReviewsActions } from '../reviews-context';
 import { ReplyComposer } from './reply-composer';
@@ -13,7 +13,7 @@ export function InlineThread({ review }: { review: Review }) {
   const { target, cancel, outbox } = thread;
 
   return (
-    <Reveal className="flex flex-col gap-5 pt-3">
+    <AppearingReveal className="flex flex-col gap-5 pt-3">
       <ReplyThread
         review={review}
         thread={thread}
@@ -36,6 +36,6 @@ export function InlineThread({ review }: { review: Review }) {
         onSend={outbox.send}
         onCancelTarget={thread.clearTarget}
       />
-    </Reveal>
+    </AppearingReveal>
   );
 }

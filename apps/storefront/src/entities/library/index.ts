@@ -33,7 +33,13 @@ export {
   findPreset,
   presetForRating,
 } from './model/rating-presets';
-export { NOT_SAVED, isSaved, useLibraryStore, useSaveStatus } from './model/save-status';
+export {
+  NOT_SAVED,
+  isSaved,
+  useIsSaveStatusLoading,
+  useLibraryStore,
+  useSaveStatus,
+} from './model/save-status';
 export { useNextViewingNumber, useViewings, useWriteViewings } from './model/viewings';
 export {
   useActiveRewatch,

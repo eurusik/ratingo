@@ -128,7 +128,9 @@ describe('the trailers of a title', () => {
   const sentRequest = () => jest.mocked(moderationApi.publishTrailer).mock.calls[0]?.[0];
 
   beforeEach(() => {
-    Element.prototype.animate = jest.fn();
+    Element.prototype.animate = jest.fn(
+      () => ({ pause: jest.fn(), play: jest.fn() }) as unknown as Animation,
+    );
     jest.spyOn(console, 'error').mockImplementation(() => {});
     jest.mocked(useAuth).mockReturnValue({
       user: { id: 'nadia' },

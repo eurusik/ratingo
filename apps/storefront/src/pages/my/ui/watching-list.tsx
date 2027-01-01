@@ -12,7 +12,7 @@ import {
   EmptyState,
   ListSearch,
   MASCOT_CARD_ACTION,
-  SwitchedReveal,
+  Reveal,
   SegmentedFilter,
   ShowMore,
 } from '@/shared/ui';
@@ -153,13 +153,13 @@ function EmptyWatchingList() {
   const { title, text, action } = dict.my.watching.empty;
 
   return (
-    <SwitchedReveal className="flex flex-1 flex-col">
+    <Reveal className="flex flex-1 flex-col">
       <EmptyPage mascot="curious" title={title} titleAs="h3" text={text}>
         <Button className={MASCOT_CARD_ACTION} onPress={openSearch}>
           {action}
         </Button>
       </EmptyPage>
-    </SwitchedReveal>
+    </Reveal>
   );
 }
 
@@ -217,7 +217,7 @@ export function WatchingList({ actions, initialFilter }: WatchingListProps) {
   const hasTitles = isSearching || filter !== 'waiting';
 
   return (
-    <SwitchedReveal className="flex flex-1 flex-col gap-3">
+    <Reveal className="flex flex-1 flex-col gap-3">
       <ListSearch
         label={dict.my.watching.searchLabel}
         placeholder={dict.my.watching.search}
@@ -269,6 +269,6 @@ export function WatchingList({ actions, initialFilter }: WatchingListProps) {
         rearmKey={reveal.shownCount}
         onMore={reveal.showMore}
       />
-    </SwitchedReveal>
+    </Reveal>
   );
 }

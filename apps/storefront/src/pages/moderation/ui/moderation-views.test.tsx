@@ -311,6 +311,18 @@ describe('ChangesView', () => {
     );
   });
 
+  it('keeps the skeleton when loading fails during the slide', async () => {
+    document.documentElement.setAttribute('data-nav-transition', 'nav-forward');
+    jest.mocked(moderationApi.listRevisions).mockRejectedValue(new Error('offline'));
+    renderView(<ChangesView />);
+    await waitFor(() => expect(moderationApi.listRevisions).toHaveBeenCalled());
+    await act(async () => {});
+    expect(screen.queryByText('Не вдалося завантажити зміни')).not.toBeInTheDocument();
+
+    document.documentElement.removeAttribute('data-nav-transition');
+    expect(await screen.findByText('Не вдалося завантажити зміни')).toBeInTheDocument();
+  });
+
   it('offers to try again when the list did not load', async () => {
     jest.mocked(moderationApi.listRevisions).mockRejectedValueOnce(new Error('offline'));
     renderView(<ChangesView />);
