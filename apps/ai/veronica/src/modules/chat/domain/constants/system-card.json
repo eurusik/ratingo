@@ -78,7 +78,7 @@
       "schedule": {
         "cron": "0 2 * * *"
       },
-      "description": "Queues titles missing Rotten Tomatoes ratings; ratings-backfill drains them all day under a daily quota."
+      "description": "Queues titles missing IMDb or Rotten Tomatoes ratings and titles released in the last year; ratings-backfill drains them all day under a daily quota."
     },
     {
       "job": "scheduled-new-releases",

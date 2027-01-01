@@ -14,15 +14,15 @@ import * as schema from '@/database/schema';
 import { allOf, anyOf } from '@/database/sql-conditions';
 import { type BackfillPage } from '@/modules/ingestion/domain/repositories/backfill-page.interface';
 import {
-  type IRottenTomatoesBackfillRepository,
-  type RottenTomatoesBackfillCandidate,
-  type RottenTomatoesFetchResult,
-  type RottenTomatoesFetchWindow,
-} from '@/modules/ingestion/domain/repositories/rotten-tomatoes-backfill.repository.interface';
+  type ISupplementalRatingsBackfillRepository,
+  type SupplementalRatingsCandidate,
+  type SupplementalRatingsFetchResult,
+  type SupplementalRatingsFetchWindow,
+} from '@/modules/ingestion/domain/repositories/supplemental-ratings-backfill.repository.interface';
 
 @Injectable()
-export class RottenTomatoesBackfillRepository implements IRottenTomatoesBackfillRepository {
-  private readonly logger = new Logger(RottenTomatoesBackfillRepository.name);
+export class SupplementalRatingsBackfillRepository implements ISupplementalRatingsBackfillRepository {
+  private readonly logger = new Logger(SupplementalRatingsBackfillRepository.name);
 
   constructor(
     @Inject(DATABASE_CONNECTION)
@@ -33,7 +33,7 @@ export class RottenTomatoesBackfillRepository implements IRottenTomatoesBackfill
     cursor,
     limit,
     ...window
-  }: BackfillPage & RottenTomatoesFetchWindow): Promise<RottenTomatoesBackfillCandidate[]> {
+  }: BackfillPage & SupplementalRatingsFetchWindow): Promise<SupplementalRatingsCandidate[]> {
     const conditions = [this.fetchDue(window)];
 
     if (cursor) {
@@ -54,7 +54,7 @@ export class RottenTomatoesBackfillRepository implements IRottenTomatoesBackfill
     );
   }
 
-  async isFetchDue(mediaItemId: string, window: RottenTomatoesFetchWindow): Promise<boolean> {
+  async isFetchDue(mediaItemId: string, window: SupplementalRatingsFetchWindow): Promise<boolean> {
     const rows = await withDbError(
       'check MDBList fetch is due',
       this.logger,
@@ -70,25 +70,27 @@ export class RottenTomatoesBackfillRepository implements IRottenTomatoesBackfill
     return rows.length > 0;
   }
 
-  private fetchDue(window: RottenTomatoesFetchWindow): SQL {
+  private fetchDue(window: SupplementalRatingsFetchWindow): SQL {
     return allOf(
       isNotNull(schema.mediaItems.tmdbId),
       isNull(schema.mediaItems.deletedAt),
-      this.missingRottenTomatoesScore(),
+      this.missingOrSettlingRatings(window),
       this.lastFetchExpired(window),
       excludeUnreleasedMovies(window.releasedBy),
       this.excludeUnreleasedShows(window.releasedBy),
     );
   }
 
-  private missingRottenTomatoesScore(): SQL {
+  private missingOrSettlingRatings(window: SupplementalRatingsFetchWindow): SQL {
     return anyOf(
+      isNull(schema.mediaItems.ratingImdb),
       isNull(schema.mediaItems.ratingRottenTomatoes),
       isNull(schema.mediaItems.ratingRottenTomatoesAudience),
+      gte(effectiveTitleReleaseDate(), window.settlingReleaseFrom.toISOString()),
     );
   }
 
-  private lastFetchExpired(window: RottenTomatoesFetchWindow): SQL {
+  private lastFetchExpired(window: SupplementalRatingsFetchWindow): SQL {
     const { rtFetchedAt } = schema.mediaItems;
     const releaseDate = effectiveTitleReleaseDate();
 
@@ -109,10 +111,19 @@ export class RottenTomatoesBackfillRepository implements IRottenTomatoesBackfill
     return anyOf(ne(type, MediaType.SHOW), isNull(releaseDate), lte(releaseDate, releasedBy));
   }
 
-  async saveFetchResult(mediaItemId: string, result: RottenTomatoesFetchResult): Promise<void> {
+  async saveFetchResult(
+    mediaItemId: string,
+    result: SupplementalRatingsFetchResult,
+  ): Promise<void> {
     const { fetchedAt, ratings, ratingsChangedAt } = result;
     const update: Partial<typeof schema.mediaItems.$inferInsert> = { rtFetchedAt: fetchedAt };
 
+    if (ratings.imdbRating != null) {
+      update.ratingImdb = ratings.imdbRating;
+    }
+    if (ratings.imdbVotes != null) {
+      update.voteCountImdb = ratings.imdbVotes;
+    }
     if (ratings.rottenTomatoesCritics != null) {
       update.ratingRottenTomatoes = ratings.rottenTomatoesCritics;
     }
@@ -124,7 +135,7 @@ export class RottenTomatoesBackfillRepository implements IRottenTomatoesBackfill
     }
 
     await withDbError(
-      'persist MDBList RT ratings',
+      'persist MDBList ratings',
       this.logger,
       () =>
         this.db.update(schema.mediaItems).set(update).where(eq(schema.mediaItems.id, mediaItemId)),

@@ -154,7 +154,7 @@ export const INGESTION_SCHEDULED_JOBS: readonly Omit<ScheduledJobConfig, 'enable
     pattern: '0 2 * * *',
     jobId: 'scheduled-mdblist-ratings',
     description:
-      'Queues titles missing Rotten Tomatoes ratings; ratings-backfill drains them all day under a daily quota.',
+      'Queues titles missing IMDb or Rotten Tomatoes ratings and titles released in the last year; ratings-backfill drains them all day under a daily quota.',
     data: {},
   },
   {
