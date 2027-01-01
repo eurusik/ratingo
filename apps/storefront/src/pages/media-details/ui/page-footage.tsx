@@ -10,7 +10,7 @@ import {
 } from '@/entities/fix';
 import { useTranslation } from '@/shared/i18n';
 import { useRememberedState } from '@/shared/lib';
-import { RailPager, SwitchedReveal, TitleSwitch } from '@/shared/ui';
+import { RailPager, Reveal, TitleSwitch } from '@/shared/ui';
 import { useModeratedStills } from '../model/fix-stills/use-moderated-stills';
 import { useTitleTrailers } from '../model/fix-trailers/use-title-trailers';
 import { stillsInRail, type TitleStills } from '../model/stills/stills';
@@ -103,7 +103,7 @@ function FootageSection({ trailers, stills, owner, gallery, stillsScroller }: Fo
       }
       actions={shown === 'stills' ? <RailPager scrollerRef={stillsScroller} /> : undefined}
     >
-      {hasSwitched ? <SwitchedReveal key={shown}>{content}</SwitchedReveal> : content}
+      {hasSwitched ? <Reveal key={shown}>{content}</Reveal> : content}
     </DetailsSection>
   );
 }

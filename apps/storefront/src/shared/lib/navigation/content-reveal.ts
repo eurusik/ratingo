@@ -1,6 +1,7 @@
 'use client';
 
 import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import { fadeInOncePainted } from './fade-in';
 import { isReturningHere } from './view-memory';
 
 const NAV_TRANSITION_ATTRIBUTE = 'data-nav-transition';
@@ -25,7 +26,7 @@ function isScreenMoving(root: HTMLElement): boolean {
   }
 }
 
-export function useContentReveal<T extends HTMLElement>(isEnabled = true, fromOpacity = 0) {
+export function useContentReveal<T extends HTMLElement>(isEnabled = true, fromOpacity?: number) {
   const ref = useRef<T>(null);
   const wasServerRendered = useRef(useIsHydrating());
   const wasShown = useRef(false);
@@ -39,10 +40,7 @@ export function useContentReveal<T extends HTMLElement>(isEnabled = true, fromOp
     if (typeof element.animate !== 'function') return;
     if (isScreenMoving(document.documentElement)) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    element.animate([{ opacity: fromOpacity }, { opacity: 1 }], {
-      duration: REVEAL_MS,
-      easing: 'ease-out',
-    });
+    fadeInOncePainted(element, { duration: REVEAL_MS, fromOpacity });
   }, [isEnabled, fromOpacity]);
 
   return ref;

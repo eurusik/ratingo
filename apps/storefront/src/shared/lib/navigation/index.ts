@@ -9,6 +9,7 @@ export { useCloseOnHide } from './close-on-hide';
 export { useUnseenClosing } from './unseen-closing';
 export { useGuardedClose } from './guarded-close';
 export { useContentReveal } from './content-reveal';
+export { fadeInOncePainted } from './fade-in';
 export { isPlainClick } from './plain-click';
 export { openDocumentLocation, replaceDocumentLocation } from './document-location';
 export {
@@ -32,6 +33,7 @@ export {
   nameArtLinkingTo,
   nameArtOfLink,
   pendingArtImageFor,
+  pendingArtPictureFor,
   pendingTitleFor,
   releaseSharedArt,
   rememberArrivingTitle,
@@ -49,6 +51,7 @@ export {
   useRememberedState,
 } from './view-memory';
 export { onNavigationTransitionEnd } from './next-paint';
+export { usePendingWhileMoving } from './pending-while-moving';
 export {
   STEP_BACK_TRANSITION,
   STEP_FORWARD_TRANSITION,

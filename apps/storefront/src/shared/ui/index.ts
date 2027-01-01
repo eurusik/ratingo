@@ -1,4 +1,5 @@
 export { ACTION_PILL } from './action-pill/action-pill';
+export { AfterNavigationTransition } from './after-navigation-transition/after-navigation-transition';
 export { AnnouncementDialog } from './announcement-dialog/announcement-dialog';
 export { AppShell, MAIN_CONTENT_ID } from './app-shell/app-shell';
 export { BackdropPicture } from './backdrop-picture/backdrop-picture';
@@ -96,7 +97,7 @@ export { ListSearch, ListSearchSkeleton } from './list-search/list-search';
 export { LateReveal } from './late-reveal/late-reveal';
 export { ProviderMark } from './provider-mark/provider-mark';
 export { PageTransition } from './page-transition/page-transition';
-export { Reveal, SwitchedReveal } from './reveal/reveal';
+export { AppearingReveal, Reveal } from './reveal/reveal';
 export { StepTransition } from './step-transition/step-transition';
 export { Rail, RailItem } from './rail/rail';
 export { RailPager } from './rail/rail-pager';

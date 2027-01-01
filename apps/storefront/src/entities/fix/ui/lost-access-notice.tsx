@@ -2,13 +2,13 @@
 
 import { Alert } from '@heroui/react';
 import { useTranslation } from '@/shared/i18n';
-import { Reveal } from '@/shared/ui';
+import { AppearingReveal } from '@/shared/ui';
 
 export function LostAccessNotice({ text }: { text: string }) {
   const { dict } = useTranslation();
 
   return (
-    <Reveal>
+    <AppearingReveal>
       <Alert status="warning" role="alert">
         <Alert.Indicator />
         <Alert.Content>
@@ -16,6 +16,6 @@ export function LostAccessNotice({ text }: { text: string }) {
           <Alert.Description>{text}</Alert.Description>
         </Alert.Content>
       </Alert>
-    </Reveal>
+    </AppearingReveal>
   );
 }

@@ -12,7 +12,7 @@ import {
 import { LibraryShell } from '@/widgets/library-nav';
 import type { WatchStats } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
-import { useClientNow, whenIdleOnFastConnection } from '@/shared/lib';
+import { useClientNow, usePendingWhileMoving, whenIdleOnFastConnection } from '@/shared/lib';
 import {
   BackLink,
   PageHeader,
@@ -92,22 +92,27 @@ function Stats() {
   const now = useClientNow();
   const period = useStatsPeriod();
   const query = useWatchStats(period);
-  const { data: stats, isPlaceholderData: isUpdating } = query;
+  const { data, isPlaceholderData: isUpdating } = query;
+  const isWaitingForNetwork = query.isPaused && (isUpdating || !data);
+  const hasNoAnswer = isWaitingForNetwork || (query.isError && !data);
+  const isPending = usePendingWhileMoving(!data && !hasNoAnswer);
+  const hasFailed = hasNoAnswer && !isPending;
+  const stats = isPending ? undefined : data;
   usePrefetchNeighbours(isUpdating ? undefined : stats);
 
-  const isWaitingForNetwork = query.isPaused && (isUpdating || !stats);
-  const hasFailed = isWaitingForNetwork || (query.isError && !stats);
   const shownTitle = stats && shownPeriodTitle(stats, now, dict.stats, locale);
   const title = period.at ? periodTitle(period.at, now, locale) : shownTitle;
   const renderPeriod = () => {
     if (hasFailed) {
       return (
-        <SectionError
-          title={dict.stats.failedTitle}
-          onRetry={() => void query.refetch()}
-          isRetrying={query.isFetching}
-          className="min-h-80"
-        />
+        <Reveal>
+          <SectionError
+            title={dict.stats.failedTitle}
+            onRetry={() => void query.refetch()}
+            isRetrying={query.isFetching}
+            className="min-h-80"
+          />
+        </Reveal>
       );
     }
     if (!stats) return <PeriodStatsSkeleton />;
@@ -128,7 +133,7 @@ function Stats() {
     <>
       <ModeFilter period={period} shown={stats} />
       <PullToRefresh fillsHeight onRefresh={() => query.refetch()}>
-        <div aria-busy={isUpdating || query.isPending} className="flex flex-1 flex-col gap-3">
+        <div aria-busy={isUpdating || isPending} className="flex flex-1 flex-col gap-3">
           {hasFailed && title === undefined ? null : (
             <PeriodSwitch
               mode={period.mode}

@@ -138,6 +138,24 @@ describe('HeroActions', () => {
     ).toBeInTheDocument();
   });
 
+  it('keeps the placeholder until it knows that the movie is already in the plan', async () => {
+    let answer = (_statuses: Record<string, MediaSaveStatus>) => {};
+    jest
+      .mocked(libraryApi.getSaveStatuses)
+      .mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    signIn(true);
+    renderActions(DUNE);
+    await waitFor(() => expect(libraryApi.getSaveStatuses).toHaveBeenCalled());
+    await act(async () => {});
+    expect(screen.queryByRole('button', { name: 'Хочу подивитись' })).not.toBeInTheDocument();
+
+    await act(async () => answer({ 'dune-id': FOR_LATER }));
+    expect(await screen.findByRole('button', { name: 'Хочу подивитись' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
   it('offers to watch a movie again once it is watched, even without a rating', async () => {
     jest.mocked(libraryApi.getMediaState).mockResolvedValue(stateWith(null));
     signIn(true);

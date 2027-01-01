@@ -9,7 +9,13 @@ import { TextCard, isPictureField, type WrittenField } from '@/entities/fix';
 import type { Revision, RevisionDetails, RevisionReason } from '@/shared/api';
 import { MODERATION_ROUTE, mediaRoute, showSeasonRoute } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
-import { SHARED_ART_TARGET, formatMoment, useClientNow, useCloseOnHide } from '@/shared/lib';
+import {
+  SHARED_ART_TARGET,
+  formatMoment,
+  useClientNow,
+  useCloseOnHide,
+  usePendingWhileMoving,
+} from '@/shared/lib';
 import {
   BackLink,
   EmptyPage,
@@ -18,6 +24,7 @@ import {
   MASCOT_CARD_ACTION,
   MEDIA_ROW_POSTER,
   MediaRowPoster,
+  AppearingReveal,
   Reveal,
   RowStatus,
   SectionError,
@@ -244,15 +251,19 @@ function Change({ revisionId }: { revisionId: string }) {
   useCloseOnHide(setIsAsking);
   const { query, details, revision } = useRevision(revisionId);
   const revert = useRevertRevision(() => setIsAsking(false));
+  const isPending = usePendingWhileMoving(!revision && query.isPending);
 
+  if (isPending) return <ChangeSkeleton />;
   if (query.isError && !revision) {
     return (
-      <SectionError
-        title={copy.failed}
-        onRetry={() => void query.refetch()}
-        isRetrying={query.isFetching}
-        className="min-h-80"
-      />
+      <Reveal>
+        <SectionError
+          title={copy.failed}
+          onRetry={() => void query.refetch()}
+          isRetrying={query.isFetching}
+          className="min-h-80"
+        />
+      </Reveal>
     );
   }
   if (query.data === null) return <ChangeGone />;
@@ -276,7 +287,7 @@ function Change({ revisionId }: { revisionId: string }) {
       <ChangedValues revision={revision} />
       {revision.isReverted ? <RowStatus>{copy.isReverted}</RowStatus> : null}
       {details && isKnownField(details.field) && revert.canRevert(details) ? (
-        <Reveal className="flex flex-col gap-2">
+        <AppearingReveal className="flex flex-col gap-2">
           <Button
             variant="secondary"
             isPending={revert.isPending && !isAsking}
@@ -288,7 +299,7 @@ function Change({ revisionId }: { revisionId: string }) {
           </Button>
           <RestoredPictureNote details={details} />
           <RestoredTrailerNote {...details} />
-        </Reveal>
+        </AppearingReveal>
       ) : null}
       {asked && isKnownField(asked.field) ? (
         <RevertDialog

@@ -86,6 +86,7 @@ export {
   type ReviewThreadLink,
   myListRoute,
   parsePersonParam,
+  personIdOfPath,
   personRoute,
   publicProfileRoute,
   showPickRoute,

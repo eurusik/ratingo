@@ -4,7 +4,7 @@ import { Button } from '@heroui/react';
 import { Check } from 'lucide-react';
 import { useUndoPublished, type FixPlace, type PublishedFix } from '@/entities/fix';
 import { useTranslation } from '@/shared/i18n';
-import { Reveal } from '@/shared/ui';
+import { AppearingReveal } from '@/shared/ui';
 
 interface PublishedNoticeProps {
   place: FixPlace;
@@ -29,7 +29,7 @@ export function PublishedNotice({
     });
 
   return (
-    <Reveal>
+    <AppearingReveal>
       <div
         role="status"
         className="flex min-h-14 items-center gap-1 rounded-[20px] bg-surface-secondary ps-4 pe-1.5"
@@ -51,6 +51,6 @@ export function PublishedNotice({
           {dict.fixText.revert}
         </Button>
       </div>
-    </Reveal>
+    </AppearingReveal>
   );
 }

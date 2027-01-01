@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@ratingo/web-core/auth';
 import { libraryApi, type WatchStats } from '@/shared/api';
@@ -294,6 +294,17 @@ describe('StatsView', () => {
 
     expect(await screen.findByText('Не вдалося завантажити статистику')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Попередній місяць' })).not.toBeInTheDocument();
+  });
+
+  it('keeps the skeleton when loading fails during the slide', async () => {
+    document.documentElement.setAttribute('data-nav-transition', 'nav-forward');
+    renderStats(new Error('offline'));
+    await waitFor(() => expect(libraryApi.getWatchStats).toHaveBeenCalled());
+    await act(async () => {});
+    expect(screen.queryByText('Не вдалося завантажити статистику')).not.toBeInTheDocument();
+
+    document.documentElement.removeAttribute('data-nav-transition');
+    expect(await screen.findByText('Не вдалося завантажити статистику')).toBeInTheDocument();
   });
 
   it('offers to try again after a failure and keeps the switch', async () => {

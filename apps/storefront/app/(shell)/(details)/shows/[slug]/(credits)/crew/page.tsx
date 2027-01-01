@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getRequestLocale } from '@/app/entrypoint';
 import { MediaCreditsPage, creditsMetadata } from '@/pages/media-credits';
+import { AfterNavigationTransition } from '@/shared/ui';
 
 interface CrewRouteProps {
   params: Promise<{ slug: string }>;
@@ -13,5 +14,9 @@ export async function generateMetadata({ params }: CrewRouteProps): Promise<Meta
 
 export default async function CrewRoute({ params }: CrewRouteProps) {
   const [{ slug }, locale] = await Promise.all([params, getRequestLocale()]);
-  return <MediaCreditsPage type="show" slug={slug} view="crew" locale={locale} />;
+  return (
+    <AfterNavigationTransition>
+      <MediaCreditsPage type="show" slug={slug} view="crew" locale={locale} />
+    </AfterNavigationTransition>
+  );
 }

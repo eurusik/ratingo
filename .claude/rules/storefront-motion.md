@@ -24,8 +24,11 @@ The storefront is installed as a PWA and must feel like a native app: every tap 
 
 ## Arriving content
 - Every route has a `loading.tsx` whose skeleton repeats the real layout: same bars, gaps and sizes, so nothing moves when content replaces it. Dock tab skeletons show without a delay; hiding them gave a black screen
-- Content that replaces a placeholder fades in through `Reveal` / `useContentReveal`, never with a hard cut
-- Content that a tab, chip or filter switches fades in through `SwitchedReveal`. With cached data there is no placeholder before it, and a fade from zero shows an empty frame between two lists
+- Content that replaces a placeholder or other content (a tab, chip or filter switch) fades in through `Reveal` / `useContentReveal`, never with a hard cut. The fade starts at 0.4: the skeleton is already gone, so a fade from zero shows an empty frame, up to 100 ms on an iPhone. Content that appears where nothing was fades from zero through `AppearingReveal`
+- Content that arrives while the screen is still sliding waits for the slide to end, otherwise it replaces the skeleton with a hard cut: every pushed `page.tsx` is wrapped in `AfterNavigationTransition` (`app/prefetched-shells.test.ts` checks it), so is a late `Suspense` block inside it, and a client page passes the pending flag of a client query through `usePendingWhileMoving`
+- A poster or photo that has travelled from the previous screen stays outside `Reveal`: fading the whole page hides it for a moment. Fade the blocks around it. `ArrivingArt` hands one and the same `<img>` from the skeleton to the page: a new element with the same address can stay grey for a frame in Safari
+- A fade starts after the content has been painted once (`fadeInOncePainted`): the first frame of a heavy page can take as long as the fade, and then it looks like a cut
+- A block that may turn out empty asks for its data already in the skeleton, and its placeholder folds away through `GrowingSlot` instead of vanishing
 - Code and data behind a tap (sheet, thread, tab) load on idle or on touch, before the tap needs them
 - Work that moves or grows the page (opening a thread, scrolling to a comment) starts after `onNavigationTransitionEnd`
 

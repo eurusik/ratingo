@@ -15,7 +15,7 @@ import {
   Rail,
   RailItem,
   RailPager,
-  SwitchedReveal,
+  Reveal,
   RowStatus,
   SECTION_COUNT,
   SectionHeader,
@@ -143,9 +143,9 @@ export function PeopleList() {
 
   const rows = people.data.map((person) => toPersonRow(person, dict, locale));
   return (
-    <SwitchedReveal className="flex flex-col gap-6 md:gap-7">
+    <Reveal className="flex flex-col gap-6 md:gap-7">
       <UpcomingRail />
       <FollowingSection rows={rows} />
-    </SwitchedReveal>
+    </Reveal>
   );
 }

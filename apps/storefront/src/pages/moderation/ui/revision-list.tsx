@@ -8,7 +8,7 @@ import { useUserCard } from '@/entities/user';
 import type { ImageUrls, Revision } from '@/shared/api';
 import { moderationChangeRoute } from '@/shared/config';
 import { interpolateNodes, useTranslation } from '@/shared/i18n';
-import { formatMoment, useClientNow } from '@/shared/lib';
+import { formatMoment, useClientNow, usePendingWhileMoving } from '@/shared/lib';
 import {
   MEDIA_ROW_POSTER,
   MediaRow,
@@ -104,18 +104,21 @@ function RevisionRow({ revision, now }: { revision: Revision; now: number }) {
 function RevisionRows({ pages, empty }: Pick<RevisionListProps, 'pages' | 'empty'>) {
   const { dict } = useTranslation();
   const now = useClientNow();
+  const isPending = usePendingWhileMoving(pages.isPending);
 
-  if (pages.isError && !pages.data) {
+  if (isPending) return <RevisionListSkeleton />;
+  if (!pages.data) {
     return (
-      <SectionError
-        title={dict.moderation.changes.failed}
-        onRetry={() => void pages.refetch()}
-        isRetrying={pages.isFetching}
-        className="min-h-80"
-      />
+      <Reveal>
+        <SectionError
+          title={dict.moderation.changes.failed}
+          onRetry={() => void pages.refetch()}
+          isRetrying={pages.isFetching}
+          className="min-h-80"
+        />
+      </Reveal>
     );
   }
-  if (!pages.data) return <RevisionListSkeleton />;
 
   const revisions = pages.data.pages.flatMap((page) => page.data);
   return (

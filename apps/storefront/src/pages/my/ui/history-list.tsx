@@ -10,7 +10,7 @@ import { capitalizeFirst, useClientNow, useSearchTerm } from '@/shared/lib';
 import {
   ListSearch,
   MediaRow,
-  SwitchedReveal,
+  Reveal,
   RowStatus,
   SegmentedFilter,
   ShowMore,
@@ -303,7 +303,7 @@ export function HistoryList({ actions }: { actions: LibraryActions }) {
   };
 
   return (
-    <SwitchedReveal className="flex flex-1 flex-col gap-3">
+    <Reveal className="flex flex-1 flex-col gap-3">
       <ImportReviewHint />
       <StatsCard />
       <ListSearch
@@ -348,6 +348,6 @@ export function HistoryList({ actions }: { actions: LibraryActions }) {
         rearmKey={history.more.rearmKey}
         onMore={history.more.onMore}
       />
-    </SwitchedReveal>
+    </Reveal>
   );
 }

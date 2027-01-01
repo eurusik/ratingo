@@ -8,7 +8,7 @@ function Probe({ isEnabled = true }: { isEnabled?: boolean }) {
   return <div ref={ref} />;
 }
 
-const animate = jest.fn();
+const animate = jest.fn(() => ({ pause: jest.fn(), play: jest.fn() }));
 
 beforeAll(() => {
   Object.defineProperty(HTMLElement.prototype, 'animate', { value: animate, configurable: true });

@@ -2,7 +2,7 @@ import { Suspense, type ReactNode } from 'react';
 import { cn } from '@ratingo/web-core/lib';
 import { getDictionary, type Locale } from '@/shared/i18n';
 import { LaunchReadySignal } from '@/shared/lib';
-import { Reveal } from '@/shared/ui';
+import { AppearingReveal, Reveal } from '@/shared/ui';
 import {
   feedSections,
   feedSectionSizes,
@@ -33,8 +33,10 @@ import {
 import { TrackShowsCard } from './track-shows-card';
 import { UpNextSection } from './up-next-section';
 
+const HOME_SECTION = cn(HOME_SECTIONS, 'empty:hidden');
+
 function HomeSection({ children }: { children: ReactNode }) {
-  return <Reveal className={cn(HOME_SECTIONS, 'empty:hidden')}>{children}</Reveal>;
+  return <Reveal className={HOME_SECTION}>{children}</Reveal>;
 }
 
 async function UnlessFeedIsDown({ feed, children }: { feed: HomeFeed; children: ReactNode }) {
@@ -81,9 +83,9 @@ export function HomePage({ locale }: { locale: Locale }) {
             </HomeSection>
           </Suspense>
           <Suspense fallback={null}>
-            <HomeSection>
+            <AppearingReveal className={HOME_SECTION}>
               <PremieresSection premieres={feed.premieres} />
-            </HomeSection>
+            </AppearingReveal>
           </Suspense>
           <Suspense fallback={<UpcomingRailSkeleton />}>
             <HomeSection>
