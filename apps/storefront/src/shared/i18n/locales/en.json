@@ -2726,11 +2726,19 @@
     },
     "news": {
       "title": "New in moderation",
-      "text": "No more waiting for a page to update by itself.",
+      "text": "Three things you asked for",
       "items": {
-        "refresh": {
-          "title": "Refresh data",
-          "text": "Tap “…” on a movie or show page. Your edits stay."
+        "details": {
+          "title": "Dates and details",
+          "text": "Premieres, runtime, age rating and tagline. Find them under “Fix”."
+        },
+        "phoneBackdrop": {
+          "title": "A backdrop just for phones",
+          "text": "Phones and computers can now show different pictures."
+        },
+        "stills": {
+          "title": "Stills on the page",
+          "text": "They sit next to the trailers. You can hide a bad one."
         }
       },
       "gotIt": "Got it"
@@ -2739,7 +2747,7 @@
       "title": "Available now",
       "fix": {
         "title": "Fix movies and shows",
-        "text": "Titles, descriptions, posters, backdrops and trailers. For episodes, titles and descriptions."
+        "text": "Titles, descriptions, dates, posters, backdrops, trailers and stills. For episodes, titles and descriptions."
       },
       "publish": {
         "title": "Publish right away",
