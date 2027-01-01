@@ -43,7 +43,7 @@ function CastCard({ member, order }: { member: CastMember; order: number }) {
   );
 
   return member.href ? (
-    <ForwardLink href={member.href} rel={member.rel} prefetch={false} className={CAST_LINK}>
+    <ForwardLink href={member.href} rel={member.rel} className={CAST_LINK}>
       {content}
     </ForwardLink>
   ) : (

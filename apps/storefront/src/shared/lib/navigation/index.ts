@@ -13,6 +13,7 @@ export { isPlainClick } from './plain-click';
 export { openDocumentLocation, replaceDocumentLocation } from './document-location';
 export {
   RouteCommitSignal,
+  fadeInOnNextRouteCommit,
   hasPreviousRoute,
   previousRoutePath,
   replaceCurrentVisit,

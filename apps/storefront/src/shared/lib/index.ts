@@ -131,6 +131,7 @@ export {
   STEP_FORWARD_TRANSITION,
   type StepDirection,
   navigateForward,
+  fadeInOnNextRouteCommit,
   navigateToTab,
   staysOnPage,
   useCloseOnHide,

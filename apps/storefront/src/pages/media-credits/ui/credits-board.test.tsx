@@ -163,12 +163,11 @@ describe('CreditsBoard', () => {
     expect(screen.getByRole('region', { name: 'Головні ролі' })).toBeInTheDocument();
   });
 
-  it('links each person row to the person page without prefetching', () => {
+  it('links each person row to the person page', () => {
     renderBoard();
 
     const row = screen.getByRole('link', { name: 'Зендея Chani' });
     expect(row.getAttribute('href')).toMatch(/^\/people\/505710-/);
-    expect(row).toHaveAttribute('data-prefetch', 'false');
   });
 
   it('labels the guest fold with its title and count only', () => {

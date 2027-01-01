@@ -21,7 +21,7 @@ export function CreditPersonRow({ match, order }: { match: RowMatch; order: numb
   const { row } = match;
 
   return (
-    <ForwardLink href={row.href} rel={row.rel} prefetch={false} className={ROW_LINK}>
+    <ForwardLink href={row.href} rel={row.rel} className={ROW_LINK}>
       <span className="relative shrink-0">
         <span {...PERSON_ART_SOURCE} className="block rounded-full">
           <PersonAvatar

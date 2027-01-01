@@ -116,14 +116,14 @@ describe('CastSection', () => {
     expect(second).toHaveClass('md:@max-[16rem]:hidden');
   });
 
-  it('does not prefetch person pages, which would sync each person from TMDB', () => {
+  it('lets person pages prefetch their shared shell, so a tap slides at once', () => {
     renderSection();
 
     const people = screen
       .getAllByRole('link')
       .filter((link) => link.getAttribute('href')?.startsWith('/people/'));
     expect(people).not.toHaveLength(0);
-    for (const link of people) expect(link).toHaveAttribute('data-prefetch', 'false');
+    for (const link of people) expect(link).not.toHaveAttribute('data-prefetch', 'false');
   });
 
   it('links a cast member with the name and the character', () => {

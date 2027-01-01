@@ -14,12 +14,22 @@ import {
   type BrowserNavigateEvent,
 } from './browser-navigation';
 import { isPushedEntry } from './pushed-entries';
-import { waitForRouteCommit } from './route-commit';
+import { fadeInOnNextRouteCommit, waitForRouteCommit } from './route-commit';
 import { restoreRememberedScroll } from './scroll-memory';
 
 interface Traversal {
   leavingPath: string;
   isBack: boolean;
+}
+
+function sectionOf(pathname: string): string | undefined {
+  return pathname.split('/')[1];
+}
+
+function leadsToAnotherSection(event: BrowserNavigateEvent): boolean {
+  if (event.navigationType !== 'traverse' || isProgrammaticBackPending()) return false;
+  const nextPath = new URL(event.destination.url).pathname;
+  return sectionOf(nextPath) !== sectionOf(window.location.pathname);
 }
 
 function traversalToAnimate(event: BrowserNavigateEvent): Traversal | null {
@@ -46,6 +56,7 @@ export function BrowserTraversalTransition(): null {
     const navigation = browserNavigation();
     if (!navigation) return;
     let upcoming: Traversal | null = null;
+    let changesSection = false;
     let held: PopStateEvent | null = null;
 
     const release = () => {
@@ -56,12 +67,17 @@ export function BrowserTraversalTransition(): null {
     const onNavigate = (event: Event) => {
       const navigateEvent = event as BrowserNavigateEvent;
       upcoming = traversalToAnimate(navigateEvent);
+      changesSection = leadsToAnotherSection(navigateEvent);
       if (upcoming) navigateEvent.intercept({ scroll: 'manual', focusReset: 'manual' });
     };
     const onPopState = (event: PopStateEvent) => {
-      const traversal = browserMayHaveAnimated(event) ? null : upcoming;
+      const isAnimatedByBrowser = browserMayHaveAnimated(event);
+      const traversal = isAnimatedByBrowser ? null : upcoming;
       upcoming = null;
-      if (!held && !traversal) return;
+      if (!held && !traversal) {
+        if (changesSection && !isAnimatedByBrowser) fadeInOnNextRouteCommit();
+        return;
+      }
       event.stopImmediatePropagation();
       const isWaitingToRun = held !== null;
       held = event;

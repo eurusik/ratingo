@@ -79,13 +79,12 @@ describe('FactsCard', () => {
     ]);
   });
 
-  it('links people to their pages without prefetching and keeps nofollow for stubs', () => {
+  it('links people to their pages and keeps nofollow for stubs', () => {
     render(<FactsCard view={movie} locale="uk" />);
 
     const spaihts = screen.getByRole('link', { name: 'Джон Спейгтс' });
     expect(spaihts).toHaveAttribute('href', '/people/79-jon-spaihts');
     expect(spaihts).toHaveAttribute('rel', 'nofollow');
-    expect(spaihts).toHaveAttribute('data-prefetch', 'false');
     expect(screen.getByText('Без сторінки').closest('a')).toBeNull();
   });
 

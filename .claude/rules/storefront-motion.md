@@ -1,8 +1,8 @@
 ---
 paths:
-  - "apps/storefront/app/**"
-  - "apps/storefront/src/**"
-  - "packages/ui/src/**"
+  - 'apps/storefront/app/**'
+  - 'apps/storefront/src/**'
+  - 'packages/ui/src/**'
 ---
 
 # Storefront Motion and PWA
@@ -10,6 +10,7 @@ paths:
 The storefront is installed as a PWA and must feel like a native app: every tap answers at once, and no screen appears, blinks or jumps without a transition.
 
 ## Changing the screen
+
 - Pick the movement by meaning: `ForwardLink` pushes a deeper screen, `BackLink` returns, `InPlaceLink` changes the current screen (tabs, filters, switches). In handlers use `navigateForward`, `navigateBack`, `navigateToTab` from `@/shared/lib`. Bare `router.push` or `router.replace` is only for changing the current screen in place, as Browse does with its filters
 - A link inside a sheet closes the sheet in `onClick`; a menu closes itself. `navigateForward` waits until the sheet or menu has left the screen: iOS keeps a picture of the page at the moment of the push and shows it under the finger on swipe back
 - An action chosen in a row menu runs after the sheet or menu has left the screen (`RowSheet` and `RowMenuDropdown` wait with `whenClosingOverlaysAreGone`): it often removes the row, and the menu inside the row would vanish without closing
@@ -19,18 +20,25 @@ The storefront is installed as a PWA and must feel like a native app: every tap 
 - A route under `app/(shell)/` gets push and pop from `template.tsx`; don't wrap it in `PageTransition` again
 - A poster or photo that exists on both screens is marked with `SHARED_ART_SOURCE` / `SHARED_ART_TARGET` and travels between them
 
+- A route opened by a push exports `prefetch = 'partial'` from its layout or page (`app/prefetched-shells.test.ts` checks it). Layouts and `loading.tsx` read the locale cookie, so without it the prefetched shell is empty, every push waits for the server and the old screen freezes. Dock tabs don't export it: they have a full prefetch. Don't put `prefetch={false}` on a `ForwardLink`: the shell is one small request for all links to a route and doesn't read its params
+- A push waits up to 2.5 s for its screen and then slides it in. If the screen is later than that, the transition is skipped rather than sliding the old page over itself
+- Dock tabs, the desktop header and browser back between sections fade the new screen in (`navigateToTab`, `fadeInOnNextRouteCommit`). They don't use a view transition: it would freeze the moving capsule in the dock
+
 ## Arriving content
+
 - Every route has a `loading.tsx` whose skeleton repeats the real layout: same bars, gaps and sizes, so nothing moves when content replaces it. Dock tab skeletons show without a delay; hiding them gave a black screen
 - Content that replaces a placeholder fades in through `Reveal` / `useContentReveal`, never with a hard cut
 - Code and data behind a tap (sheet, thread, tab) load on idle or on touch, before the tap needs them
 - Work that moves or grows the page (opening a thread, scrolling to a comment) starts after `onNavigationTransitionEnd`
 
 ## Kept-alive screens
+
 - `cacheComponents` keeps recent screens mounted and hidden, so mount is not "a new visit": close sheets with `useCloseOnHide`, and don't tie history entries or one-time setup to the first mount
 - Layout effects run again each time a kept screen is shown, and CSS animations start over. An entrance animation plays once per visit (`useContentReveal` remembers it), otherwise the screen blinks right after a swipe back. Hidden screens are still in the document: `document.querySelectorAll` finds their elements too
 - `partialPrefetching` stays `false`: with it the dock tabs lost their prefetch and showed a black screen
 
 ## Animation
+
 - Move screens and large blocks only with `transform` and `opacity`; take page durations and easing from `packages/ui/src/styles/view-transitions.css`
 - Don't change the opacity of the page behind a push or pop: it reads as a blink
 - Safari can freeze a CSS `opacity` animation that starts inside the arriving screen during a push: it stays dim until it ends, then jumps. Content that arrives then shows without a fade (`Reveal`) or fades frame by frame (`fadeInFrameByFrame` in `shared/ui/mascot`)
@@ -38,6 +46,7 @@ The storefront is installed as a PWA and must feel like a native app: every tap 
 - Respect `prefers-reduced-motion` in CSS and in `element.animate`
 
 ## App shell
+
 - Bars and docks use the `safe-top` / `safe-bottom` tokens; the phone header keeps one height on every page
 - Dialogs are `ResponsiveDialog` or `Sheet`: they already handle system back, the keyboard and the bottom inset
 - A dialog with steps or typed text also passes `backSteps`, the number of steps back that lead out of it. Safari has no `CloseWatcher`, so without held history entries an edge swipe leaves the whole page and drops the text

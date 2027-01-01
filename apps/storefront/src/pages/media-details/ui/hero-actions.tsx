@@ -91,7 +91,8 @@ function MovieActions({ media }: { media: ActionMedia }) {
   );
 
   return (
-    <div
+    <Reveal
+      isEnabled={!rating.isResolving}
       className={cn(
         'flex flex-wrap items-end gap-x-2.5 md:items-center md:pb-0',
         isPlannedAgain && 'pb-1',
@@ -107,7 +108,7 @@ function MovieActions({ media }: { media: ActionMedia }) {
       )}
       {isPlannedAgain ? [rewatch, rate] : [rate, rewatch]}
       {rating.isResolving ? <MoreMenuSkeleton /> : <DesktopMoreMenu media={media} />}
-    </div>
+    </Reveal>
   );
 }
 

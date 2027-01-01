@@ -34,6 +34,7 @@ export {
   ERROR_STATE_TEXT,
   ERROR_STATE_TITLE,
   ErrorState,
+  ERROR_STATE_LINK,
   ErrorStateLink,
 } from './error-state/error-state';
 export { EdgeFade } from './edge-fade/edge-fade';
