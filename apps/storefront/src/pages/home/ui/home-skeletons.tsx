@@ -1,8 +1,7 @@
+import { HERO_FRAME_CLASS, RankCorner } from '@/widgets/hero-banner';
 import type { ComponentType } from 'react';
 import { Skeleton } from '@heroui/react';
 import { TopRankTileSkeleton, TrendingCardSkeleton } from '@/entities/media';
-import { HERO_FRAME_CLASS } from './hero-frame';
-import { RankCorner } from './rank-corner';
 
 const CARD_PLACEHOLDERS = 4;
 const TILE_PLACEHOLDERS = 8;

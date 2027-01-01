@@ -82,7 +82,7 @@ After the commit the page of the title is refreshed on the storefront. The api n
 
 A chosen path is checked before it is published:
 
-- it must be a picture of this title and of this kind, or the answer is 400 `INVALID_FIX_VALUE` with `image_unknown`. A picture chosen here before is known from `catalog_images` and needs no request to TMDB
+- it must be a picture of this title and of this kind, or the answer is 400 `INVALID_FIX_VALUE` with `image_unknown`. A picture chosen here before is known from `catalog_images` and needs no request to TMDB. Neither does the one that the title shows now: phones may keep it when the shared backdrop changes, even if TMDB has lost it
 - its language must not be blocked now, or the problem is `language_blocked`
 - when TMDB doesn't answer, nothing is saved and the answer is 502 `TMDB_API_ERROR`
 

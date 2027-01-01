@@ -1,17 +1,16 @@
 'use client';
 
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { toast } from '@heroui/react';
 import {
   FixDialog,
   FixRules,
   LostAccessNotice,
-  pictureKindOf,
   type FixPlace,
   type PublishedFix,
   type SiteContext,
 } from '@/entities/fix';
-import type { ImageUrls, PictureFixField, TitleImage } from '@/shared/api';
+import type { ImageKind, TitleImage } from '@/shared/api';
 import { DESKTOP_MEDIA_QUERY, isOwnImagePath } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { useMediaQuery } from '@/shared/lib';
@@ -22,56 +21,51 @@ import {
   type LanguageFilter as Filter,
 } from '@/pages/media-details/model/fix-picture/picture-languages';
 import { useDialogSteps } from '@/pages/media-details/model/fix-steps/use-dialog-steps';
-import { useFixPicture } from '@/pages/media-details/model/fix-picture/use-fix-picture';
-import { useOwnPicture } from '@/pages/media-details/model/fix-picture/use-own-picture';
+import { useFixPoster } from '@/pages/media-details/model/fix-picture/use-fix-poster';
+import { isRefused, useOwnPicture } from '@/pages/media-details/model/fix-picture/use-own-picture';
 import { usePictureIntake } from '@/pages/media-details/model/fix-picture/use-picture-intake';
 import { useTitleImages } from '@/pages/media-details/model/fix-picture/use-title-images';
 import { LanguagePopoverField, LanguageStepField } from '../fix-language/language-field';
 import { LanguageStep } from '../fix-language/language-step';
 import { StepBar } from '../fix-steps/step-bar';
+import { StepRule } from '../fix-steps/step-rule';
 import { StepScreen } from '../fix-steps/step-screen';
 import { LanguageFilterStep } from './language-filter';
-import { OwnPictureView, SendingProgress } from './own-picture-view';
+import { OwnPosterView } from './own-poster-view';
 import { PICTURES_AT_ONCE } from './picture-grid';
 import { PictureGridStep } from './picture-grid-step';
-import { PictureConflict } from './picture-conflict';
+import { PosterConflict } from './poster-conflict';
 import { PictureUpload, usePictureInput } from './picture-upload';
 import { PosterPreview } from './poster-preview';
+import { SendingProgress } from './sending-progress';
+
+const KIND = 'poster' as const satisfies ImageKind;
 
 type PictureStep = 'grid' | 'filter' | 'preview' | 'own' | 'language' | 'conflict';
 
-function Rule({ children }: { children: string }) {
-  return <p className="text-[15px] leading-snug text-muted">{children}</p>;
-}
-
-export interface FixPictureDialogProps {
+export interface FixPosterDialogProps {
   place: FixPlace;
-  field: PictureFixField;
   context: SiteContext;
   isOpen: boolean;
-  renderPagePreview: (image: ImageUrls) => ReactNode;
   onSheetSettledOpen?: () => void;
   onPublished: (published: PublishedFix[], isFirstEver: boolean) => void;
   onBack: () => void;
   onClose: () => void;
 }
 
-export function FixPictureDialog({
+export function FixPosterDialog({
   place,
-  field,
   context,
   isOpen,
-  renderPagePreview,
   onSheetSettledOpen,
   onPublished,
   onBack,
   onClose,
-}: FixPictureDialogProps) {
+}: FixPosterDialogProps) {
   const { dict, locale } = useTranslation();
   const copy = dict.fixPicture;
-  const kind = pictureKindOf(field);
   const isDesktop = useMediaQuery(DESKTOP_MEDIA_QUERY);
-  const images = useTitleImages(place.mediaItemId, kind, isOpen);
+  const images = useTitleImages(place.mediaItemId, KIND, isOpen);
   const {
     step,
     openedSteps,
@@ -84,9 +78,8 @@ export function FixPictureDialog({
   const [shown, setShown] = useState(PICTURES_AT_ONCE);
   const gridScroll = useRef(0);
   const ownScroll = useRef(0);
-  const fix = useFixPicture({
+  const fix = useFixPoster({
     place,
-    field,
     context,
     onPublished,
     onConflict: () => {
@@ -96,7 +89,7 @@ export function FixPictureDialog({
     onPictureGone: () => void images.refetch(),
     onLanguageChanged: () => toast.success(copy.own.languageChanged),
   });
-  const ownPicture = useOwnPicture({ mediaItemId: place.mediaItemId, kind });
+  const ownPicture = useOwnPicture({ mediaItemId: place.mediaItemId, kind: KIND });
   const { own, language, sentPercent } = ownPicture;
   const { current, picked } = fix;
   const { data } = images;
@@ -127,12 +120,27 @@ export function FixPictureDialog({
     onNothingPasted: () => toast.danger(copy.own.nothingPasted),
   });
   const upload = {
-    kind,
+    kind: KIND,
     canDrop: isDesktop,
     isDragging,
     isReturning: own !== undefined && picked === undefined,
     onPress: fileInput.open,
   };
+
+  const listedCurrent = pictures.find(({ path }) => path === current?.path);
+  const onSite = current
+    ? [
+        {
+          label: copy.onSite,
+          name: `${copy.onSite}. ${copy.own.title}`,
+          picture: current,
+          onPress:
+            listedCurrent && isOwnImagePath(listedCurrent.path)
+              ? () => pick(listedCurrent)
+              : undefined,
+        },
+      ]
+    : [];
 
   const changeFilter = (next: Filter) => {
     setFilter(next);
@@ -171,7 +179,7 @@ export function FixPictureDialog({
     if (fix.problem) return copy.problems[fix.problem];
     if (!fix.hasFailed || fix.hasLostAccess) return null;
     return step === 'own' && ownPicture.hasUploadFailed
-      ? copy.own.sendFailed[kind]
+      ? copy.own.sendFailed[KIND]
       : dict.fixText.failed;
   };
   const isUnchanged =
@@ -179,7 +187,6 @@ export function FixPictureDialog({
     own.picture.path === current?.path &&
     own.picture.language === language;
   const isOwnShown = own?.status === 'ready' || own?.status === 'saved';
-  const isRefused = own?.status === 'wrongFile' || own?.status === 'wrongShape';
   const isPublishDisabled = fix.hasLostAccess || fix.problem !== undefined;
   const lostAccess = fix.hasLostAccess ? <LostAccessNotice text={copy.lostAccess} /> : null;
   const pictureAction = () => {
@@ -198,7 +205,7 @@ export function FixPictureDialog({
     filter: copy.filter.pickLanguage,
     language: copy.own.language,
   };
-  const title = titles[step] ?? copy.title[kind];
+  const title = titles[step] ?? copy.title[KIND];
 
   return (
     <FixDialog
@@ -224,19 +231,19 @@ export function FixPictureDialog({
         {step === 'grid' ? (
           <StepScreen key="grid" label={title} motion={motion} keptScroll={gridScroll}>
             <div className="flex items-start justify-between gap-3 md:items-center">
-              <Rule>{copy.rule[kind]}</Rule>
-              <FixRules topic={kind} />
+              <StepRule>{copy.rule[KIND]}</StepRule>
+              <FixRules topic={KIND} />
             </div>
             {lostAccess}
             {fix.hasLostAccess && !data ? null : (
               <PictureGridStep
-                kind={kind}
+                kind={KIND}
                 images={data}
                 pictures={pictures}
                 hasFailed={data ? data.hasTmdbFailed && !fix.hasLostAccess : images.isError}
                 isRetrying={images.isFetching}
-                current={current}
-                picked={picked}
+                onSite={onSite}
+                pickedPath={picked?.path}
                 languages={languages}
                 shown={shown}
                 upload={canTakeFile ? upload : null}
@@ -262,14 +269,7 @@ export function FixPictureDialog({
         {step === 'preview' && picked ? (
           <StepScreen key="preview" label={title} motion={motion}>
             {lostAccess}
-            {kind === 'poster' ? (
-              <PosterPreview picture={picked} current={currentPicture} />
-            ) : (
-              <>
-                <Rule>{copy.preview.pageRule}</Rule>
-                {renderPagePreview(picked.image)}
-              </>
-            )}
+            <PosterPreview picture={picked} current={currentPicture} />
             <StepBar error={error()}>
               <SheetAction
                 isPending={fix.isPublishing}
@@ -284,8 +284,7 @@ export function FixPictureDialog({
         {step === 'own' && own ? (
           <StepScreen key="own" label={title} motion={motion} keptScroll={ownScroll}>
             {lostAccess}
-            <OwnPictureView
-              kind={kind}
+            <OwnPosterView
               own={own}
               current={own.status === 'saved' && isUnchanged ? null : currentPicture}
               upload={<PictureUpload {...upload} isWide label={copy.own.pickAnother} />}
@@ -304,13 +303,12 @@ export function FixPictureDialog({
                   />
                 )
               }
-              renderPagePreview={renderPagePreview}
               action={pictureAction()}
             />
             {own.status === 'wrongFile' ? null : (
               <StepBar error={error()}>
                 {sentPercent === undefined ? null : <SendingProgress percent={sentPercent} />}
-                {isRefused ? (
+                {isRefused(own) ? (
                   <SheetAction onPress={fileInput.open}>
                     {isDragging ? copy.own.release : copy.own.pickAnotherPicture}
                   </SheetAction>
@@ -342,8 +340,7 @@ export function FixPictureDialog({
         {step === 'conflict' && picked && current ? (
           <StepScreen key="conflict" label={title} motion={motion}>
             {lostAccess}
-            <PictureConflict
-              kind={kind}
+            <PosterConflict
               current={current}
               currentLanguage={currentLanguage}
               picked={picked}

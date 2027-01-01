@@ -40,7 +40,14 @@ import { refuseBadValue, toInvalidValue } from '../errors/invalid-fix-value.exce
 
 const REPLACED_IMAGES_TIMEOUT_MS = 2_000;
 
+type TitleReader = () => Promise<IllustratedTitle>;
 type SourceReader = () => Promise<TitleImages>;
+
+interface SourceChoice {
+  path: string;
+  readTitle: TitleReader;
+  readSource: SourceReader;
+}
 
 export interface ImageChoice {
   current: string | null;
@@ -85,22 +92,31 @@ export class TitleImagesService {
   }
 
   async choose(mediaItemId: string, changes: readonly DirectChange[]): Promise<ChosenImage[]> {
-    const readSource = this.openSource(mediaItemId);
-    const chosen: ChosenImage[] = [];
+    const readTitle = this.openTitle(mediaItemId);
+    const readSource = this.openSource(readTitle);
+    const chosen: (ChosenImage | null)[] = [];
     for (const { field, value, language } of changes) {
       if (value === null || !isPictureField(field)) continue;
       chosen.push(
         isOwnImagePath(value)
           ? await this.chooseUpload(mediaItemId, field, { path: value, language })
-          : await this.chooseImage(mediaItemId, field, { path: value, readSource }),
+          : await this.chooseImage(mediaItemId, field, { path: value, readTitle, readSource }),
       );
     }
-    return [...chosen, ...(await this.findReplaced(mediaItemId, changes, readSource))];
+    return [
+      ...chosen.filter((image) => image !== null),
+      ...(await this.findReplaced(mediaItemId, changes, readSource)),
+    ];
   }
 
-  private openSource(mediaItemId: string): SourceReader {
+  private openTitle(mediaItemId: string): TitleReader {
+    let title: Promise<IllustratedTitle> | undefined;
+    return () => (title ??= this.findTitle(mediaItemId));
+  }
+
+  private openSource(readTitle: TitleReader): SourceReader {
     let answer: Promise<TitleImages> | undefined;
-    const ask: SourceReader = async () => this.source.listImages(await this.findTitle(mediaItemId));
+    const ask: SourceReader = async () => this.source.listImages(await readTitle());
     return () => (answer ??= ask());
   }
 
@@ -141,12 +157,12 @@ export class TitleImagesService {
   private async chooseImage(
     mediaItemId: string,
     field: PictureFixField,
-    { path, readSource }: { path: string; readSource: SourceReader },
-  ): Promise<ChosenImage> {
+    { path, readTitle, readSource }: SourceChoice,
+  ): Promise<ChosenImage | null> {
     const kind = PICTURE_FIELDS[field].imageKind;
-    const image =
-      (await this.images.findImage({ mediaItemId, kind, path })) ??
-      (await readSource())[kind].find((candidate) => candidate.path === path);
+    const known = await this.images.findImage({ mediaItemId, kind, path });
+    if (!known && isShownNow(await readTitle(), kind, path)) return null;
+    const image = known ?? (await readSource())[kind].find((candidate) => candidate.path === path);
     if (!image) throw toInvalidValue(field, FixValueProblem.IMAGE_UNKNOWN);
     if (isBlockedLanguage(image.language, await this.languages.listBlockedLanguages())) {
       throw toInvalidValue(field, FixValueProblem.LANGUAGE_BLOCKED);
@@ -197,6 +213,14 @@ export class TitleImagesService {
     }
     return title;
   }
+}
+
+function isShownNow(
+  { shown, mobileBackdrop }: IllustratedTitle,
+  kind: ImageKindType,
+  path: string,
+): boolean {
+  return shown[kind] === path || (kind === ImageKind.BACKDROP && mobileBackdrop === path);
 }
 
 function toSourceImage(

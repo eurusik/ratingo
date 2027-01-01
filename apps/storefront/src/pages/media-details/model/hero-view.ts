@@ -2,6 +2,7 @@ import type { MediaDetailsView, MovieDetailsView, ShowDetailsView } from './deta
 
 type SharedField =
   | 'mediaItemId'
+  | 'slug'
   | 'title'
   | 'originalTitle'
   | 'originalLanguage'
@@ -13,6 +14,8 @@ type SharedField =
   | 'genres'
   | 'watchingNow'
   | 'totalWatchers'
+  | 'verdict'
+  | 'externalRatings'
   | 'upcoming';
 
 export type HeroView =
@@ -22,6 +25,7 @@ export type HeroView =
 export function toHeroView(view: MediaDetailsView): HeroView {
   const shared = {
     mediaItemId: view.mediaItemId,
+    slug: view.slug,
     title: view.title,
     originalTitle: view.originalTitle,
     originalLanguage: view.originalLanguage,
@@ -33,6 +37,8 @@ export function toHeroView(view: MediaDetailsView): HeroView {
     genres: view.genres,
     watchingNow: view.watchingNow,
     totalWatchers: view.totalWatchers,
+    verdict: view.verdict,
+    externalRatings: view.externalRatings,
     upcoming: view.upcoming,
   };
   if (view.type === 'movie') {

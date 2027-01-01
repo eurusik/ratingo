@@ -25,6 +25,7 @@ export {
   type TrailerField,
 } from './model/fix-target';
 export {
+  isGonePicture,
   isPictureProblem,
   isTextProblem,
   isValueProblem,

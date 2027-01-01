@@ -118,6 +118,19 @@ describe('TitleImagesService', () => {
       expect(source.listImages).not.toHaveBeenCalled();
     });
 
+    it('lets phones keep the backdrop that stands now, even when the source has lost it', async () => {
+      images.findTitle.mockResolvedValue({
+        ...TITLE,
+        shown: { poster: '/shown.jpg', backdrop: '/now.jpg' },
+      });
+      source.listImages.mockRejectedValue(DOWN);
+
+      await expect(choose('/now.jpg', FixField.MEDIA_MOBILE_BACKDROP)).resolves.toEqual([]);
+      await expect(choose('/now.jpg', FixField.MEDIA_POSTER)).rejects.toMatchObject({
+        code: ErrorCode.TMDB_API_ERROR,
+      });
+    });
+
     it.each([
       ['a picture of nobody', '/x.jpg', FixField.MEDIA_POSTER, 'image_unknown'],
       ['a backdrop as a poster', '/wide.jpg', FixField.MEDIA_POSTER, 'image_unknown'],

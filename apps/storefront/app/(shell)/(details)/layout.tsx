@@ -10,6 +10,7 @@ export default function DetailsRouteLayout({ children }: { children: ReactNode }
         'appointModerator',
         'castRole',
         'details',
+        'fixBackdrop',
         'fixFacts',
         'fixLanguage',
         'fixPicture',

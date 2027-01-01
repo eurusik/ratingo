@@ -1,5 +1,5 @@
 import { createPreloadedComponent } from '@/shared/lib';
 
-export const FixPictureDialog = createPreloadedComponent(() =>
-  import('./fix-picture-dialog').then((module) => module.FixPictureDialog),
+export const FixPosterDialog = createPreloadedComponent(() =>
+  import('./fix-poster-dialog').then((module) => module.FixPosterDialog),
 );

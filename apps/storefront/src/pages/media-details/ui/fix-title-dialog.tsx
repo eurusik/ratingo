@@ -6,7 +6,6 @@ import { ChevronRight } from 'lucide-react';
 import { cn } from '@ratingo/web-core/lib';
 import {
   PictureFrame,
-  pictureKindOf,
   textNameOf,
   useFixContext,
   useUndoToast,
@@ -15,26 +14,31 @@ import {
   type SiteContext,
 } from '@/entities/fix';
 import { FixTitleTextDialog, titleTextSummary, type TitleText } from '@/features/fix-text';
-import type { FixablePicture, ImageKind, MediaType, PictureFixField } from '@/shared/api';
+import type {
+  FixablePicture,
+  ImageKind,
+  ImageUrls,
+  MediaType,
+  PictureFixField,
+} from '@/shared/api';
 import { DESKTOP_MEDIA_QUERY, titleChangesRoute } from '@/shared/config';
 import { formatCount, interpolate, useTranslation } from '@/shared/i18n';
 import { formatMoment, useClientNow, useContentReveal, useMediaQuery } from '@/shared/lib';
 import { ForwardLink, ResponsiveDialog, ROW_HOVER, SectionError } from '@/shared/ui';
 import { factsSummary } from '../model/fix-facts/fact-fields';
 import { useTitleTrailers } from '../model/fix-trailers/use-title-trailers';
-import { BackdropPagePreview } from './backdrop-page-preview';
+import { FixBackdropDialog } from './fix-backdrop/preloaded-dialog';
 import { FixFactsDialog } from './fix-facts/preloaded-dialog';
-import { FixPictureDialog } from './fix-picture/preloaded-dialog';
+import { FixPosterDialog } from './fix-picture/preloaded-dialog';
 import { FixTrailersDialog } from './fix-trailers/preloaded-dialog';
 import { usePageHero } from './page-hero-context';
 
 const TEXTS = ['media.title', 'media.overview'] as const satisfies TitleText[];
-const PICTURES = ['media.posterPath', 'media.backdropPath'] as const satisfies PictureFixField[];
 
 type Picked =
   | { kind: 'text'; field: TitleText }
   | { kind: 'facts' }
-  | { kind: 'picture'; field: PictureFixField }
+  | { kind: ImageKind }
   | { kind: 'trailers' };
 
 const PICK_ROW = cn(
@@ -45,6 +49,13 @@ const PICK_ROW = cn(
 const THUMB: Record<ImageKind, string> = {
   poster: 'h-12 w-8 rounded-md',
   backdrop: 'h-10 w-18 rounded-md',
+};
+
+const PHONE_THUMB = 'aspect-auto h-10 w-7 rounded-md';
+
+const PICTURE_FIELD: Record<ImageKind, PictureFixField> = {
+  poster: 'media.posterPath',
+  backdrop: 'media.backdropPath',
 };
 
 const THUMB_SIZES: Record<ImageKind, string> = { poster: '32px', backdrop: '72px' };
@@ -128,12 +139,6 @@ function WrittenRow({ title, summary, onPick }: WrittenRowProps) {
   );
 }
 
-interface PickRowProps<Field> {
-  field: Field;
-  context: SiteContext;
-  onPick: () => void;
-}
-
 function usePictureSummary(): (picture: FixablePicture) => string {
   const { dict, locale } = useTranslation();
   const now = useClientNow();
@@ -150,13 +155,40 @@ function usePictureSummary(): (picture: FixablePicture) => string {
   };
 }
 
-function PictureRow({ field, context, onPick }: PickRowProps<PictureFixField>) {
+interface ThumbProps {
+  kind: ImageKind;
+  image: ImageUrls;
+  className?: string;
+}
+
+function Thumb({ kind, image, className }: ThumbProps) {
+  return (
+    <PictureFrame
+      key={image.medium}
+      kind={kind}
+      image={image}
+      sizes={THUMB_SIZES[kind]}
+      className={className ?? THUMB[kind]}
+    />
+  );
+}
+
+interface PictureRowProps {
+  kind: ImageKind;
+  context: SiteContext;
+  onPick: () => void;
+}
+
+function PictureRow({ kind, context, onPick }: PictureRowProps) {
   const { dict } = useTranslation();
   const summaryOf = usePictureSummary();
-  const kind = pictureKindOf(field);
-  const picture = context.data?.pictures.find((candidate) => candidate.field === field);
+  const pictureOf = (field: PictureFixField) =>
+    context.data?.pictures.find((candidate) => candidate.field === field);
+  const picture = pictureOf(PICTURE_FIELD[kind]);
+  const phoneImage = kind === 'backdrop' ? pictureOf('media.mobileBackdropPath')?.image : null;
   if (context.data && !picture) return null;
   const image = picture?.image;
+  const summary = phoneImage ? dict.fixBackdrop.ownForPhone : picture && summaryOf(picture);
 
   return (
     <li>
@@ -164,20 +196,19 @@ function PictureRow({ field, context, onPick }: PickRowProps<PictureFixField>) {
         <RowLabel
           title={dict.fixPicture.title[kind]}
           art={
-            image ? (
-              <PictureFrame
-                key={image.medium}
-                kind={kind}
-                image={image}
-                sizes={THUMB_SIZES[kind]}
-                className={THUMB[kind]}
-              />
-            ) : picture ? null : (
+            picture ? (
+              <span className="flex shrink-0 items-center gap-1.5">
+                {phoneImage ? (
+                  <Thumb kind={kind} image={phoneImage} className={PHONE_THUMB} />
+                ) : null}
+                {image ? <Thumb kind={kind} image={image} /> : null}
+              </span>
+            ) : (
               <Skeleton className={cn('shrink-0', THUMB[kind])} />
             )
           }
         >
-          {picture ? <RowText>{summaryOf(picture)}</RowText> : <RowTextSkeleton />}
+          {summary === undefined ? <RowTextSkeleton /> : <RowText>{summary}</RowText>}
         </RowLabel>
       </Button>
     </li>
@@ -284,14 +315,12 @@ export function FixTitleDialog({ media, isOpen, onClose, onFixMore }: FixTitleDi
                 onPick={() => open({ kind: 'facts' })}
               />
             )}
-            {PICTURES.map((field) => (
-              <PictureRow
-                key={field}
-                field={field}
-                context={context}
-                onPick={() => open({ kind: 'picture', field })}
-              />
-            ))}
+            <PictureRow kind="poster" context={context} onPick={() => open({ kind: 'poster' })} />
+            <PictureRow
+              kind="backdrop"
+              context={context}
+              onPick={() => open({ kind: 'backdrop' })}
+            />
             <TrailersRow
               mediaItemId={media.mediaItemId}
               context={context}
@@ -321,15 +350,20 @@ export function FixTitleDialog({ media, isOpen, onClose, onFixMore }: FixTitleDi
           {...surface}
         />
       ) : null}
-      {form?.picked.kind === 'picture' ? (
-        <FixPictureDialog
+      {form?.picked.kind === 'poster' ? (
+        <FixPosterDialog
           key={form.id}
-          field={form.picked.field}
           context={context}
           onPublished={closeAndOfferUndo}
-          renderPagePreview={(image) =>
-            hero ? <BackdropPagePreview view={hero} image={image} /> : null
-          }
+          {...surface}
+        />
+      ) : null}
+      {form?.picked.kind === 'backdrop' ? (
+        <FixBackdropDialog
+          key={form.id}
+          hero={hero}
+          context={context}
+          onPublished={closeAndOfferUndo}
           {...surface}
         />
       ) : null}

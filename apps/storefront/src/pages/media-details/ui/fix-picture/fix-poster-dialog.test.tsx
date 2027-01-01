@@ -220,22 +220,6 @@ describe('an own picture of a title', () => {
     );
   });
 
-  it('is a backdrop without a question about its language', async () => {
-    pictureIs(1920, 1080);
-    await open('Фон');
-    await screen.findByRole('button', { name: /^Завантажити свій/ });
-    choose();
-    await screen.findByText('Розмір підходить, 1920 × 1080');
-    expect(screen.queryByText('Якою мовою напис?')).not.toBeInTheDocument();
-    fireEvent.click(publishButton());
-
-    await waitFor(() => expect(moderationApi.publish).toHaveBeenCalled());
-    expect(jest.mocked(moderationApi.publish).mock.calls[0]?.[0].changes[0]).toMatchObject({
-      field: 'media.backdropPath',
-      language: 'zxx',
-    });
-  });
-
   it.each([
     ['image/heic', 'Потрібен JPG, PNG або WebP. Збережіть картинку в одному з цих форматів.'],
     ['application/pdf', 'Потрібен JPG, PNG або WebP. Збережіть картинку в одному з цих форматів.'],
@@ -444,13 +428,9 @@ describe('an own picture of a title', () => {
   });
 
   it('ignores a file dropped in the middle of an upload instead of leaving the site', async () => {
-    isDesktop(true);
     jest.mocked(moderationApi.uploadImage).mockReturnValue(new Promise(() => {}));
-    pictureIs(1920, 1080);
-    await open('Фон');
-    await screen.findByRole('button', { name: /^Завантажити свій/ });
-    choose();
-    await screen.findByText('Розмір підходить, 1920 × 1080');
+    await openReadyPoster();
+    await chooseLanguage('Німецька');
     fireEvent.click(publishButton());
     await screen.findByRole('progressbar');
     const drop = createEvent.drop(document.body, {

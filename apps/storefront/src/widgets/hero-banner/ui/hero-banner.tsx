@@ -1,17 +1,25 @@
 'use client';
 
-import { EventBadge, ExternalRatings, VerdictChip, MediaDetails } from '@/entities/media';
+import type { ReactNode } from 'react';
+import {
+  EventBadge,
+  ExternalRatings,
+  MediaDetails,
+  VerdictChip,
+  type TrendingMedia,
+} from '@/entities/media';
 import { OwnScoreChip } from '@/entities/library';
-import { SaveButton } from '@/features/save-to-library';
 import { mediaRoute } from '@/shared/config';
-import { useTranslation } from '@/shared/i18n';
 import { BackdropPicture, DownscaledBlur, ForwardLink } from '@/shared/ui';
-import type { HeroMedia } from '../model/home-feed';
-import { trackHomeOpen } from '../model/track-home-open';
 import { HERO_FRAME_CLASS } from './hero-frame';
 import { RankCorner } from './rank-corner';
 
-function HeroBackdrop({ hero }: { hero: HeroMedia }) {
+export interface HeroBannerMedia extends Omit<TrendingMedia, 'providers'> {
+  overview?: string;
+  mobileBackdropUrl?: string;
+}
+
+function HeroBackdrop({ hero }: { hero: HeroBannerMedia }) {
   const { backdropUrl: url, mobileBackdropUrl: mobileUrl } = hero;
   if (!url) return <span className="absolute inset-0 -z-10 bg-surface-secondary" />;
 
@@ -35,9 +43,14 @@ function HeroBackdrop({ hero }: { hero: HeroMedia }) {
   );
 }
 
-export function HeroBanner({ hero }: { hero: HeroMedia }) {
-  const { dict } = useTranslation();
+interface HeroBannerProps {
+  hero: HeroBannerMedia;
+  label: string;
+  action?: ReactNode;
+  onOpen?: () => void;
+}
 
+export function HeroBanner({ hero, label, action, onOpen }: HeroBannerProps) {
   return (
     <section aria-labelledby="home-hero" className={HERO_FRAME_CLASS}>
       <HeroBackdrop hero={hero} />
@@ -47,9 +60,7 @@ export function HeroBanner({ hero }: { hero: HeroMedia }) {
         className="absolute inset-x-0 top-0 -z-10 h-32 bg-linear-to-b from-background/70 to-transparent md:hidden"
       />
       <RankCorner />
-      <div className="absolute end-4 top-4 z-10 md:end-8 md:top-8">
-        <SaveButton media={hero} tone="overlay" />
-      </div>
+      {action ? <div className="absolute end-4 top-4 z-10 md:end-8 md:top-8">{action}</div> : null}
       <div className="flex flex-col gap-2.5 px-4 pt-24 pb-5 md:max-w-xl md:px-8 md:pb-8">
         {hero.event ? (
           <div className="flex">
@@ -63,12 +74,10 @@ export function HeroBanner({ hero }: { hero: HeroMedia }) {
           <ForwardLink
             href={mediaRoute(hero.type, hero.slug)}
             arrivingTitle={hero.title}
-            onClick={() =>
-              trackHomeOpen({ origin: 'home_hero', mediaType: hero.type, position: 1 })
-            }
+            onClick={onOpen}
             className="text-foreground no-underline outline-none after:absolute after:inset-0 after:transition-colors after:content-[''] hover:after:bg-foreground/5 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus md:after:rounded-3xl"
           >
-            <span className="sr-only">{dict.home.leadBadge}: </span>
+            <span className="sr-only">{label}: </span>
             {hero.title}
           </ForwardLink>
         </h2>

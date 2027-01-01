@@ -9,6 +9,11 @@ const PICTURE_PROBLEMS = [
   'language_required',
 ] as const;
 
+const GONE_PROBLEMS: readonly string[] = [
+  'image_unknown',
+  'image_not_ready',
+] satisfies (typeof PICTURE_PROBLEMS)[number][];
+
 const FACT_PROBLEMS = [
   'bad_date',
   'date_out_of_range',
@@ -43,6 +48,10 @@ export function isValueProblem(problem: string): problem is ValueProblem {
 
 export function isPictureProblem(problem: string): problem is PictureProblem {
   return PICTURE_PROBLEMS.some((known) => known === problem);
+}
+
+export function isGonePicture(problem: PictureProblem): boolean {
+  return GONE_PROBLEMS.includes(problem);
 }
 
 function invalidValueIn(details: unknown): InvalidValue | null {

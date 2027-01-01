@@ -3,7 +3,6 @@
 import type { ReactNode } from 'react';
 import { NO_TEXT_LANGUAGE } from '@/entities/fix';
 import type { FixablePicture, ImageKind, TitleImage, TitleImages } from '@/shared/api';
-import { isOwnImagePath } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
 import { SectionError, SegmentedFilterSkeleton } from '@/shared/ui';
 import {
@@ -40,15 +39,22 @@ function NoPictures({ kind, isLanguagePicked, upload }: NoPicturesProps) {
   );
 }
 
+export interface SiteTile {
+  label: string;
+  name?: string;
+  picture: FixablePicture;
+  onPress?: () => void;
+}
+
 interface PictureGridStepProps {
   kind: ImageKind;
   images: TitleImages | undefined;
   pictures: readonly TitleImage[];
   hasFailed: boolean;
   isRetrying: boolean;
-  current: FixablePicture | undefined;
-  picked: TitleImage | undefined;
-  languages: {
+  onSite: readonly SiteTile[];
+  pickedPath: string | undefined;
+  languages?: {
     options: LanguageOption[];
     total: number;
     filter: Filter;
@@ -68,8 +74,8 @@ export function PictureGridStep({
   pictures,
   hasFailed,
   isRetrying,
-  current,
-  picked,
+  onSite,
+  pickedPath,
   languages,
   shown,
   upload,
@@ -79,7 +85,7 @@ export function PictureGridStep({
   onPick,
 }: PictureGridStepProps) {
   const { dict } = useTranslation();
-  const { filter } = languages;
+  const filter = languages?.filter ?? null;
   const failure = hasFailed ? (
     <SectionError
       title={dict.fixPicture.loadFailed[kind]}
@@ -100,18 +106,21 @@ export function PictureGridStep({
   }
 
   const inFilter = imagesInFilter(pictures, filter);
-  const listedCurrent = pictures.find(({ path }) => path === current?.path);
-  const isCurrentInFilter =
-    filter === null || (listedCurrent !== undefined && inFilter.includes(listedCurrent));
-  const choices = inFilter.filter((picture) => picture !== listedCurrent);
-  const hasNothing = choices.length === 0 && !(isCurrentInFilter && current?.image);
-  const canEditCurrent =
-    kind === 'poster' && listedCurrent !== undefined && isOwnImagePath(listedCurrent.path);
+  const listedAs = (path: string | null) => pictures.find((picture) => picture.path === path);
+  const siteTiles = onSite.flatMap(({ picture: { path, image }, ...tile }) => {
+    const listed = listedAs(path);
+    const isInFilter = filter === null || (listed !== undefined && inFilter.includes(listed));
+    return image && isInFilter ? [{ ...tile, image, language: listed?.language ?? null }] : [];
+  });
+  const choices = inFilter.filter(
+    ({ path }) => !onSite.some(({ picture }) => picture.path === path),
+  );
+  const hasNothing = choices.length === 0 && siteTiles.length === 0;
   const wideUpload = upload ? <PictureUpload {...upload} isWide /> : null;
 
   return (
     <>
-      {kind === 'poster' && pictures.length > 0 ? (
+      {languages && pictures.length > 0 ? (
         <LanguageFilter
           {...languages}
           withoutText={countInFilter(pictures, NO_TEXT_LANGUAGE)}
@@ -128,14 +137,12 @@ export function PictureGridStep({
           key={filter}
           kind={kind}
           upload={upload ? <PictureUpload {...upload} /> : null}
-          current={isCurrentInFilter ? (current ?? null) : null}
-          currentLanguage={listedCurrent?.language ?? null}
+          onSite={siteTiles}
           pictures={choices}
-          picked={picked}
+          pickedPath={pickedPath}
           shown={shown}
           onShowMore={onShowMore}
           onPick={onPick}
-          onEditCurrent={canEditCurrent ? () => onPick(listedCurrent) : undefined}
         />
       )}
       {failure}

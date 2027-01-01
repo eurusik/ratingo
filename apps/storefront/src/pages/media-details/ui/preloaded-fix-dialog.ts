@@ -1,7 +1,8 @@
 import { FixTitleTextDialog } from '@/features/fix-text';
 import { createPreloadedComponent } from '@/shared/lib';
+import { FixBackdropDialog } from './fix-backdrop/preloaded-dialog';
 import { FixFactsDialog } from './fix-facts/preloaded-dialog';
-import { FixPictureDialog } from './fix-picture/preloaded-dialog';
+import { FixPosterDialog } from './fix-picture/preloaded-dialog';
 import { FixTrailersDialog } from './fix-trailers/preloaded-dialog';
 
 export const FixTitleDialog = createPreloadedComponent(async () => {
@@ -9,7 +10,8 @@ export const FixTitleDialog = createPreloadedComponent(async () => {
     import('./fix-title-dialog'),
     FixTitleTextDialog.preload(),
     FixFactsDialog.preload(),
-    FixPictureDialog.preload(),
+    FixPosterDialog.preload(),
+    FixBackdropDialog.preload(),
     FixTrailersDialog.preload(),
   ]);
   return module.FixTitleDialog;

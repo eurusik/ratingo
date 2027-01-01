@@ -1,3 +1,4 @@
+import type { HeroBannerMedia } from '@/widgets/hero-banner';
 import { fromHomeItem, type TrendingMedia } from '@/entities/media';
 import type {
   AnticipatedShow,
@@ -45,10 +46,7 @@ export async function isCatalogFilling(
   return sections.length > 0 && sections.every((section) => section.ok && section.data === 0);
 }
 
-export interface HeroMedia extends TrendingMedia {
-  overview?: string;
-  mobileBackdropUrl?: string;
-}
+export type HeroMedia = TrendingMedia & HeroBannerMedia;
 
 export interface HomeHero {
   lead?: HeroMedia;

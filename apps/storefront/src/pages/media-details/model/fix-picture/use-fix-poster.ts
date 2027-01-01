@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useAuth } from '@ratingo/web-core/auth';
 import {
+  isGonePicture,
   isPictureProblem,
   publishFix,
   rememberPublishedValues,
@@ -33,18 +34,14 @@ interface PictureToPublish {
 
 type PublishResult = 'published' | 'conflict' | 'refused' | PictureProblem;
 
-const GONE_PROBLEMS: readonly PictureProblem[] = ['image_unknown', 'image_not_ready'];
+const POSTER_FIELD = 'media.posterPath' as const satisfies PictureFixField;
 
-function pictureIn(
-  context: FixContext | undefined,
-  field: PictureFixField,
-): FixablePicture | undefined {
-  return context?.pictures.find((picture) => picture.field === field);
+function posterIn(context: FixContext | undefined): FixablePicture | undefined {
+  return context?.pictures.find((picture) => picture.field === POSTER_FIELD);
 }
 
-interface FixPictureOptions {
+interface FixPosterOptions {
   place: FixPlace;
-  field: PictureFixField;
   context: SiteContext;
   onPublished: (published: PublishedFix[], isFirstEver: boolean) => void;
   onConflict: () => void;
@@ -52,24 +49,23 @@ interface FixPictureOptions {
   onLanguageChanged: () => void;
 }
 
-export function useFixPicture({
+export function useFixPoster({
   place,
-  field,
   context,
   onPublished,
   onConflict,
   onPictureGone,
   onLanguageChanged,
-}: FixPictureOptions) {
+}: FixPosterOptions) {
   const { user, isAuthenticated, canModerate } = useAuth();
   const asModerator = useModeratorRequest();
   const refreshSite = useRefreshSite();
   const clientKeyFor = useClientKey();
   const [picked, setPicked] = useState<TitleImage>();
-  const current = pictureIn(context.data, field);
+  const current = posterIn(context.data);
 
   const finish = ({ seen, image }: PictureChange, published: PublishedFix[]) => {
-    rememberPublishedValues(place, [{ field, value: image.path, replaced: [seen] }]);
+    rememberPublishedValues(place, [{ field: POSTER_FIELD, value: image.path, replaced: [seen] }]);
     refreshSite();
     if (seen === image.path) onLanguageChanged();
     onPublished(published, published.length > 0 && completeFirstFix(user?.id));
@@ -80,7 +76,7 @@ export function useFixPicture({
     const language = isOwnImagePath(image.path) ? (image.language ?? undefined) : undefined;
     const request = {
       mediaItemId: place.mediaItemId,
-      changes: [{ field, seen, value: image.path, language }],
+      changes: [{ field: POSTER_FIELD, seen, value: image.path, language }],
     };
     const clientKey = clientKeyFor(request);
     const outcome = await asModerator(() => publishFix({ clientKey, ...request }));
@@ -89,7 +85,7 @@ export function useFixPicture({
       finish(
         change,
         outcome.saved.map(({ revisionId, seq }) => ({
-          field,
+          field: POSTER_FIELD,
           revisionId,
           seq,
           valueBefore: seen,
@@ -100,17 +96,17 @@ export function useFixPicture({
     }
     if (outcome.kind === 'invalid') {
       if (!isPictureProblem(outcome.problem)) throw new Error('A text problem came for a picture');
-      if (GONE_PROBLEMS.includes(outcome.problem)) onPictureGone();
+      if (isGonePicture(outcome.problem)) onPictureGone();
       return outcome.problem;
     }
 
-    const onSite = pictureIn(await context.readAgain(), field)?.path ?? null;
+    const onSite = posterIn(await context.readAgain())?.path ?? null;
     if (onSite === image.path) {
       finish(change, []);
       return 'published';
     }
     if (onSite === seen) throw new Error('The picture changed back while publishing');
-    rememberPublishedValues(place, [{ field, value: onSite, replaced: [seen] }]);
+    rememberPublishedValues(place, [{ field: POSTER_FIELD, value: onSite, replaced: [seen] }]);
     refreshSite();
     onConflict();
     return 'conflict';

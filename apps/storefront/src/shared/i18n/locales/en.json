@@ -3179,10 +3179,7 @@
       "posterFromTmdb": "Poster from TMDB",
       "inLists": "This is how it looks in lists",
       "inListsShort": "In lists",
-      "canReturn": "You can bring this poster back in “Changes”.",
-      "pageRule": "This is how the page will look. If something important is cut off, choose another backdrop.",
-      "onPhone": "On a phone",
-      "onDesktop": "On a computer"
+      "canReturn": "You can bring this poster back in “Changes”."
     },
     "problems": {
       "image_unknown": "TMDB no longer has this picture. Choose another one.",
@@ -3197,10 +3194,7 @@
       "confirm": "Discard"
     },
     "conflict": {
-      "title": {
-        "poster": "The poster has changed",
-        "backdrop": "The backdrop has changed"
-      },
+      "title": "The poster has changed",
       "text": "Someone changed it while you were choosing.",
       "mine": {
         "poster": "Your poster",
@@ -3223,10 +3217,7 @@
       "release": "Drop to add",
       "nothingPasted": "There’s no picture to paste",
       "mark": "Uploaded",
-      "title": {
-        "poster": "Your poster",
-        "backdrop": "Your backdrop"
-      },
+      "title": "Your poster",
       "checking": "Checking the picture…",
       "sizeFits": "The size fits, {width} × {height}",
       "sizeFitsCropped": "The size fits, the edges are cut a little",
@@ -3260,6 +3251,40 @@
         }
       },
       "pickAnotherPicture": "Choose another"
+    }
+  },
+  "fixBackdrop": {
+    "title": {
+      "phone": "Backdrop on a phone",
+      "desktop": "Backdrop on a computer"
+    },
+    "phoneRule": "A phone shows the middle of the picture. Look for one where the main thing isn’t at the side.",
+    "previewRule": "If something important is cut off, choose another one for that screen.",
+    "screens": {
+      "phone": "On a phone",
+      "desktop": "On a computer"
+    },
+    "previews": {
+      "page": "Title page",
+      "home": "Home"
+    },
+    "isNew": "New",
+    "asNow": "As now",
+    "pickAnother": "Choose another",
+    "keep": "Keep as now",
+    "bringBackNew": "Use the new one",
+    "ownForPhone": "Its own for phones",
+    "tryUploadAgain": "Upload again",
+    "conflict": {
+      "title": {
+        "phone": "The phone backdrop has changed",
+        "desktop": "The computer backdrop has changed",
+        "both": "Both backdrops have changed"
+      },
+      "textBoth": "Someone changed them while you were choosing.",
+      "publishBoth": "Publish mine",
+      "keepBoth": "Keep the ones on the site",
+      "pickOthers": "Choose others"
     }
   },
   "fixTrailer": {

@@ -7,11 +7,10 @@ import {
   PicturePair,
   useSiteValueLabel,
 } from '@/entities/fix';
-import type { FixablePicture, ImageKind, TitleImage } from '@/shared/api';
+import type { FixablePicture, TitleImage } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 
-interface PictureConflictProps {
-  kind: ImageKind;
+interface PosterConflictProps {
   current: FixablePicture;
   currentLanguage: string | null;
   picked: TitleImage;
@@ -23,8 +22,7 @@ interface PictureConflictProps {
   onPickAnother: () => void;
 }
 
-export function PictureConflict({
-  kind,
+export function PosterConflict({
   current,
   currentLanguage,
   picked,
@@ -34,24 +32,24 @@ export function PictureConflict({
   onPublish,
   onKeepSite,
   onPickAnother,
-}: PictureConflictProps) {
+}: PosterConflictProps) {
   const { dict } = useTranslation();
   const copy = dict.fixPicture.conflict;
   const siteLabel = useSiteValueLabel();
 
   return (
     <>
-      <ConflictHeading title={copy.title[kind]} text={copy.text} />
-      <PicturePair kind={kind}>
+      <ConflictHeading title={copy.title} text={copy.text} />
+      <PicturePair kind="poster">
         <PictureCard
-          kind={kind}
+          kind="poster"
           label={siteLabel(current.changedBy)}
           picture={current.image && { image: current.image, language: currentLanguage }}
           emptyText={copy.none}
         />
         <PictureCard
-          kind={kind}
-          label={copy.mine[kind]}
+          kind="poster"
+          label={copy.mine.poster}
           tone="accent"
           picture={picked}
           emptyText=""
