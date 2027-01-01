@@ -17,7 +17,11 @@ import { PendingTitle } from './pending-title';
 
 function preloadBackdrop(view: View): void {
   if (!view.backdropUrl) return;
-  preload(view.backdropUrl, { as: 'image', media: PHONE_MEDIA_QUERY, fetchPriority: 'high' });
+  preload(view.mobileBackdropUrl ?? view.backdropUrl, {
+    as: 'image',
+    media: PHONE_MEDIA_QUERY,
+    fetchPriority: 'high',
+  });
   preload(wideBackdropUrl(view.backdropUrl), {
     as: 'image',
     media: DESKTOP_MEDIA_QUERY,

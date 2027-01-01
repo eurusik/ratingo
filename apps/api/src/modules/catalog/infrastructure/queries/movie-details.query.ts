@@ -4,11 +4,16 @@ import { eq, and, isNull } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { IngestionStatus } from '@/common/enums/ingestion-status.enum';
+import { MediaType } from '@/common/enums/media-type.enum';
 import { DatabaseException } from '@/common/exceptions';
 import { toError } from '@/common/utils/error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
 import { type MovieDetails } from '@/modules/catalog/domain/repositories';
+import {
+  type ITitleStillsRepository,
+  TITLE_STILLS_REPOSITORY,
+} from '@/modules/catalog/domain/repositories/title-stills.repository.interface';
 
 import {
   GenreQuery,
@@ -18,6 +23,9 @@ import {
   WatchOffersQuery,
   RecentRatersQuery,
   TitleCreditsSummaryQuery,
+  mapTitleExtras,
+  TITLE_EXTRAS_SELECT_FIELDS,
+  type TitleExtrasRow,
 } from './shared';
 
 /**
@@ -39,6 +47,8 @@ export class MovieDetailsQuery {
     private readonly watchOffersQuery: WatchOffersQuery,
     private readonly recentRatersQuery: RecentRatersQuery,
     private readonly titleCreditsSummaryQuery: TitleCreditsSummaryQuery,
+    @Inject(TITLE_STILLS_REPOSITORY)
+    private readonly titleStills: ITitleStillsRepository,
   ) {}
 
   /**
@@ -53,7 +63,7 @@ export class MovieDetailsQuery {
   async execute(slug: string): Promise<MovieDetails | null> {
     try {
       const result = await this.db
-        .select(MOVIE_DETAILS_SELECT_FIELDS)
+        .select({ ...MOVIE_DETAILS_SELECT_FIELDS, ...TITLE_EXTRAS_SELECT_FIELDS })
         .from(schema.mediaItems)
         .innerJoin(schema.movies, eq(schema.mediaItems.id, schema.movies.mediaItemId))
         .leftJoin(schema.mediaStats, eq(schema.mediaItems.id, schema.mediaStats.mediaItemId))
@@ -69,9 +79,9 @@ export class MovieDetailsQuery {
         .limit(1);
 
       if (result.length === 0) return null;
-      const movie = result[0] as MovieDetailsQueryRow;
+      const movie = result[0] as MovieDetailsQueryRow & TitleExtrasRow;
 
-      const [genres, watchOffers, recentRaters, creditsSummary] = await Promise.all([
+      const [genres, watchOffers, recentRaters, creditsSummary, stills] = await Promise.all([
         this.genreQuery.fetchForMediaItem(movie.id),
         this.watchOffersQuery.fetchForMediaItem(movie.id),
         this.recentRatersQuery.fetchForMediaItem(movie.id),
@@ -79,9 +89,13 @@ export class MovieDetailsQuery {
           movie.id,
           movie.credits as Parameters<TitleCreditsSummaryQuery['fetch']>[1],
         ),
+        this.titleStills.findVisible({ ...movie, mediaItemId: movie.id, type: MediaType.MOVIE }),
       ]);
 
-      return mapMovieDetails(movie, genres, watchOffers, recentRaters, creditsSummary);
+      return {
+        ...mapMovieDetails(movie, genres, watchOffers, recentRaters, creditsSummary),
+        ...mapTitleExtras(movie, stills),
+      };
     } catch (error) {
       const err = toError(error);
       this.logger.error(`Failed to find movie by slug ${slug}: ${err.message}`, err.stack);

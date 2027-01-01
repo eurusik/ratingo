@@ -37,6 +37,7 @@ import {
 
 import { EnglishTitleService } from './english-title.service';
 import { EpisodeMergeService } from './episode-merge.service';
+import { TitleStillsSyncService } from './title-stills-sync.service';
 import { TvMazeScheduleService } from './tvmaze-schedule.service';
 
 // Score display multiplier (0-1 to 0-100)
@@ -92,6 +93,7 @@ export class SyncMediaService {
     private readonly scoreCalculator: ScoreCalculatorService,
     private readonly normalizationService: NormalizationService,
     private readonly eventEmitter: EventEmitter2,
+    private readonly titleStillsSync: TitleStillsSyncService,
 
     @Inject(MEDIA_REPOSITORY)
     private readonly mediaRepository: IMediaRepository,
@@ -223,6 +225,8 @@ export class SyncMediaService {
           `${logPrefix} lastSyncedAt not recorded — findByTmdbId returned null after persist`,
         );
       }
+
+      await this.titleStillsSync.saveFetched(classified, mediaItem?.id);
 
       // Step 9: Normalize watch providers
       await this.normalizeWatchProviders(classified, mediaItem, logPrefix);

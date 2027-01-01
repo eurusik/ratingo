@@ -12,11 +12,13 @@ import {
 } from 'react';
 import { useRouter } from 'next/navigation';
 import { changesBetween, summaryOf } from '@/pages/media-details/model/refresh/page-changes';
+import type { PageFacts } from '@/pages/media-details/model/refresh/page-facts';
 import type { PageSnapshot } from '@/pages/media-details/model/refresh/page-snapshot';
 import {
   onTitleRefreshed,
   type PageUpdate,
 } from '@/pages/media-details/model/refresh/refreshed-pages';
+import { usePageFreshness } from '@/pages/media-details/model/refresh/use-page-freshness';
 import { useTranslation } from '@/shared/i18n';
 
 const ARRIVAL_MS = 1000;
@@ -35,10 +37,11 @@ interface PendingUpdate {
 interface PageRefreshProps {
   mediaItemId: string;
   snapshot: PageSnapshot;
+  facts: PageFacts;
   children: ReactNode;
 }
 
-export function PageRefresh({ mediaItemId, snapshot, children }: PageRefreshProps) {
+export function PageRefresh({ mediaItemId, snapshot, facts, children }: PageRefreshProps) {
   const router = useRouter();
   const { dict, locale } = useTranslation();
   const [turn, setTurn] = useState(0);
@@ -49,7 +52,14 @@ export function PageRefresh({ mediaItemId, snapshot, children }: PageRefreshProp
   const updatePage = useCallback(
     () =>
       new Promise<PageUpdate>((resolve) => {
-        pending.current = { before: shown.current, resolve };
+        const waiting = pending.current;
+        pending.current = {
+          before: waiting?.before ?? shown.current,
+          resolve: (update) => {
+            waiting?.resolve(update);
+            resolve(update);
+          },
+        };
         startTransition(() => {
           setTurn((last) => last + 1);
           setIsArriving(true);
@@ -58,6 +68,8 @@ export function PageRefresh({ mediaItemId, snapshot, children }: PageRefreshProp
       }),
     [router],
   );
+
+  usePageFreshness(mediaItemId, facts, updatePage);
 
   useEffect(() => {
     const stopListening = onTitleRefreshed(mediaItemId, updatePage);

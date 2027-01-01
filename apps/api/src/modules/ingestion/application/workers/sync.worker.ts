@@ -35,6 +35,7 @@ import { RefreshEpisodeTextsPipeline } from '../pipelines/refresh-episode-texts.
 import { ReleaseSignalsPipeline } from '../pipelines/release-signals.pipeline';
 import { SnapshotsPipeline } from '../pipelines/snapshots.pipeline';
 import { TitleCreditsBackfillPipeline } from '../pipelines/title-credits-backfill.pipeline';
+import { TitleStillsBackfillPipeline } from '../pipelines/title-stills-backfill.pipeline';
 import { TrackedShowsPipeline } from '../pipelines/tracked-shows.pipeline';
 import { TrendingPipeline } from '../pipelines/trending.pipeline';
 import { UpcomingMoviesPipeline } from '../pipelines/upcoming-movies.pipeline';
@@ -80,6 +81,7 @@ export class SyncWorker extends WorkerHost {
     private readonly backfillEnglishTitlesPipeline: BackfillEnglishTitlesPipeline,
     private readonly backfillMdblistRatingsPipeline: BackfillMdblistRatingsPipeline,
     private readonly titleCreditsBackfillPipeline: TitleCreditsBackfillPipeline,
+    private readonly titleStillsBackfillPipeline: TitleStillsBackfillPipeline,
     private readonly mediaPageCache: MediaPageCacheService,
     private readonly followedPeopleSync: FollowedPeopleSyncService,
     private readonly personCreditsCleanup: PersonCreditsCleanupService,
@@ -231,6 +233,10 @@ export class SyncWorker extends WorkerHost {
 
         case IngestionJob.BACKFILL_TITLE_CREDITS_DISPATCHER:
           await this.titleCreditsBackfillPipeline.dispatch();
+          break;
+
+        case IngestionJob.BACKFILL_TITLE_STILLS_DISPATCHER:
+          await this.titleStillsBackfillPipeline.dispatch();
           break;
 
         case IngestionJob.ALIGN_SHOW_EPISODES_DISPATCHER:

@@ -29,4 +29,5 @@ export type TitleImages = Readonly<Record<ImageKindType, readonly RatedImage[]>>
 export interface IllustratedTitle extends TitleIdentity {
   originalLanguage: string | null;
   shown: Readonly<Record<ImageKindType, string | null>>;
+  mobileBackdrop: string | null;
 }

@@ -29,6 +29,8 @@ export function ConflictHeading({ title, text }: { title: string; text: string }
 }
 
 interface ConflictActionsProps {
+  publishLabel?: string;
+  keepLabel?: string;
   retryLabel: string;
   isPublishing: boolean;
   isDisabled?: boolean;
@@ -39,6 +41,8 @@ interface ConflictActionsProps {
 }
 
 export function ConflictActions({
+  publishLabel,
+  keepLabel,
   retryLabel,
   isPublishing,
   isDisabled = false,
@@ -58,7 +62,7 @@ export function ConflictActions({
         </p>
       ) : null}
       <SheetAction onPress={onPublish} isPending={isPublishing} isDisabled={isDisabled}>
-        {isPublishing ? dict.fixText.publishing : copy.publishMine}
+        {isPublishing ? dict.fixText.publishing : (publishLabel ?? copy.publishMine)}
       </SheetAction>
       <SheetAction
         variant="secondary"
@@ -66,7 +70,7 @@ export function ConflictActions({
         isDisabled={isPublishing}
         onPress={onKeepSite}
       >
-        {copy.keepSite}
+        {keepLabel ?? copy.keepSite}
       </SheetAction>
       <SheetAction variant="ghost" isDisabled={isPublishing} onPress={onRetry}>
         {retryLabel}

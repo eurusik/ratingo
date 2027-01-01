@@ -3,6 +3,7 @@ import { type MovieStatus } from '@/common/enums/movie-status.enum';
 import { ImageMapper } from '@/common/mappers/image.mapper';
 import { type MovieDetails } from '@/modules/catalog/domain/repositories/movie.repository.interface';
 import { type GenreInfo, type RecentRater } from '@/modules/catalog/domain/types/common.types';
+import { type TitleExtras } from '@/modules/catalog/domain/types/title-extras.types';
 import { CreditsMapper } from '@/modules/catalog/infrastructure/mappers/credits.mapper';
 import {
   MediaWatchOffersMapper,
@@ -109,7 +110,7 @@ export function mapMovieDetails(
   watchOffers: WatchOfferRow[],
   recentRaters: RecentRater[],
   creditsSummary: TitleCreditsSummary,
-): MovieDetails {
+): Omit<MovieDetails, keyof TitleExtras> {
   const videos = row.videos as MovieDetails['videos'];
   return {
     id: row.id,

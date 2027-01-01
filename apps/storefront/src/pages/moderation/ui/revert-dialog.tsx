@@ -4,7 +4,9 @@ import { useId, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { FieldError, Form, Input, Label, Radio, RadioGroup, TextField } from '@heroui/react';
 import {
   TextCard,
+  isDetailField,
   isPictureField,
+  isStillField,
   isTextField,
   isTrailerField,
   pictureKindOf,
@@ -13,9 +15,19 @@ import type { FixReason, RevisionDetails, RevisionReason } from '@/shared/api';
 import { interpolate, useTranslation, type Dictionary } from '@/shared/i18n';
 import { formatMoment, useClientNow } from '@/shared/lib';
 import { ResponsiveDialog, SheetAction } from '@/shared/ui';
-import { fieldNameOf, reasonLabel, revisionAuthor, type KnownField } from '../model/revision-texts';
-import { trailerRevertOf, trailerSummary } from '../model/trailer-changes';
+import {
+  emptyTextOf,
+  fieldNameOf,
+  isWrittenField,
+  reasonLabel,
+  revisionAuthor,
+  revisionSummary,
+  shownText,
+  type KnownField,
+} from '../model/revision-texts';
+import { trailerRevertOf } from '../model/trailer-changes';
 import { PictureLine } from './change-pictures';
+import { StillLine } from './change-still';
 import { TrailerLine } from './change-trailer';
 
 const MAX_NOTE_LENGTH = 500;
@@ -114,8 +126,21 @@ interface ValuesProps {
 }
 
 function ReturnedValue({ details, field }: ValuesProps) {
-  const { revert, change } = useTranslation().dict.moderation;
+  const { dict, locale } = useTranslation();
+  const { revert, change } = dict.moderation;
 
+  if (isStillField(field)) {
+    const { still } = details;
+    const willBeHidden = still?.kind === 'returned';
+    return still ? (
+      <StillLine
+        label={willBeHidden ? revert.trailer.disappears : revert.returns}
+        tone={willBeHidden ? undefined : 'accent'}
+        still={still}
+        name={change.still.name}
+      />
+    ) : null;
+  }
   if (isTrailerField(field)) {
     const { isRemoval, trailer } = trailerRevertOf(details);
     return trailer ? (
@@ -131,15 +156,15 @@ function ReturnedValue({ details, field }: ValuesProps) {
     <PictureLine
       label={revert.returns}
       tone="accent"
-      kind={pictureKindOf(field)}
+      field={field}
       picture={details.restoredPicture}
     />
   ) : (
     <TextCard
       label={revert.returns}
       tone="accent"
-      text={details.textBefore}
-      emptyText={change.noText}
+      text={shownText(field, details.textBefore, dict, locale)}
+      emptyText={emptyTextOf(field, dict)}
     />
   );
 }
@@ -149,13 +174,14 @@ function laterTextOf(
   copy: Dictionary['moderation']['revert']['laterText'],
 ): string {
   if (isTrailerField(field)) return copy.trailer;
+  if (isDetailField(field) || isStillField(field)) return copy.value;
   return isPictureField(field) ? copy[pictureKindOf(field)] : copy.text;
 }
 
 function LaterChanges({ details, field }: ValuesProps) {
   const { dict, locale } = useTranslation();
   const now = useClientNow();
-  const { revert, change } = dict.moderation;
+  const { revert } = dict.moderation;
 
   return (
     <div className="flex flex-col gap-2.5">
@@ -166,30 +192,77 @@ function LaterChanges({ details, field }: ValuesProps) {
           author: revisionAuthor(later, dict.moderation),
           time: formatMoment(later.createdAt, now, locale),
         });
-        if (isTrailerField(field)) {
-          const { trailer } = later;
-          return trailer ? (
+        const { still, trailer } = later;
+        if (still) {
+          return (
+            <StillLine
+              key={later.id}
+              label={label}
+              still={still}
+              name={revisionSummary(later, dict, locale)}
+            />
+          );
+        }
+        if (trailer) {
+          return (
             <TrailerLine
               key={later.id}
               label={label}
               videoKey={trailer.key}
-              text={trailerSummary(trailer, dict, locale)}
+              text={revisionSummary(later, dict, locale)}
             />
-          ) : null;
+          );
         }
+        if (!isWrittenField(field) && !isPictureField(field)) return null;
         return isPictureField(field) ? (
-          <PictureLine
+          <PictureLine key={later.id} label={label} field={field} picture={later.pictureAfter} />
+        ) : (
+          <TextCard
             key={later.id}
             label={label}
-            kind={pictureKindOf(field)}
-            picture={later.pictureAfter}
+            text={shownText(field, later.textAfter, dict, locale)}
+            emptyText={emptyTextOf(field, dict)}
           />
-        ) : (
-          <TextCard key={later.id} label={label} text={later.textAfter} emptyText={change.noText} />
         );
       })}
     </div>
   );
+}
+
+interface RevertCopy {
+  title: string;
+  confirm: string;
+  reasonLabel: string;
+}
+
+function revertCopyOf(
+  details: RevisionDetails,
+  field: KnownField,
+  { revert }: Dictionary['moderation'],
+): RevertCopy {
+  const { title, confirm, reasonLabel: why, trailer, still } = revert;
+  const laterCount = details.laterChanges.length;
+  const usual = { confirm, reasonLabel: why };
+  if (laterCount === 1) return { ...usual, title: revert.oneLaterTitle };
+  if (laterCount > 1) {
+    return { ...usual, title: interpolate(revert.laterTitle, { count: laterCount }) };
+  }
+  if (isTrailerField(field)) {
+    return trailerRevertOf(details).isRemoval
+      ? {
+          title: trailer.removeTitle,
+          confirm: trailer.removeConfirm,
+          reasonLabel: trailer.removeReasonLabel,
+        }
+      : { ...usual, title: title.trailer };
+  }
+  if (isStillField(field)) {
+    return details.still?.kind === 'returned'
+      ? { title: still.hideTitle, confirm: still.hideConfirm, reasonLabel: still.hideReasonLabel }
+      : { ...usual, title: title.still };
+  }
+  if (isDetailField(field)) return { ...usual, title: title.detail };
+  return { ...usual, title: title[fieldNameOf(field)] };
 }
 
 function missingReasonField(code: FixReason | null, note: string): string | null {
@@ -215,19 +288,14 @@ export function RevertDialog({
   onClose,
 }: RevertDialogProps) {
   const { dict } = useTranslation();
-  const copy = dict.moderation.revert;
+  const { keep } = dict.moderation.revert;
+  const copy = revertCopyOf(details, field, dict.moderation);
   const formId = useId();
   const reasonFields = useRef<HTMLDivElement>(null);
   const [code, setCode] = useState<FixReason | null>(null);
   const [note, setNote] = useState('');
   const [hasTriedToSend, setHasTriedToSend] = useState(false);
   const laterCount = details.laterChanges.length;
-  const laterTitle =
-    laterCount === 1 ? copy.oneLaterTitle : interpolate(copy.laterTitle, { count: laterCount });
-  const isRemoval = laterCount === 0 && isTrailerField(field) && trailerRevertOf(details).isRemoval;
-  const titleOfChange = isTrailerField(field) ? copy.title.trailer : copy.title[fieldNameOf(field)];
-  const oneChangeTitle = isRemoval ? copy.trailer.removeTitle : titleOfChange;
-  const title = laterCount > 0 ? laterTitle : oneChangeTitle;
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -248,14 +316,14 @@ export function RevertDialog({
       onOpenChange={(open) => {
         if (!open && !isPending) onClose();
       }}
-      title={title}
+      title={copy.title}
       footer={
         <div className="flex w-full flex-col gap-2">
           <SheetAction type="submit" form={formId} isPending={isPending}>
-            {isRemoval ? copy.trailer.removeConfirm : copy.confirm}
+            {copy.confirm}
           </SheetAction>
           <SheetAction variant="ghost" isDisabled={isPending} onPress={onClose}>
-            {copy.keep}
+            {keep}
           </SheetAction>
         </div>
       }
@@ -272,7 +340,7 @@ export function RevertDialog({
         ) : null}
         {details.needsReason ? (
           <ReasonFields
-            label={isRemoval ? copy.trailer.removeReasonLabel : copy.reasonLabel}
+            label={copy.reasonLabel}
             field={field}
             reasons={details.allowedReasons}
             fieldsRef={reasonFields}

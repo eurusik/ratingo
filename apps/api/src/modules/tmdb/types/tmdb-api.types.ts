@@ -192,6 +192,7 @@ interface TmdbBaseResponse {
   backdrop_path: string | null;
   poster_path: string | null;
   overview: string;
+  tagline?: string | null;
   original_language: string; // ISO 639-1 code
   popularity: number;
   vote_average: number;
@@ -210,6 +211,7 @@ interface TmdbBaseResponse {
     titles?: TmdbAlternativeTitle[]; // Movies
     results?: TmdbAlternativeTitle[]; // TV Shows
   };
+  images?: TmdbImagesResponse;
 }
 
 /**
@@ -244,6 +246,9 @@ export interface TmdbShowResponse extends TmdbBaseResponse {
   origin_country?: string[]; // Array of ISO 3166-1 alpha-2 codes
   created_by?: TmdbCreator[];
   seasons?: TmdbSeason[];
+  content_ratings?: {
+    results: { iso_3166_1: string; rating?: string }[];
+  };
 }
 
 /**

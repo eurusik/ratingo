@@ -55,6 +55,7 @@ export {
   currentYear,
   daysFromToday,
   findSearchMatch,
+  formatCalendarDate,
   formatCompactCount,
   formatMoment,
   formatScore,

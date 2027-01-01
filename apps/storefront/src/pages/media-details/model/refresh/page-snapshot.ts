@@ -63,11 +63,19 @@ export function toPageSnapshot(view: MediaDetailsView): PageSnapshot {
     ratings: digestOf(inTenths(view.score), view.externalRatings.map(shownRating)),
     dates: digestOf(
       view.releaseDate,
-      isShow ? view.premiereDate : [view.upcomingRelease?.date, view.upcomingRelease?.kind],
+      view.isReleaseYearOnly,
+      isShow
+        ? view.premiereDate
+        : [
+            view.upcomingRelease?.date,
+            view.upcomingRelease?.kind,
+            view.theatricalReleaseDate,
+            view.digitalReleaseDate,
+          ],
     ),
     names: digestOf(view.title, view.originalTitle, view.englishTitle),
     overview: digestOf(view.overview),
-    pictures: digestOf(view.posterUrl, view.backdropUrl),
+    pictures: digestOf(view.posterUrl, view.backdropUrl, view.mobileBackdropUrl),
     people: digestOf(people, view.castCount),
     episodes: digestOf(
       episodes.map(episodeFacts),
@@ -75,6 +83,9 @@ export function toPageSnapshot(view: MediaDetailsView): PageSnapshot {
     ),
     rest: digestOf(
       view.year,
+      view.tagline,
+      view.ageRating,
+      view.stills,
       view.genres,
       view.status,
       view.upcoming,

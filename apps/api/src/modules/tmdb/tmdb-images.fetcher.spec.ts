@@ -35,6 +35,21 @@ describe('TmdbImagesFetcher', () => {
     expect(images.backdrops).toEqual([]);
   });
 
+  it('asks only for pictures without text when it needs stills', async () => {
+    const request = jest.fn().mockResolvedValue({
+      backdrops: [image('/still.jpg', null), image('/with-title.jpg', 'en')],
+    });
+
+    const stills = await new TmdbImagesFetcher(request).getStills(550, MediaType.MOVIE);
+
+    expect(request).toHaveBeenCalledWith(
+      '/movie/550/images',
+      { include_image_language: 'null' },
+      expect.objectContaining({ skipLanguage: true }),
+    );
+    expect(stills).toEqual([{ path: '/still.jpg', width: 2000, height: 3000 }]);
+  });
+
   it('counts the outdated Moldavian code as Romanian', async () => {
     const request = jest.fn().mockResolvedValue({
       posters: [image('/ro.jpg', 'ro'), image('/mo.jpg', 'mo')],
@@ -65,6 +80,22 @@ describe('TmdbImagesFetcher', () => {
       posters: [],
       backdrops: [],
     });
+  });
+
+  it('has no stills for a title TMDB does not know', async () => {
+    const request = jest
+      .fn()
+      .mockRejectedValue(new TmdbApiException('not found', HttpStatus.NOT_FOUND));
+
+    await expect(new TmdbImagesFetcher(request).getStills(1, MediaType.MOVIE)).resolves.toEqual([]);
+  });
+
+  it.each([null, {}])('does not take the answer %p for a title without stills', async (answer) => {
+    const request = jest.fn().mockResolvedValue(answer);
+
+    await expect(new TmdbImagesFetcher(request).getStills(1, MediaType.MOVIE)).rejects.toThrow(
+      TmdbApiException,
+    );
   });
 
   it('does not hide other failures', async () => {

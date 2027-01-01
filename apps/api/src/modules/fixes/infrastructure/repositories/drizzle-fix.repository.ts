@@ -29,10 +29,17 @@ import type {
 } from '@/modules/fixes/domain/entities/fix-place.entity';
 import type { StoredOverride } from '@/modules/fixes/domain/entities/stored-override.entity';
 import type { ChosenImage } from '@/modules/fixes/domain/entities/title-image.entity';
-import { FixConflict, FixConflictError } from '@/modules/fixes/domain/errors/fix.errors';
+import {
+  FixConflict,
+  FixConflictError,
+  FixValueProblem,
+  InvalidFixValueError,
+} from '@/modules/fixes/domain/errors/fix.errors';
 import { captureAnchor, checkAnchor } from '@/modules/fixes/domain/policies/episode-anchor.policy';
 import {
+  isFactField,
   isPictureField,
+  isStillField,
   isTextField,
   isTrailerField,
 } from '@/modules/fixes/domain/policies/fix-field.registry';
@@ -46,6 +53,7 @@ import {
   planRevert,
   type RevertPlan,
 } from '@/modules/fixes/domain/policies/revert.policy';
+import { readStoredStill } from '@/modules/fixes/domain/policies/still-list.policy';
 import {
   followSource,
   readStoredTrailer,
@@ -75,7 +83,12 @@ import {
   saveFixDecisions,
 } from '../stores/fixes.store';
 import { publishUploads, rememberChosenImages } from '../stores/images.store';
-import { insertOverride, loadOverrides, saveOverrides } from '../stores/overrides.store';
+import {
+  insertOverride,
+  loadOverrides,
+  loadStillOverrides,
+  saveOverrides,
+} from '../stores/overrides.store';
 import { refuseInTransaction } from '../stores/refusal';
 import {
   findOverrideOfRevision,
@@ -86,7 +99,8 @@ import {
   markRewound,
   type StoredRevision,
 } from '../stores/revisions.store';
-import { findTitle, toPlaceNotFound } from '../stores/titles.store';
+import { showStills } from '../stores/stills.store';
+import { findTitle, findUsCertification, toPlaceNotFound } from '../stores/titles.store';
 import { readTrailers, showTrailers, toTrailerSources } from '../stores/trailers.store';
 import { lockTitle, type FixesTransaction } from '../stores/transaction';
 
@@ -113,6 +127,7 @@ export class DrizzleFixRepository implements IFixRepository {
   ) {}
 
   describePlace(place: FixPlace): Promise<PlaceTexts> {
+    const isTitle = place.address === null;
     return withDbError(
       'describe texts of a title or an episode',
       this.logger,
@@ -121,7 +136,7 @@ export class DrizzleFixRepository implements IFixRepository {
           async (tx) => {
             await findTitle(tx, place);
             const opened = await openPlace(tx, place);
-            const fields = listFieldsOf(place);
+            const fields = listFieldsOf(place).filter((field) => hasField(opened, field));
             const authors = await listTextAuthors(
               tx,
               fields.flatMap((field) => findShownText(opened, field).ours ?? []),
@@ -135,8 +150,9 @@ export class DrizzleFixRepository implements IFixRepository {
               anchor: captureAnchorOf(opened),
               texts: fields.filter(isTextField).map(describe),
               pictures: fields.filter(isPictureField).map(describe),
-              trailerCount:
-                place.address === null ? await countShownTrailers(tx, place.mediaItemId) : null,
+              facts: fields.filter(isFactField).map(describe),
+              usCertification: isTitle ? await findUsCertification(tx, place.mediaItemId) : null,
+              trailerCount: isTitle ? await countShownTrailers(tx, place.mediaItemId) : null,
             };
           },
           { isolationLevel: 'repeatable read', accessMode: 'read only' },
@@ -201,13 +217,20 @@ export class DrizzleFixRepository implements IFixRepository {
           const target = history.find(({ id }) => id === revisionId);
           if (!target) throw toRevisionNotFound(revisionId);
           const revert = { ...found, history, seq: target.seq, command };
-          const change = isTrailerField(found.field)
-            ? await this.revertTrailer(tx, revert)
-            : await this.revertText(tx, revert);
-          return { title, change };
+          return { title, change: await this.revertField(tx, found.field, revert) };
         }),
       { revisionId },
     );
+  }
+
+  private revertField(
+    tx: FixesTransaction,
+    field: FixFieldType,
+    revert: FoundRevert,
+  ): Promise<SavedChange> {
+    if (isTrailerField(field)) return this.revertTrailer(tx, revert);
+    if (isStillField(field)) return this.revertStill(tx, revert);
+    return this.revertText(tx, revert);
   }
 
   private async revertText(
@@ -249,6 +272,24 @@ export class DrizzleFixRepository implements IFixRepository {
     );
     const saved = await this.saveRevert(tx, plan, { history, command });
     await showTrailers(tx, mediaItemId, after);
+    return saved;
+  }
+
+  private async revertStill(
+    tx: FixesTransaction,
+    { mediaItemId, overrideId, history, seq, command }: FoundRevert,
+  ): Promise<SavedChange> {
+    const overrides = await loadStillOverrides(tx, mediaItemId);
+    const override = overrides.find(({ id }) => id === overrideId);
+    if (!override) throw new FixConflictError(FixConflict.CANNOT_REVERT);
+    const storedText = readStoredStill(override);
+    const plan = planRevert({ ...command, override, storedText, history, seq });
+    const saved = await this.saveRevert(tx, plan, { history, command });
+    await showStills(
+      tx,
+      mediaItemId,
+      overrides.map((row) => (row.id === overrideId ? plan.override : row)),
+    );
     return saved;
   }
 
@@ -362,7 +403,12 @@ async function openPlace(tx: FixesTransaction, place: FixPlace): Promise<Place> 
   return { ...place, stored, overrides: await loadOverrides(tx, mediaItemId) };
 }
 
+function hasField({ address, stored }: Place, field: FixFieldType): boolean {
+  return address !== null || stored.texts.has(toPlaceKey({ field, address }));
+}
+
 function findShownText(place: Place, field: DirectChange['field']) {
+  if (!hasField(place, field)) throw new InvalidFixValueError(field, FixValueProblem.WRONG_PLACE);
   const key = toPlaceKey({ field, address: place.address });
   const stored = place.stored.texts.get(key);
   if (!stored) throw toPlaceNotFound(place);

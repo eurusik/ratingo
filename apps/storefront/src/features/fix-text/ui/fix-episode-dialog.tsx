@@ -14,7 +14,9 @@ import { interpolate, useTranslation } from '@/shared/i18n';
 import { originalTitleLang } from '@/shared/lib';
 import { ForeignText } from '@/shared/ui';
 import { useFixForm } from '../model/use-fix-form';
+import { FixFields, FixFieldsSkeleton } from './fix-fields';
 import { FixFormDialog } from './fix-form-dialog';
+import { useTextFormCopy } from './form-copy';
 
 const EPISODE_FIELDS = ['episode.title', 'episode.overview'] as const satisfies TextFixField[];
 
@@ -59,6 +61,7 @@ export function FixEpisodeDialog({
   onPublished,
 }: FixEpisodeDialogProps) {
   const { dict } = useTranslation();
+  const copy = useTextFormCopy();
   const [place] = useState({
     mediaItemId,
     episode: { seasonNumber: episode.seasonNumber, episodeNumber: episode.number },
@@ -77,7 +80,9 @@ export function FixEpisodeDialog({
   return (
     <FixFormDialog
       form={form}
-      fields={EPISODE_FIELDS}
+      copy={copy}
+      inputs={<FixFields form={form} copy={copy} />}
+      skeleton={<FixFieldsSkeleton fields={EPISODE_FIELDS} />}
       isOpen={isOpen}
       title={interpolate(dict.fixText.episodePlace, {
         season: episode.seasonNumber,

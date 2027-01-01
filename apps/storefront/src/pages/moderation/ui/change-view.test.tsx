@@ -5,13 +5,16 @@ import { ToastProvider, toast } from '@heroui/react/toast';
 import { ApiError } from '@ratingo/web-core/api';
 import { useAuth } from '@ratingo/web-core/auth';
 import { moderationApi, type RevisionDetails, type RevisionReason } from '@/shared/api';
+import { forgetPublishedValues, usePublishedValue } from '@/entities/fix';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
 import {
   POSTER_CHANGE,
   UNKNOWN_FIELD,
+  detailChange,
   revision,
   revisionDetails,
   revisionPicture,
+  stillChange,
   trailerChange,
 } from '../model/revision.fixture';
 import { ChangeView } from './change-view';
@@ -57,6 +60,7 @@ beforeEach(() => {
 afterEach(() => {
   onlineManager.setOnline(true);
   act(() => toast.clear());
+  act(() => forgetPublishedValues());
   jest.resetAllMocks();
 });
 
@@ -329,6 +333,111 @@ describe('ChangeView', () => {
       press('Повернути як було');
 
       expect(await screen.findByText(/На сторінці вже шість трейлерів/)).toBeInTheDocument();
+    });
+  });
+
+  describe('of a detail', () => {
+    const PREMIERE = detailChange('media.theatricalReleaseDate', null, '2024-02-29');
+
+    it('shows both values in words', async () => {
+      await openChange(PREMIERE);
+
+      expect(screen.getByRole('heading', { name: 'У кіно' })).toBeInTheDocument();
+      expect(screen.getByText('Було').parentElement).toHaveTextContent('Не вказано');
+      expect(screen.getByText('Стало').parentElement).toHaveTextContent('29 лютого 2024');
+    });
+
+    it('shows what returns and what goes away', async () => {
+      const newer = revision({
+        ...detailChange('media.theatricalReleaseDate', '2024-02-29', '2024-03-01'),
+        id: 'change-2',
+      });
+      await openChange({ ...PREMIERE, laterChanges: [newer] });
+      press('Повернути як було');
+      const dialog = within(
+        await screen.findByRole('dialog', { name: 'Після цієї зміни була ще одна' }),
+      );
+
+      expect(dialog.getByText(/повернути, як було, новіші/)).toBeInTheDocument();
+      expect(dialog.getByText('Повернемо').parentElement).toHaveTextContent('Не вказано');
+      expect(dialog.getByText('1 березня 2024 р.')).toBeInTheDocument();
+    });
+
+    it('offers reasons about data, not about a translation', async () => {
+      await openChange({ ...PREMIERE, needsReason: true, allowedReasons: ['inaccurate', 'other'] });
+      press('Повернути як було');
+      const dialog = within(await screen.findByRole('dialog', { name: 'Повернути, як було?' }));
+
+      expect(dialog.getByRole('radio', { name: 'Неправильні дані' })).toBeInTheDocument();
+    });
+  });
+
+  describe('of the backdrop on phones', () => {
+    it('names the shared backdrop where there was no separate one', async () => {
+      await openChange({
+        ...POSTER_CHANGE,
+        field: 'media.mobileBackdropPath',
+        pictureBefore: null,
+        needsReason: true,
+      });
+
+      expect(screen.getByRole('heading', { name: 'Фон на телефоні' })).toBeInTheDocument();
+      expect(screen.getByText('Було').parentElement).toHaveTextContent('Спільний фон');
+      expect(screen.queryByText(/на TMDB/)).not.toBeInTheDocument();
+      press('Повернути як було');
+      const dialog = within(
+        await screen.findByRole('dialog', { name: 'Повернути старий фон на телефоні?' }),
+      );
+      expect(dialog.getByText('Повернемо').parentElement).toHaveTextContent('Спільний фон');
+    });
+  });
+
+  describe('of a still', () => {
+    function PageStill() {
+      const place = { mediaItemId: 'show', stillPath: '/still.jpg' };
+      return <output>{usePublishedValue(place, 'media.stills', 'hidden') ?? 'shown'}</output>;
+    }
+
+    it('returns a hidden still to the page at once', async () => {
+      jest.mocked(moderationApi.revert).mockResolvedValue({} as never);
+      jest
+        .mocked(moderationApi.getRevision)
+        .mockResolvedValue(revisionDetails(stillChange('hidden')));
+      renderView(
+        <>
+          <ChangeView revisionId="change-1" />
+          <PageStill />
+        </>,
+      );
+
+      expect(await screen.findByRole('heading', { name: 'Схований кадр' })).toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveTextContent('hidden');
+      press('Повернути як було');
+      expect(await screen.findByText('Повернули, як було')).toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveTextContent('shown');
+    });
+
+    it('asks why a still that another person returned is hidden again', async () => {
+      await openChange({ ...stillChange('returned'), needsReason: true });
+
+      expect(screen.getByRole('heading', { name: 'Повернутий кадр' })).toBeInTheDocument();
+      press('Повернути як було');
+      const dialog = within(await screen.findByRole('dialog', { name: 'Сховати кадр?' }));
+      expect(dialog.getByText('Зникне зі сторінки')).toBeInTheDocument();
+      expect(dialog.getByText('Чому ховаєте?')).toBeInTheDocument();
+      expect(dialog.getByRole('button', { name: 'Сховати' })).toBeInTheDocument();
+    });
+
+    it('lists the newer changes of the same still', async () => {
+      const newer = revision({ ...stillChange('returned'), id: 'change-2' });
+      await openChange({ ...stillChange('hidden'), laterChanges: [newer] });
+      press('Повернути як було');
+      const dialog = within(
+        await screen.findByRole('dialog', { name: 'Після цієї зміни була ще одна' }),
+      );
+
+      expect(dialog.getByText('Сховано кадр')).toBeInTheDocument();
+      expect(dialog.getByText('Повернуто кадр')).toBeInTheDocument();
     });
   });
 

@@ -70,6 +70,14 @@ export class HeroItemDto {
   @ApiProperty({ type: ImageDto })
   backdrop: ImageDto;
 
+  @ApiProperty({
+    type: ImageDto,
+    required: false,
+    nullable: true,
+    description: 'Backdrop for phones; null when phones show the same backdrop as computers',
+  })
+  mobileBackdrop?: ImageDto | null;
+
   @ApiProperty({ type: RatingoStatsDto })
   stats: RatingoStatsDto;
 

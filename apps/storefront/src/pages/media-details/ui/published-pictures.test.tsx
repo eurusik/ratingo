@@ -35,6 +35,18 @@ describe('PublishedBackdrop', () => {
     ]);
   });
 
+  it('gives phones their own backdrop and does not put the tapped one behind it', () => {
+    tapCardWith('https://image.tmdb.org/t/p/w780/andor.jpg');
+    const mobileUrl = 'https://image.tmdb.org/t/p/w1280/andor-phone.jpg';
+    const { container } = render(
+      <PublishedBackdrop mediaItemId="andor-id" url={BACKDROP} mobileUrl={mobileUrl} />,
+    );
+
+    const images = [...container.querySelectorAll('img')];
+    expect(images.map((image) => image.getAttribute('src'))).toEqual([mobileUrl, mobileUrl]);
+    expect(images.map((image) => image.style.backgroundImage)).toEqual(['', '']);
+  });
+
   it.each([
     ['a poster', 'https://image.tmdb.org/t/p/w342/andor-poster.jpg'],
     ['a picture that is not from TMDB', 'https://img.test/andor.jpg'],

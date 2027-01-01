@@ -1213,6 +1213,76 @@
         ]
       }
     },
+    "/api/catalog/movies/{slug}/stills": {
+      "get": {
+        "description": "Every still without text in one response, up to 240. Hidden stills are left out. Public and identical for every viewer.",
+        "operationId": "CatalogMoviesController_getMovieStills",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TitleStillsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Movie not found, not ready or deleted"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Stills of a movie",
+        "tags": [
+          "Public: Catalog"
+        ]
+      }
+    },
     "/api/catalog/movies/{slug}/cast": {
       "get": {
         "description": "Every cast member in one response, grouped into main (first ten by billing) and other. Public and identical for every viewer.",
@@ -2282,6 +2352,76 @@
           }
         },
         "summary": "Get episode overviews of one season",
+        "tags": [
+          "Public: Catalog"
+        ]
+      }
+    },
+    "/api/catalog/shows/{slug}/stills": {
+      "get": {
+        "description": "Every still without text in one response, up to 240. Hidden stills are left out. Public and identical for every viewer.",
+        "operationId": "CatalogShowsController_getShowStills",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TitleStillsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Show not found, not ready or deleted"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Stills of a show",
         "tags": [
           "Public: Catalog"
         ]
@@ -8807,6 +8947,188 @@
           }
         ],
         "summary": "Return the text from before a change",
+        "tags": [
+          "Moderation"
+        ]
+      }
+    },
+    "/api/moderation/titles/{mediaItemId}/stills": {
+      "get": {
+        "operationId": "StillsController_list",
+        "parameters": [
+          {
+            "name": "mediaItemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ModeratedStillsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more)"
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Stills of a title, shown and hidden",
+        "tags": [
+          "Moderation"
+        ]
+      }
+    },
+    "/api/moderation/still-fixes": {
+      "post": {
+        "operationId": "StillsController_publish",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StillFixRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/StillFixResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more)"
+          },
+          "409": {
+            "description": "HISTORY_CHANGED: someone has changed this still already"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Hide one still or show it again",
         "tags": [
           "Moderation"
         ]
@@ -20555,6 +20877,50 @@
           "meta"
         ]
       },
+      "StillDto": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "example": "/w2uGvCpMtvRqZg6waC1hvLyZoJa.jpg",
+            "description": "TMDB image path"
+          },
+          "width": {
+            "type": "number",
+            "example": 3840
+          },
+          "height": {
+            "type": "number",
+            "example": 2160
+          }
+        },
+        "required": [
+          "path",
+          "width",
+          "height"
+        ]
+      },
+      "TitleStillsDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "example": 46,
+            "description": "How many stills the title shows"
+          },
+          "items": {
+            "description": "Pictures without text, the best rated first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StillDto"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "items"
+        ]
+      },
       "UserMediaStateDto": {
         "type": "object",
         "properties": {
@@ -21103,6 +21469,49 @@
               }
             ]
           },
+          "mobileBackdrop": {
+            "nullable": true,
+            "description": "Backdrop for phones; null when phones show the same backdrop as computers",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImageDto"
+              }
+            ]
+          },
+          "tagline": {
+            "type": "string",
+            "example": "Вітаємо в реальному світі",
+            "nullable": true,
+            "description": "Ukrainian tagline"
+          },
+          "ageRating": {
+            "type": "string",
+            "example": "16+",
+            "nullable": true,
+            "description": "Ukrainian age rating: 0+, 6+, 12+, 16+ or 18+"
+          },
+          "usCertification": {
+            "type": "string",
+            "example": "PG-13",
+            "nullable": true,
+            "description": "Age rating in the USA as TMDB gives it"
+          },
+          "releaseDateYearOnly": {
+            "type": "boolean",
+            "example": false,
+            "description": "Only the year of releaseDate is known, its day and month mean nothing"
+          },
+          "stills": {
+            "nullable": true,
+            "description": "The first twelve stills and the total; null when there is nothing to show",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TitleStillsDto"
+              }
+            ]
+          },
           "stats": {
             "nullable": true,
             "type": "object",
@@ -21220,6 +21629,18 @@
             "format": "date-time",
             "type": "string",
             "nullable": true
+          },
+          "theatricalReleaseDate": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Release in cinemas: the US date, or the Ukrainian one"
+          },
+          "digitalReleaseDate": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Digital release: the US date, or the Ukrainian one"
           },
           "card": {
             "nullable": true,
@@ -22304,6 +22725,49 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/ImageDto"
+              }
+            ]
+          },
+          "mobileBackdrop": {
+            "nullable": true,
+            "description": "Backdrop for phones; null when phones show the same backdrop as computers",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImageDto"
+              }
+            ]
+          },
+          "tagline": {
+            "type": "string",
+            "example": "Вітаємо в реальному світі",
+            "nullable": true,
+            "description": "Ukrainian tagline"
+          },
+          "ageRating": {
+            "type": "string",
+            "example": "16+",
+            "nullable": true,
+            "description": "Ukrainian age rating: 0+, 6+, 12+, 16+ or 18+"
+          },
+          "usCertification": {
+            "type": "string",
+            "example": "PG-13",
+            "nullable": true,
+            "description": "Age rating in the USA as TMDB gives it"
+          },
+          "releaseDateYearOnly": {
+            "type": "boolean",
+            "example": false,
+            "description": "Only the year of releaseDate is known, its day and month mean nothing"
+          },
+          "stills": {
+            "nullable": true,
+            "description": "The first twelve stills and the total; null when there is nothing to show",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TitleStillsDto"
               }
             ]
           },
@@ -25858,6 +26322,7 @@
           "media.originalTitle",
           "media.englishTitle",
           "media.overview",
+          "media.tagline",
           "episode.title",
           "episode.overview"
         ]
@@ -25937,7 +26402,8 @@
         "type": "string",
         "enum": [
           "media.posterPath",
-          "media.backdropPath"
+          "media.backdropPath",
+          "media.mobileBackdropPath"
         ]
       },
       "FixablePictureDto": {
@@ -25988,6 +26454,60 @@
           "changedBy"
         ]
       },
+      "FactFixField": {
+        "type": "string",
+        "enum": [
+          "media.releaseDate",
+          "media.theatricalReleaseDate",
+          "media.digitalReleaseDate",
+          "media.runtime",
+          "media.ageRating"
+        ]
+      },
+      "FixableFactDto": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FactFixField"
+              }
+            ]
+          },
+          "value": {
+            "type": "string",
+            "nullable": true,
+            "example": "2024-03-12",
+            "description": "What the site shows now: a day, a year alone for an old premiere, minutes or an age rating. Send it back as seen"
+          },
+          "sourceValue": {
+            "type": "string",
+            "nullable": true,
+            "description": "What the source says; equal to value while there is no value of ours"
+          },
+          "isOurs": {
+            "type": "boolean",
+            "description": "The site shows our value; an empty one returns the source"
+          },
+          "changedBy": {
+            "nullable": true,
+            "description": "Who set our value",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TextAuthorDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "field",
+          "value",
+          "sourceValue",
+          "isOurs",
+          "changedBy"
+        ]
+      },
       "FixContextDto": {
         "type": "object",
         "properties": {
@@ -26014,6 +26534,19 @@
               "$ref": "#/components/schemas/FixablePictureDto"
             }
           },
+          "facts": {
+            "description": "Release days, runtime and age rating. Empty for an episode",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FixableFactDto"
+            }
+          },
+          "usCertification": {
+            "type": "string",
+            "nullable": true,
+            "example": "PG-13",
+            "description": "US age certification, a hint for choosing ours"
+          },
           "trailerCount": {
             "type": "number",
             "nullable": true,
@@ -26024,6 +26557,8 @@
           "anchor",
           "texts",
           "pictures",
+          "facts",
+          "usCertification",
           "trailerCount"
         ]
       },
@@ -26066,6 +26601,11 @@
             "nullable": true,
             "description": "Path of what the site shows now"
           },
+          "currentMobile": {
+            "type": "string",
+            "nullable": true,
+            "description": "Path of the separate backdrop for phones. null for a poster or when phones show the same one"
+          },
           "own": {
             "description": "Pictures that moderators uploaded for this title, newest first",
             "type": "array",
@@ -26103,6 +26643,7 @@
         },
         "required": [
           "current",
+          "currentMobile",
           "own",
           "tmdb",
           "hasTmdbFailed",
@@ -26144,7 +26685,15 @@
           "media.overview",
           "media.posterPath",
           "media.backdropPath",
+          "media.mobileBackdropPath",
+          "media.tagline",
+          "media.releaseDate",
+          "media.theatricalReleaseDate",
+          "media.digitalReleaseDate",
+          "media.runtime",
+          "media.ageRating",
           "media.videos",
+          "media.stills",
           "episode.title",
           "episode.overview"
         ]
@@ -26405,6 +26954,32 @@
           "after"
         ]
       },
+      "StillChangeKind": {
+        "type": "string",
+        "enum": [
+          "hidden",
+          "returned"
+        ]
+      },
+      "RevisionStillDto": {
+        "type": "object",
+        "properties": {
+          "image": {
+            "$ref": "#/components/schemas/ImageDto"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StillChangeKind"
+              }
+            ]
+          }
+        },
+        "required": [
+          "image",
+          "kind"
+        ]
+      },
       "RevisionActorDto": {
         "type": "object",
         "properties": {
@@ -26545,6 +27120,16 @@
               }
             ]
           },
+          "still": {
+            "nullable": true,
+            "description": "Only for a still that was hidden or returned",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RevisionStillDto"
+              }
+            ]
+          },
           "actor": {
             "nullable": true,
             "description": "null when the site did it itself or the account is gone",
@@ -26587,6 +27172,7 @@
           "pictureAfter",
           "isAfterOurs",
           "trailer",
+          "still",
           "actor",
           "reason",
           "isReverted",
@@ -26693,6 +27279,16 @@
               }
             ]
           },
+          "still": {
+            "nullable": true,
+            "description": "Only for a still that was hidden or returned",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RevisionStillDto"
+              }
+            ]
+          },
           "actor": {
             "nullable": true,
             "description": "null when the site did it itself or the account is gone",
@@ -26780,6 +27376,7 @@
           "pictureAfter",
           "isAfterOurs",
           "trailer",
+          "still",
           "actor",
           "reason",
           "isReverted",
@@ -26811,6 +27408,119 @@
         },
         "required": [
           "expectedHeadSeq"
+        ]
+      },
+      "ModeratedStillDto": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "example": "/w2uGvCpMtvRqZg6waC1hvLyZoJa.jpg",
+            "description": "TMDB image path"
+          },
+          "width": {
+            "type": "number",
+            "example": 3840
+          },
+          "height": {
+            "type": "number",
+            "example": 2160
+          },
+          "headSeq": {
+            "type": "number",
+            "description": "Send it as expectedHeadSeq with a change of this still"
+          },
+          "changedBy": {
+            "nullable": true,
+            "description": "Who hid it",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TextAuthorDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "path",
+          "width",
+          "height",
+          "headSeq",
+          "changedBy"
+        ]
+      },
+      "ModeratedStillsDto": {
+        "type": "object",
+        "properties": {
+          "shown": {
+            "description": "In the order of the site",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModeratedStillDto"
+            }
+          },
+          "hidden": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModeratedStillDto"
+            }
+          }
+        },
+        "required": [
+          "shown",
+          "hidden"
+        ]
+      },
+      "StillFixRequestDto": {
+        "type": "object",
+        "properties": {
+          "clientKey": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One per tap, so a repeated request adds nothing"
+          },
+          "mediaItemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "path": {
+            "type": "string",
+            "maxLength": 200,
+            "example": "/w2uGvCpMtvRqZg6waC1hvLyZoJa.jpg"
+          },
+          "isHidden": {
+            "type": "boolean",
+            "description": "true hides the still, false shows it again"
+          },
+          "expectedHeadSeq": {
+            "type": "number",
+            "description": "headSeq the moderator saw. A newer change answers 409"
+          }
+        },
+        "required": [
+          "clientKey",
+          "mediaItemId",
+          "path",
+          "isHidden",
+          "expectedHeadSeq"
+        ]
+      },
+      "StillFixResponseDto": {
+        "type": "object",
+        "properties": {
+          "change": {
+            "nullable": true,
+            "description": "null: nothing has changed",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SavedChangeDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "change"
         ]
       },
       "ModerationRole": {
@@ -30490,6 +31200,16 @@
           },
           "backdrop": {
             "$ref": "#/components/schemas/ImageDto"
+          },
+          "mobileBackdrop": {
+            "nullable": true,
+            "description": "Backdrop for phones; null when phones show the same backdrop as computers",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImageDto"
+              }
+            ]
           },
           "stats": {
             "$ref": "#/components/schemas/RatingoStatsDto"

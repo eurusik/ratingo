@@ -17,10 +17,15 @@ import {
 import { ImageDto } from '@/common/dtos';
 import {
   FixField,
+  type FactFixField,
   type PictureFixField,
   type TextFixField,
 } from '@/modules/fixes/domain/constants/fix.constants';
-import { PICTURE_FIELDS, TEXT_FIELDS } from '@/modules/fixes/domain/policies/fix-field.registry';
+import {
+  FACT_FIELDS,
+  PICTURE_FIELDS,
+  TEXT_FIELDS,
+} from '@/modules/fixes/domain/policies/fix-field.registry';
 
 export const FIX_FIELD_VALUES = Object.values(FixField);
 export const MAX_SHOWN_TEXT_LENGTH = 10_000;
@@ -131,6 +136,33 @@ export class FixablePictureDto {
   changedBy!: TextAuthorDto | null;
 }
 
+export class FixableFactDto {
+  @ApiProperty({ enum: Object.keys(FACT_FIELDS), enumName: 'FactFixField' })
+  field!: FactFixField;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: '2024-03-12',
+    description:
+      'What the site shows now: a day, a year alone for an old premiere, minutes or an age rating. Send it back as seen',
+  })
+  value!: string | null;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'What the source says; equal to value while there is no value of ours',
+  })
+  sourceValue!: string | null;
+
+  @ApiProperty({ description: 'The site shows our value; an empty one returns the source' })
+  isOurs!: boolean;
+
+  @ApiProperty({ type: TextAuthorDto, nullable: true, description: 'Who set our value' })
+  changedBy!: TextAuthorDto | null;
+}
+
 export class FixContextDto {
   @ApiProperty({
     type: EpisodeAnchorDto,
@@ -144,6 +176,20 @@ export class FixContextDto {
 
   @ApiProperty({ type: [FixablePictureDto], description: 'Empty for an episode' })
   pictures!: FixablePictureDto[];
+
+  @ApiProperty({
+    type: [FixableFactDto],
+    description: 'Release days, runtime and age rating. Empty for an episode',
+  })
+  facts!: FixableFactDto[];
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: 'PG-13',
+    description: 'US age certification, a hint for choosing ours',
+  })
+  usCertification!: string | null;
 
   @ApiProperty({
     type: Number,

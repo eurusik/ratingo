@@ -10,6 +10,7 @@ import { OptionalJwtAuthGuard } from '@/modules/auth/public';
 import { CatalogUserStateEnricher } from '@/modules/catalog/application/services/catalog-userstate-enricher.service';
 import { MovieDetailsService } from '@/modules/catalog/application/services/movie-details.service';
 import { TitleCreditsService } from '@/modules/catalog/application/services/title-credits.service';
+import { TitleStillsService } from '@/modules/catalog/application/services/title-stills.service';
 import { UpcomingMoviesService } from '@/modules/catalog/application/services/upcoming-movies.service';
 import {
   type IMovieRepository,
@@ -24,6 +25,7 @@ import { CatalogListQueryDto } from '../dtos/catalog-list-query.dto';
 import { MovieResponseDto } from '../dtos/movie-response.dto';
 import { PaginatedMovieResponseDto } from '../dtos/paginated-movie-response.dto';
 import { CrewResponseDto, MovieCastResponseDto } from '../dtos/title-credits.dto';
+import { TitleStillsDto } from '../dtos/title-stills.dto';
 import {
   PaginatedUpcomingMovieResponseDto,
   UpcomingMoviesQueryDto,
@@ -54,6 +56,7 @@ export class CatalogMoviesController {
     private readonly movieDetailsService: MovieDetailsService,
     private readonly upcomingMoviesService: UpcomingMoviesService,
     private readonly titleCreditsService: TitleCreditsService,
+    private readonly titleStillsService: TitleStillsService,
   ) {}
 
   @Get('trending')
@@ -191,6 +194,23 @@ export class CatalogMoviesController {
     @CurrentUser() user?: { id: string } | null,
   ): Promise<EnrichedMovieDetails> {
     return this.movieDetailsService.getBySlug(slug, user?.id);
+  }
+
+  @Get(':slug/stills')
+  @ApiOperation({
+    summary: 'Stills of a movie',
+    description:
+      'Every still without text in one response, up to 240. Hidden stills are left out. Public and identical for every viewer.',
+  })
+  @ApiOkResponse({ type: TitleStillsDto })
+  @ApiNotFoundResponse({ description: 'Movie not found, not ready or deleted' })
+  async getMovieStills(
+    @Param('slug') slug: string,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<TitleStillsDto> {
+    const stills = await this.titleStillsService.getStills(MediaType.MOVIE, slug);
+    reply.header('Cache-Control', PUBLIC_TITLE_CACHE_CONTROL);
+    return stills;
   }
 
   @Get(':slug/cast')

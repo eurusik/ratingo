@@ -40,6 +40,7 @@ import { SnapshotsPipeline } from './application/pipelines/snapshots.pipeline';
 import { TitleCreditsBackfillPipeline } from './application/pipelines/title-credits-backfill.pipeline';
 import { TitleCreditsRefreshPipeline } from './application/pipelines/title-credits-refresh.pipeline';
 import { TitleRefreshPipeline } from './application/pipelines/title-refresh.pipeline';
+import { TitleStillsBackfillPipeline } from './application/pipelines/title-stills-backfill.pipeline';
 import { TrackedShowsPipeline } from './application/pipelines/tracked-shows.pipeline';
 import { TrendingPipeline } from './application/pipelines/trending.pipeline';
 import { UpcomingMoviesPipeline } from './application/pipelines/upcoming-movies.pipeline';
@@ -55,6 +56,7 @@ import { SeasonLayoutService } from './application/services/season-layout.servic
 import { SnapshotRetentionService } from './application/services/snapshot-retention.service';
 import { SnapshotsService } from './application/services/snapshots.service';
 import { SyncMediaService } from './application/services/sync-media.service';
+import { TitleStillsSyncService } from './application/services/title-stills-sync.service';
 import { TmdbEpisodeSourcesService } from './application/services/tmdb-episode-sources.service';
 import { TrackedSyncService } from './application/services/tracked-sync.service';
 import { TvMazeEnrichmentService } from './application/services/tvmaze-enrichment.service';
@@ -292,6 +294,8 @@ import { IngestionController } from './presentation/controllers/ingestion.contro
     EnglishTitleService,
     BackfillMdblistRatingsPipeline,
     TitleCreditsRefreshPipeline,
+    TitleStillsBackfillPipeline,
+    TitleStillsSyncService,
     TitleCreditsBackfillPipeline,
     TitleRefreshPipeline,
   ],

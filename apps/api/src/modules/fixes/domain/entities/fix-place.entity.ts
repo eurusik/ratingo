@@ -1,4 +1,9 @@
-import type { FixFieldType, PictureFixField, TextFixField } from '../constants/fix.constants';
+import type {
+  FactFixField,
+  FixFieldType,
+  PictureFixField,
+  TextFixField,
+} from '../constants/fix.constants';
 
 import type { EpisodeAddress } from './episode-address.entity';
 import type { EpisodeAnchor } from './episode-anchor.entity';
@@ -25,5 +30,7 @@ export interface PlaceTexts {
   anchor: EpisodeAnchor | null;
   texts: PlaceText<TextFixField>[];
   pictures: PlaceText<PictureFixField>[];
+  facts: PlaceText<FactFixField>[];
+  usCertification: string | null;
   trailerCount: number | null;
 }

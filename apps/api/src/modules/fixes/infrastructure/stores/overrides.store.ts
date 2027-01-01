@@ -1,10 +1,11 @@
-import { and, eq, ne, sql, type SQL } from 'drizzle-orm';
+import { and, eq, notInArray, sql, type SQL } from 'drizzle-orm';
 
 import * as schema from '@/database/schema';
 import {
   FIX_OPERATION,
   FixEntityKind,
   FixField,
+  type ListItemFixField,
 } from '@/modules/fixes/domain/constants/fix.constants';
 import {
   OverrideState,
@@ -13,7 +14,9 @@ import {
 import type { EpisodeAddress } from '@/modules/fixes/domain/entities/episode-address.entity';
 import type {
   EpisodeTextOverride,
+  ListItemOverride,
   MediaTextOverride,
+  StillOverride,
   StoredOverride,
   TrailerOverride,
 } from '@/modules/fixes/domain/entities/stored-override.entity';
@@ -23,6 +26,7 @@ import { toTargetKey } from '@/modules/fixes/domain/utils/target-key';
 import type { FixesTransaction } from './transaction';
 
 const SAVE_CHUNK_SIZE = 500;
+const LIST_ITEM_FIELDS: ListItemFixField[] = [FixField.MEDIA_VIDEOS, FixField.MEDIA_STILLS];
 
 type OverrideRow = typeof schema.catalogOverrides.$inferSelect;
 
@@ -35,24 +39,35 @@ export async function loadOverrides(
   const rows = await readRows(
     tx,
     mediaItemId,
-    ne(schema.catalogOverrides.field, FixField.MEDIA_VIDEOS),
+    notInArray(schema.catalogOverrides.field, LIST_ITEM_FIELDS),
   );
   return rows.flatMap((row) => toStoredOverride(mediaItemId, row) ?? []);
 }
 
-export async function loadTrailerOverrides(
+export function loadTrailerOverrides(
   tx: FixesTransaction,
   mediaItemId: string,
 ): Promise<TrailerOverride[]> {
-  const rows = await readRows(
-    tx,
-    mediaItemId,
-    eq(schema.catalogOverrides.field, FixField.MEDIA_VIDEOS),
-  );
+  return loadListItems(tx, mediaItemId, FixField.MEDIA_VIDEOS);
+}
+
+export function loadStillOverrides(
+  tx: FixesTransaction,
+  mediaItemId: string,
+): Promise<StillOverride[]> {
+  return loadListItems(tx, mediaItemId, FixField.MEDIA_STILLS);
+}
+
+async function loadListItems<Field extends ListItemFixField>(
+  tx: FixesTransaction,
+  mediaItemId: string,
+  field: Field,
+): Promise<ListItemOverride<Field>[]> {
+  const rows = await readRows(tx, mediaItemId, eq(schema.catalogOverrides.field, field));
   return rows.map((row) => ({
     ...toContent(mediaItemId, row),
     entityKind: FixEntityKind.MEDIA,
-    field: FixField.MEDIA_VIDEOS,
+    field,
     itemKey: row.itemKey,
     address: null,
     anchor: null,

@@ -236,6 +236,21 @@ describe('MediaItemPersistenceMapper', () => {
       expect(result.originalLanguage).toBe('ja');
     });
 
+    it.each(['tagline', 'ageRating', 'usCertification'])(
+      'should keep the stored %s when the source did not send it, and clear it on null',
+      (field) => {
+        const absent = MediaItemPersistenceMapper.toMediaItemUpdate(
+          createBaseMedia({ [field]: undefined }) as any,
+        );
+        const cleared = MediaItemPersistenceMapper.toMediaItemUpdate(
+          createBaseMedia({ [field]: null }) as any,
+        );
+
+        expect(absent).not.toHaveProperty(field);
+        expect(cleared).toHaveProperty(field, null);
+      },
+    );
+
     it('should NOT include overview when undefined', () => {
       const media = createBaseMedia({ overview: undefined });
 

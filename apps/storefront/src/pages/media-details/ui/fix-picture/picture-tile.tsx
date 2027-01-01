@@ -24,16 +24,24 @@ const PRESSABLE_TILE = cn(
 
 const CAPTION = 'text-[13px] leading-5';
 
-interface CurrentTileProps {
+export interface SitePictureTileProps {
   kind: ImageKind;
+  label: string;
+  name?: string;
   image: ImageUrls;
   language: string | null;
-  onEdit?: () => void;
+  onPress?: () => void;
 }
 
-export function CurrentTile({ kind, image, language, onEdit }: CurrentTileProps) {
+export function SitePictureTile({
+  kind,
+  label,
+  name = label,
+  image,
+  language,
+  onPress,
+}: SitePictureTileProps) {
   const { dict, locale } = useTranslation();
-  const { onSite, own } = dict.fixPicture;
   const content = (
     <>
       <span className="relative block rounded-[14px] outline-2 outline-offset-2 outline-accent">
@@ -51,7 +59,7 @@ export function CurrentTile({ kind, image, language, onEdit }: CurrentTileProps)
         </span>
       </span>
       <span className="flex min-w-0 flex-col">
-        <span className={cn(CAPTION, 'truncate font-semibold text-accent')}>{onSite}</span>
+        <span className={cn(CAPTION, 'truncate font-semibold text-accent')}>{label}</span>
         {language ? (
           <NamedLanguage language={language} use="picture" className={cn(CAPTION, 'text-muted')} />
         ) : null}
@@ -59,16 +67,13 @@ export function CurrentTile({ kind, image, language, onEdit }: CurrentTileProps)
     </>
   );
 
-  return onEdit ? (
+  return onPress ? (
     <Button
       variant="ghost"
-      aria-label={[
-        `${onSite}. ${own.title[kind]}`,
-        language ? nameOfLanguage(language, 'picture', dict, locale) : null,
-      ]
+      aria-label={[name, language ? nameOfLanguage(language, 'picture', dict, locale) : null]
         .filter(Boolean)
         .join(', ')}
-      onPress={onEdit}
+      onPress={onPress}
       className={PRESSABLE_TILE}
     >
       {content}

@@ -145,6 +145,14 @@
       "description": "Queues titles missing full cast and crew."
     },
     {
+      "job": "scheduled-title-stills",
+      "queue": "ingestion",
+      "schedule": {
+        "cron": "45 2 * * *"
+      },
+      "description": "Queues titles missing TMDB stills."
+    },
+    {
       "job": "scheduled-tmdb-changes",
       "queue": "ingestion",
       "schedule": {

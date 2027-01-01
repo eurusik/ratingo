@@ -4,7 +4,9 @@ import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useAuth } from '@ratingo/web-core/auth';
 import {
-  isTextProblem,
+  fixableValueIn,
+  isDetailField,
+  isValueProblem,
   publishFix,
   rememberPublishedValues,
   textKindOf,
@@ -12,66 +14,99 @@ import {
   useClientKey,
   useRefreshSite,
   type FixPlace,
+  type FixableValue,
   type PublishedFix,
   type SiteContext,
-  type TextProblem,
+  type ValueProblem,
+  type WrittenField,
 } from '@/entities/fix';
 import { completeFirstFix } from '@/entities/team-role';
-import type { FixContext, FixField, FixableText } from '@/shared/api';
+import type { FixContext, FixField } from '@/shared/api';
 import { useModeratorRequest } from '@/shared/auth';
 
-export interface FixInput extends FixableText {
+export interface FixInput<Field extends WrittenField = WrittenField> extends FixableValue<Field> {
   value: string;
 }
 
 interface TextChange {
-  field: FixField;
+  field: WrittenField;
   seen: string | null;
   value: string | null;
   sourceText: string | null;
 }
 
 type Drafts = Partial<Record<FixField, string>>;
-type Problems = Partial<Record<FixField, TextProblem>>;
+type Problems = Partial<Record<FixField, InputProblem>>;
 
-function inputsOf(
+export type InputProblem = ValueProblem | 'incomplete' | 'bad_year';
+type FindProblem = (input: FixInput) => InputProblem | null;
+
+function inputsOf<Field extends WrittenField>(
   context: FixContext | undefined,
-  fields: readonly FixField[],
+  fields: readonly Field[],
   drafts: Drafts,
-): FixInput[] {
+): FixInput<Field>[] {
   return fields.flatMap((field) => {
-    const text = context?.texts.find((candidate) => candidate.field === field);
-    return text ? [{ ...text, value: drafts[field] ?? text.text ?? '' }] : [];
+    const shown = fixableValueIn(context, field);
+    return shown ? [{ ...shown, value: drafts[field] ?? shown.text ?? '' }] : [];
   });
 }
 
-function changesIn(inputs: readonly FixInput[]): TextChange[] {
-  return inputs
-    .filter(({ value, text }) => trimmedText(value) !== trimmedText(text))
-    .map(({ field, text, value, sourceText }) => ({
-      field,
-      seen: text,
-      value: trimmedText(value),
-      sourceText,
-    }));
+function isChanged({ value, text }: FixInput): boolean {
+  return trimmedText(value) !== trimmedText(text);
 }
 
-function problemsIn(inputs: readonly FixInput[]): Problems {
+function isCleared({ value, text }: FixInput): boolean {
+  return !trimmedText(value) && trimmedText(text) !== null;
+}
+
+function valueToPublish({ field, value, sourceText }: FixInput): string | null {
+  const isBackToSource = isDetailField(field) && trimmedText(value) === trimmedText(sourceText);
+  return isBackToSource ? null : trimmedText(value);
+}
+
+function changesIn(inputs: readonly FixInput[]): TextChange[] {
+  return inputs.filter(isChanged).map((input) => ({
+    field: input.field,
+    seen: input.text,
+    value: valueToPublish(input),
+    sourceText: input.sourceText,
+  }));
+}
+
+function findClearProblem(input: FixInput): InputProblem | null {
+  if (!isCleared(input) || input.canClear) return null;
+  return !isDetailField(input.field) && textKindOf(input.field) === 'title'
+    ? 'empty'
+    : 'not_clearable';
+}
+
+const noProblem: FindProblem = () => null;
+
+function problemsIn(inputs: readonly FixInput[], findProblem: FindProblem): Problems {
   return Object.fromEntries(
-    inputs
-      .filter(({ value, text, canClear }) => !trimmedText(value) && trimmedText(text) && !canClear)
-      .map(({ field }) => [field, textKindOf(field) === 'title' ? 'empty' : 'not_clearable']),
+    inputs.filter(isChanged).flatMap((input) => {
+      const problem = findClearProblem(input) ?? findProblem(input);
+      return problem ? [[input.field, problem]] : [];
+    }),
   );
 }
 
-interface FixFormOptions {
+interface FixFormOptions<Field extends WrittenField> {
   place: FixPlace;
   context: SiteContext;
-  fields: readonly FixField[];
+  fields: readonly Field[];
+  findProblem?: FindProblem;
   onPublished: (published: PublishedFix[], isFirstEver: boolean) => void;
 }
 
-export function useFixForm({ place, context, fields, onPublished }: FixFormOptions) {
+export function useFixForm<Field extends WrittenField>({
+  place,
+  context,
+  fields,
+  findProblem = noProblem,
+  onPublished,
+}: FixFormOptions<Field>) {
   const { user, isAuthenticated, canModerate } = useAuth();
   const asModerator = useModeratorRequest();
   const refreshSite = useRefreshSite();
@@ -84,6 +119,7 @@ export function useFixForm({ place, context, fields, onPublished }: FixFormOptio
 
   const inputs = inputsOf(context.data, fields, drafts);
   const changes = changesIn(inputs);
+  const cleared = inputs.filter(isCleared);
 
   const finish = (sent: readonly TextChange[], published: PublishedFix[]) => {
     rememberPublishedValues(
@@ -118,7 +154,7 @@ export function useFixForm({ place, context, fields, onPublished }: FixFormOptio
       return finish(sent, saved);
     }
     if (outcome.kind === 'invalid') {
-      if (!isTextProblem(outcome.problem)) throw new Error('A picture problem came for a text');
+      if (!isValueProblem(outcome.problem)) throw new Error('A picture problem came for a text');
       setConflicts([]);
       setProblems({ [outcome.field]: outcome.problem });
       return undefined;
@@ -163,7 +199,7 @@ export function useFixForm({ place, context, fields, onPublished }: FixFormOptio
     inputs,
     problems,
     conflicts: inputs.filter(({ field }) => conflicts.includes(field)),
-    cleared: inputs.filter(({ value, text }) => !trimmedText(value) && trimmedText(text)),
+    cleared,
     isAskingToClear,
     hasChanges: changes.length > 0,
     hasEpisodeMoved,
@@ -176,12 +212,16 @@ export function useFixForm({ place, context, fields, onPublished }: FixFormOptio
       setProblems((current) => ({ ...current, [field]: undefined }));
       if (publishing.isError) publishing.reset();
     },
-    submit: () => {
+    check: (field: FixField, known?: InputProblem) => {
+      const problem = known ?? problemsIn(inputs, findProblem)[field];
+      setProblems((current) => ({ ...current, [field]: problem }));
+    },
+    submit: (known: Problems = {}) => {
       if (publishing.isPending || changes.length === 0) return;
-      const found = problemsIn(inputs);
+      const found = { ...problemsIn(inputs, findProblem), ...known };
       setProblems(found);
       if (Object.keys(found).length > 0) return;
-      if (changes.some(({ value }) => value === null)) setIsAskingToClear(true);
+      if (cleared.length > 0) setIsAskingToClear(true);
       else send(changes);
     },
     confirmClear: () => {
@@ -205,4 +245,6 @@ export function useFixForm({ place, context, fields, onPublished }: FixFormOptio
   };
 }
 
-export type FixFormState = ReturnType<typeof useFixForm>;
+export type FixFormState<Field extends WrittenField = WrittenField> = ReturnType<
+  typeof useFixForm<Field>
+>;

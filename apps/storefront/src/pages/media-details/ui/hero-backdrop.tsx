@@ -6,10 +6,11 @@ const DETAILS_BACKDROP_FOCUS = 'bg-top object-top md:bg-[center_25%] md:object-[
 
 interface HeroBackdropProps {
   url?: string;
+  mobileUrl?: string;
   placeholderUrl?: string;
 }
 
-export function HeroBackdrop({ url, placeholderUrl }: HeroBackdropProps) {
+export function HeroBackdrop({ url, mobileUrl, placeholderUrl }: HeroBackdropProps) {
   return (
     <div {...DETAILS_REVEAL} aria-hidden className={DETAILS_HERO_BLEED}>
       {url ? (
@@ -17,6 +18,7 @@ export function HeroBackdrop({ url, placeholderUrl }: HeroBackdropProps) {
           <div className="absolute inset-x-0 top-0 bottom-2">
             <BackdropPicture
               url={url}
+              mobileUrl={mobileUrl}
               placeholderUrl={placeholderUrl}
               className={DETAILS_BACKDROP_FOCUS}
               isPriority
@@ -28,6 +30,7 @@ export function HeroBackdrop({ url, placeholderUrl }: HeroBackdropProps) {
             <DownscaledBlur>
               <BackdropPicture
                 url={url}
+                mobileUrl={mobileUrl}
                 placeholderUrl={placeholderUrl}
                 className={`scale-110 ${DETAILS_BACKDROP_FOCUS}`}
               />

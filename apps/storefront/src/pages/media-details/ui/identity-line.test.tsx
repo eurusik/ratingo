@@ -16,9 +16,25 @@ const movie: MovieDetailsView = {
   credits: { cast: [], directors: [], writers: [], creators: [] },
   castCount: 0,
   trailers: [],
+  stills: { total: 0, items: [] },
+  isReleaseYearOnly: false,
 };
 
 describe('IdentityLine', () => {
+  it('puts the age rating between the numbers and the genres', () => {
+    const rated = { ...movie, year: 2024, runtimeMinutes: 166, ageRating: '12+' };
+    const { container } = render(<IdentityLine view={rated} locale="uk" dict={DICT} />);
+
+    expect(container).toHaveTextContent('2024 · 2 год 46 хв · 12+ · Пригоди');
+  });
+
+  it('starts with the age rating when nothing else is known', () => {
+    const rated = { ...movie, genres: [], ageRating: '16+' };
+    const { container } = render(<IdentityLine view={rated} locale="uk" dict={DICT} />);
+
+    expect(container).toHaveTextContent(/^16\+$/);
+  });
+
   it('says the release date is not known yet for an undated movie in the works', () => {
     render(<IdentityLine view={{ ...movie, upcoming: 'undated' }} locale="uk" dict={DICT} />);
 

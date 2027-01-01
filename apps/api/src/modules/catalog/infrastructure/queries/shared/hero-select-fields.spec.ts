@@ -16,6 +16,7 @@ describe('HERO_SELECT_FIELDS', () => {
         'overview',
         'posterPath',
         'backdropPath',
+        'mobileBackdropPath',
         'releaseDate',
         'videos',
         'ratingoScore',
@@ -37,9 +38,9 @@ describe('HERO_SELECT_FIELDS', () => {
       expect(selectFieldKeys).toEqual(expectedKeys.sort());
     });
 
-    it('should have exactly 24 fields', () => {
+    it('should have exactly 25 fields', () => {
       const fieldCount = Object.keys(HERO_SELECT_FIELDS).length;
-      expect(fieldCount).toBe(24);
+      expect(fieldCount).toBe(25);
     });
   });
 
@@ -54,6 +55,7 @@ describe('HERO_SELECT_FIELDS', () => {
         'overview',
         'posterPath',
         'backdropPath',
+        'mobileBackdropPath',
         'releaseDate',
         'videos',
       ];

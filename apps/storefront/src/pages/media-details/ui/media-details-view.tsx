@@ -12,6 +12,7 @@ import { watchingNowLabel } from '../model/details-format';
 import type { MediaDetailsView as View } from '../model/details-view';
 import { toHeroView } from '../model/hero-view';
 import { MOVING_BLOCK } from '../model/refresh/moving-block';
+import { toPageFacts } from '../model/refresh/page-facts';
 import { toPageSnapshot } from '../model/refresh/page-snapshot';
 import { AboutSection } from './about-section';
 import { CastSection } from './cast-section';
@@ -24,7 +25,7 @@ import { RevealAfterSkeleton } from './reveal-after-skeleton';
 import { MyViewings } from './my-viewings';
 import { PageHeroProvider } from './page-hero-context';
 import { PublishedBackdrop } from './published-pictures';
-import { PageTrailers } from './page-trailers';
+import { PageFootage } from './page-footage';
 import { MovingBlocks } from './refresh/moving-blocks';
 import { PageRefresh } from './refresh/page-refresh';
 
@@ -57,7 +58,11 @@ export function MediaDetailsView({ view, locale, trackingState }: MediaDetailsVi
   const heroView = toHeroView(view);
 
   return (
-    <PageRefresh mediaItemId={view.mediaItemId} snapshot={toPageSnapshot(view)}>
+    <PageRefresh
+      mediaItemId={view.mediaItemId}
+      snapshot={toPageSnapshot(view)}
+      facts={toPageFacts(view)}
+    >
       <article className="flex flex-col gap-7 pb-10 md:gap-10">
         <RevealAfterSkeleton />
         <PageHeroProvider view={heroView}>
@@ -77,7 +82,13 @@ export function MediaDetailsView({ view, locale, trackingState }: MediaDetailsVi
             view={heroView}
             locale={locale}
             dict={dict}
-            backdrop={<PublishedBackdrop mediaItemId={view.mediaItemId} url={view.backdropUrl} />}
+            backdrop={
+              <PublishedBackdrop
+                mediaItemId={view.mediaItemId}
+                url={view.backdropUrl}
+                mobileUrl={view.mobileBackdropUrl}
+              />
+            }
             actions={
               <HeroActions
                 media={actionMediaOf(view, trackingState)}
@@ -85,39 +96,50 @@ export function MediaDetailsView({ view, locale, trackingState }: MediaDetailsVi
               />
             }
           />
-        </PageHeroProvider>
-        <MovingBlocks className="relative flex flex-col gap-7 px-4 md:grid md:grid-cols-[minmax(0,1fr)_20rem] md:gap-x-12 md:gap-y-12 md:px-0">
-          <div className="md:col-span-2">
-            <RatingsPanel view={view} locale={locale} />
-            <MyViewings media={reviewedMediaOf(view)} />
-          </div>
-          <div className="flex min-w-0 flex-col gap-7 md:gap-11 md:self-start">
-            <AboutSection media={reviewedMediaOf(view)} overview={view.overview} />
-            <PageTrailers mediaItemId={view.mediaItemId} pageTrailers={view.trailers} />
-            {view.credits.cast.length > 0 ? (
-              <CastSection
+          <MovingBlocks className="relative flex flex-col gap-7 px-4 md:grid md:grid-cols-[minmax(0,1fr)_20rem] md:gap-x-12 md:gap-y-12 md:px-0">
+            <div className="md:col-span-2">
+              <RatingsPanel view={view} locale={locale} />
+              <MyViewings media={reviewedMediaOf(view)} />
+            </div>
+            <div className="flex min-w-0 flex-col gap-7 md:gap-11 md:self-start">
+              <AboutSection
+                media={reviewedMediaOf(view)}
+                tagline={view.tagline}
+                overview={view.overview}
+              />
+              <PageFootage
                 mediaItemId={view.mediaItemId}
                 type={view.type}
                 slug={view.slug}
-                cast={view.credits.cast}
-                castCount={view.castCount}
-                locale={locale}
+                title={view.title}
+                pageTrailers={view.trailers}
+                stills={view.stills}
               />
-            ) : null}
-          </div>
-          <aside {...MOVING_BLOCK} className="md:self-start">
-            <FactsCard view={view} locale={locale} />
-          </aside>
-          <div {...MOVING_BLOCK} className="md:col-span-2">
-            <Suspense fallback={<ReviewsBoardSkeleton label={dict.common.loading} />}>
-              <AfterNavigationTransition>
-                <Reveal>
-                  <MediaReviewsSection media={reviewedMediaOf(view)} community={view.community} />
-                </Reveal>
-              </AfterNavigationTransition>
-            </Suspense>
-          </div>
-        </MovingBlocks>
+              {view.credits.cast.length > 0 ? (
+                <CastSection
+                  mediaItemId={view.mediaItemId}
+                  type={view.type}
+                  slug={view.slug}
+                  cast={view.credits.cast}
+                  castCount={view.castCount}
+                  locale={locale}
+                />
+              ) : null}
+            </div>
+            <aside {...MOVING_BLOCK} className="md:self-start">
+              <FactsCard view={view} locale={locale} />
+            </aside>
+            <div {...MOVING_BLOCK} className="md:col-span-2">
+              <Suspense fallback={<ReviewsBoardSkeleton label={dict.common.loading} />}>
+                <AfterNavigationTransition>
+                  <Reveal>
+                    <MediaReviewsSection media={reviewedMediaOf(view)} community={view.community} />
+                  </Reveal>
+                </AfterNavigationTransition>
+              </Suspense>
+            </div>
+          </MovingBlocks>
+        </PageHeroProvider>
       </article>
     </PageRefresh>
   );

@@ -30,17 +30,6 @@ export function formatMoney(amount: number, locale: Locale, dict: DetailsDiction
   return interpolate(inBillions ? dict.money.billions : dict.money.millions, { amount: shown });
 }
 
-export function formatDate(isoDate: string, locale: Locale): string | undefined {
-  const date = new Date(isoDate);
-  if (Number.isNaN(date.getTime())) return undefined;
-  return new Intl.DateTimeFormat(locale, {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(date);
-}
-
 export function watchingNowLabel(
   dict: Pick<Dictionary, 'details' | 'media'>,
   locale: Locale,

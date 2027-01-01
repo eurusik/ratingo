@@ -34,6 +34,13 @@ describe('movieJsonLd', () => {
     });
   });
 
+  it('gives the release day, or only the year when the day is not known', () => {
+    const released = { ...MOVIE, releaseDate: '1937-01-01' };
+    expect(movieJsonLd(released).datePublished).toBe('1937-01-01');
+    expect(movieJsonLd({ ...released, releaseDateYearOnly: true }).datePublished).toBe('1937');
+    expect(movieJsonLd({ ...MOVIE, releaseDate: null }).datePublished).toBeUndefined();
+  });
+
   it.each([0, 1])('leaves the rating out with only %i ratings', (communityRatingCount) => {
     const barelyRated = { ...MOVIE, stats: { ...MOVIE.stats, communityRatingCount } };
     expect(movieJsonLd(barelyRated as MovieDetails).aggregateRating).toBeUndefined();

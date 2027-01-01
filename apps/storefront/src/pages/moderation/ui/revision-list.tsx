@@ -3,9 +3,9 @@
 import type { ReactNode } from 'react';
 import { Skeleton } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
-import { PictureFrame, TrailerFrame } from '@/entities/fix';
+import { PictureFrame, TrailerFrame, isPictureField, pictureKindOf } from '@/entities/fix';
 import { useUserCard } from '@/entities/user';
-import type { Revision } from '@/shared/api';
+import type { ImageUrls, Revision } from '@/shared/api';
 import { moderationChangeRoute } from '@/shared/config';
 import { interpolateNodes, useTranslation } from '@/shared/i18n';
 import { formatMoment, useClientNow, usePendingWhileMoving } from '@/shared/lib';
@@ -43,17 +43,25 @@ export function RevisionListSkeleton() {
   );
 }
 
-function ChangedArt({ field, pictureAfter, trailer }: Revision) {
+function wideImageOf({ field, pictureAfter, still }: Revision): ImageUrls | undefined {
+  if (still) return still.image;
+  const isBackdrop = isPictureField(field) && pictureKindOf(field) === 'backdrop';
+  return isBackdrop ? pictureAfter?.image : undefined;
+}
+
+function ChangedArt({ revision }: { revision: Revision }) {
+  const { trailer } = revision;
   if (trailer) {
     return <TrailerFrame videoKey={trailer.key} sizes="72px" className="w-18 rounded-lg" />;
   }
-  if (field !== 'media.backdropPath' || !pictureAfter) return null;
+  const image = wideImageOf(revision);
+  if (!image) return null;
 
   return (
     <PictureFrame
-      key={pictureAfter.image.medium}
+      key={image.medium}
       kind="backdrop"
-      image={pictureAfter.image}
+      image={image}
       sizes="72px"
       className="w-18 rounded-lg"
     />
@@ -85,7 +93,7 @@ function RevisionRow({ revision, now }: { revision: Revision; now: number }) {
         identity={<span className="line-clamp-2">{revisionSummary(revision, dict, locale)}</span>}
         note={time ? interpolateNodes(copy.changes.byLine, { author, time }) : author}
         imageUrl={revision.title.poster?.medium}
-        trailingArt={<ChangedArt {...revision} />}
+        trailingArt={<ChangedArt revision={revision} />}
         status={revision.isReverted ? <RowStatus>{copy.changes.reverted}</RowStatus> : undefined}
       />
       {overlay}

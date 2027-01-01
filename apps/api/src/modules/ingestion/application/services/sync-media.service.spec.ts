@@ -8,6 +8,7 @@ import { EPISODE_ALIGNMENT_REPOSITORY } from '@/modules/ingestion/domain/reposit
 import { EPISODE_ALIGNMENT_METRICS_PORT } from '@/modules/ingestion/domain/ports/episode-alignment-metrics.port';
 import { INGESTION_QUEUE } from '@/modules/ingestion/ingestion.constants';
 import { SyncMediaService } from './sync-media.service';
+import { TitleStillsSyncService } from './title-stills-sync.service';
 import { EPISODE_ORIGINAL_TITLES_REPOSITORY } from '@/modules/ingestion/domain/repositories/episode-original-titles.repository.interface';
 import { EnglishTitleService } from './english-title.service';
 import { EpisodeMergeService } from './episode-merge.service';
@@ -47,6 +48,7 @@ describe('SyncMediaService', () => {
   let scoreCalculator: jest.Mocked<ScoreCalculatorService>;
   let normalizationService: jest.Mocked<NormalizationService>;
   let mediaRepository: any;
+  let titleStillsSync: { saveFetched: jest.Mock };
   let catalogEvaluator: any;
   let alignmentRepository: { find: jest.Mock; findShowId: jest.Mock; save: jest.Mock };
 
@@ -107,6 +109,8 @@ describe('SyncMediaService', () => {
       updateLastSyncedAt: jest.fn().mockResolvedValue(undefined),
     };
 
+    titleStillsSync = { saveFetched: jest.fn().mockResolvedValue(undefined) };
+
     const mockNormalizationService = {
       normalizeWatchProviders: jest.fn().mockResolvedValue({ offersCreated: 0, unmappedCount: 0 }),
     };
@@ -144,6 +148,7 @@ describe('SyncMediaService', () => {
         { provide: NormalizationService, useValue: mockNormalizationService },
         { provide: EventEmitter2, useValue: mockEventEmitter },
         { provide: MEDIA_REPOSITORY, useValue: mockMediaRepository },
+        { provide: TitleStillsSyncService, useValue: titleStillsSync },
         { provide: CLOCK_PORT, useValue: { now: jest.fn().mockReturnValue(new Date()) } },
         { provide: CATALOG_POLICY_EVALUATOR, useValue: mockCatalogEvaluator },
         {
@@ -165,6 +170,18 @@ describe('SyncMediaService', () => {
   });
 
   describe('syncMovie', () => {
+    it('should hand the fetched stills over with the stored title', async () => {
+      const stills = [{ path: '/still.jpg', width: 3840, height: 2160 }];
+      tmdbAdapter.getMovie.mockResolvedValue({ ...mockMedia, stills });
+
+      await service.syncMovie(550);
+
+      expect(titleStillsSync.saveFetched).toHaveBeenCalledWith(
+        expect.objectContaining({ stills, externalIds: mockMedia.externalIds }),
+        'media-item-1',
+      );
+    });
+
     it('should sync a movie successfully', async () => {
       tmdbAdapter.getMovie.mockResolvedValue({ ...mockMedia });
       traktAdapter.getMovieRatingsByTmdbId.mockResolvedValue({

@@ -7,6 +7,7 @@ import type { MediaType, Viewing } from '@/shared/api';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import {
   dismissUndoToasts,
+  formatCalendarDate,
   localDayKey,
   preloadWhenIdle,
   useClientNow,
@@ -14,7 +15,6 @@ import {
 } from '@/shared/lib';
 import { GrowingSlot } from '@/shared/ui';
 import type { ActionMedia } from '../model/action-media';
-import { formatDate } from '../model/details-format';
 import { useTitleStatus } from '../model/use-title-status';
 import { useViewingChanges } from '../model/use-viewing-changes';
 import { timeOnDay, viewingDay } from '../model/viewing-day';
@@ -58,7 +58,7 @@ function ViewingRow({ viewing, day, isLeaving, isArriving, onOpen }: ViewingRowP
             <span className="text-end text-sm font-semibold text-accent">{copy.setDate}</span>
           ) : (
             <span className="text-end text-sm font-semibold tabular-nums">
-              {formatDate(day, locale)}
+              {formatCalendarDate(day, locale)}
             </span>
           )}
           <ChevronRight aria-hidden className="size-4.5 text-muted" />

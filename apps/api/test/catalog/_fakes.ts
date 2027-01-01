@@ -252,10 +252,6 @@ export class FakeMovieRepository implements IMovieRepository {
     return;
   }
 
-  async updateReleaseDates(): Promise<void> {
-    return;
-  }
-
   async upsertDetails(): Promise<void> {
     return;
   }

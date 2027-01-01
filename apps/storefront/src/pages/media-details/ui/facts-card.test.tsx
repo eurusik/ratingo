@@ -43,6 +43,8 @@ const movie: MovieDetailsView = {
   },
   castCount: 0,
   trailers: [],
+  stills: { total: 0, items: [] },
+  isReleaseYearOnly: false,
   status: 'Released',
   releaseDate: '2024-02-29',
 };
@@ -92,7 +94,36 @@ describe('FactsCard', () => {
     render(<FactsCard view={movie} locale="uk" />);
 
     const labels = [...document.querySelectorAll('dt')].map((term) => term.textContent);
-    expect(labels).toEqual(['Статус', 'Режисура', 'Сценарій', 'Премʼєра']);
+    expect(labels).toEqual(['Статус', 'Режисура', 'Сценарій', 'Світова премʼєра']);
+  });
+
+  it('lists every known release day of a movie', () => {
+    render(
+      <FactsCard
+        view={{
+          ...movie,
+          releaseDate: '2024-02-27',
+          theatricalReleaseDate: '2024-02-29T00:00:00.000Z',
+          digitalReleaseDate: '2024-04-16',
+        }}
+        locale="uk"
+      />,
+    );
+
+    expect(valueOf('Світова премʼєра')).toHaveTextContent('27 лютого 2024 р.');
+    expect(valueOf('У кіно')).toHaveTextContent('29 лютого 2024 р.');
+    expect(valueOf('Онлайн')).toHaveTextContent('16 квітня 2024 р.');
+  });
+
+  it('names only the year when the day is not known', () => {
+    render(
+      <FactsCard
+        view={{ ...movie, releaseDate: '1937-01-01', year: 1937, isReleaseYearOnly: true }}
+        locale="uk"
+      />,
+    );
+
+    expect(valueOf('Світова премʼєра')).toHaveTextContent(/^1937$/);
   });
 
   it('shows the creators of a show and not its directors', () => {

@@ -1,0 +1,98 @@
+'use client';
+
+import type { ReactNode } from 'react';
+import {
+  EventBadge,
+  ExternalRatings,
+  MediaDetails,
+  VerdictChip,
+  type TrendingMedia,
+} from '@/entities/media';
+import { OwnScoreChip } from '@/entities/library';
+import { mediaRoute } from '@/shared/config';
+import { BackdropPicture, DownscaledBlur, ForwardLink } from '@/shared/ui';
+import { HERO_FRAME_CLASS } from './hero-frame';
+import { RankCorner } from './rank-corner';
+
+export interface HeroBannerMedia extends Omit<TrendingMedia, 'providers'> {
+  overview?: string;
+  mobileBackdropUrl?: string;
+}
+
+function HeroBackdrop({ hero }: { hero: HeroBannerMedia }) {
+  const { backdropUrl: url, mobileBackdropUrl: mobileUrl } = hero;
+  if (!url) return <span className="absolute inset-0 -z-10 bg-surface-secondary" />;
+
+  return (
+    <>
+      <BackdropPicture
+        url={url}
+        mobileUrl={mobileUrl}
+        className="-z-10 bg-surface-secondary object-top"
+        isPriority
+      />
+      <span
+        aria-hidden
+        className="absolute inset-0 -z-10 overflow-hidden [mask-image:linear-gradient(to_top,black_30%,transparent_65%)] md:[mask-image:linear-gradient(to_right,black_25%,transparent_55%)]"
+      >
+        <DownscaledBlur>
+          <BackdropPicture url={url} mobileUrl={mobileUrl} className="scale-110 object-top" />
+        </DownscaledBlur>
+      </span>
+    </>
+  );
+}
+
+interface HeroBannerProps {
+  hero: HeroBannerMedia;
+  label: string;
+  action?: ReactNode;
+  onOpen?: () => void;
+}
+
+export function HeroBanner({ hero, label, action, onOpen }: HeroBannerProps) {
+  return (
+    <section aria-labelledby="home-hero" className={HERO_FRAME_CLASS}>
+      <HeroBackdrop hero={hero} />
+      <span aria-hidden className="hero-fade md:hero-fade-side absolute inset-0 -z-10" />
+      <span
+        aria-hidden
+        className="absolute inset-x-0 top-0 -z-10 h-32 bg-linear-to-b from-background/70 to-transparent md:hidden"
+      />
+      <RankCorner />
+      {action ? <div className="absolute end-4 top-4 z-10 md:end-8 md:top-8">{action}</div> : null}
+      <div className="flex flex-col gap-2.5 px-4 pt-24 pb-5 md:max-w-xl md:px-8 md:pb-8">
+        {hero.event ? (
+          <div className="flex">
+            <EventBadge event={hero.event} />
+          </div>
+        ) : null}
+        <h2
+          id="home-hero"
+          className="text-3xl leading-tight font-extrabold tracking-tight text-balance md:text-5xl"
+        >
+          <ForwardLink
+            href={mediaRoute(hero.type, hero.slug)}
+            arrivingTitle={hero.title}
+            onClick={onOpen}
+            className="text-foreground no-underline outline-none after:absolute after:inset-0 after:transition-colors after:content-[''] hover:after:bg-foreground/5 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus md:after:rounded-3xl"
+          >
+            <span className="sr-only">{label}: </span>
+            {hero.title}
+          </ForwardLink>
+        </h2>
+        <p className="text-sm text-muted tabular-nums">
+          <MediaDetails media={hero} />
+        </p>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {hero.verdict ? <VerdictChip verdict={hero.verdict} /> : null}
+          <ExternalRatings imdbRating={hero.imdbRating} criticsPercent={hero.criticsPercent} />
+          <OwnScoreChip mediaItemId={hero.mediaItemId} />
+        </div>
+        {hero.overview ? (
+          <p className="line-clamp-3 text-sm text-foreground/85 md:text-base">{hero.overview}</p>
+        ) : null}
+      </div>
+    </section>
+  );
+}

@@ -109,6 +109,7 @@ export { ROW_STILL_HEIGHT_PX, StillFrame, type StillSize } from './still-frame/s
 export { ConfirmDialog, type ConfirmCopy } from './confirm-dialog/confirm-dialog';
 export { ResponsiveDialog } from './responsive-dialog/responsive-dialog';
 export { SECTION_COUNT, SectionHeader } from './section-header/section-header';
+export { SectionFooterButton } from './section-links/section-footer-button';
 export { SectionFooterLink } from './section-links/section-links';
 export { SectionError } from './section-error/section-error';
 export { SegmentedFilter, SegmentedFilterSkeleton } from './segmented-filter/segmented-filter';

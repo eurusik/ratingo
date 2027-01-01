@@ -10,9 +10,9 @@ import { loadReleaseList, loadTrendingList } from '../api/home-rails';
 import type { EpisodeRelease, PremiereRelease, UpcomingRelease } from '../model/home-feed';
 import { RELEASE_LISTS, TOP_TEN_LISTS, startRail } from '../model/rail-start';
 import { AnticipatedPremieres } from './anticipated-premieres';
-import { HeroBanner } from './hero-banner';
 import { HomeOutage } from './home-outage';
 import { HomeSectionError } from './home-section-error';
+import { LeadBanner } from './lead-banner';
 import { NewEpisodes } from './new-episodes';
 import { NewReleases } from './new-releases';
 import { TopTen } from './top-ten';
@@ -174,9 +174,9 @@ describe('NewReleases', () => {
   });
 });
 
-describe('HeroBanner', () => {
+describe('LeadBanner', () => {
   it('names the lead as number one and keeps its ratings next to the verdict', () => {
-    renderIn(<HeroBanner hero={{ ...ANDOR, imdbRating: 8.3 }} />, 'en');
+    renderIn(<LeadBanner hero={{ ...ANDOR, imdbRating: 8.3 }} />, 'en');
 
     expect(screen.getByRole('heading', { name: 'No. 1 right now: Андор' })).toBeInTheDocument();
     expect(screen.getByText('8.3')).toBeInTheDocument();
@@ -462,7 +462,7 @@ describe('opening a title from the home page', () => {
   it.each([
     [
       'home_hero',
-      <HeroBanner key="hero" hero={ANDOR} />,
+      <LeadBanner key="hero" hero={ANDOR} />,
       /Андор/,
       { media_type: 'show', position: 1 },
     ],

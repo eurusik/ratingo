@@ -141,25 +141,6 @@ describe('DrizzleMovieRepository', () => {
     });
   });
 
-  describe('updateReleaseDates', () => {
-    it('should update release dates', async () => {
-      const module: TestingModule = await setup();
-      repository = module.get(DrizzleMovieRepository);
-
-      await repository.updateReleaseDates('mid', { theatricalReleaseDate: new Date() });
-      expect(db.update).toHaveBeenCalled();
-      expect(updateChain.set).toHaveBeenCalled();
-      expect(updateChain.where).toHaveBeenCalled();
-    });
-
-    it('should throw DatabaseException on error', async () => {
-      const module: TestingModule = await setup({ reject: new Error('DB Error') });
-      repository = module.get(DrizzleMovieRepository);
-
-      await expect(repository.updateReleaseDates('mid', {})).rejects.toThrow(DatabaseException);
-    });
-  });
-
   describe('delegating queries', () => {
     it('findBySlug delegates to movieDetailsQuery', async () => {
       const module: TestingModule = await setup();

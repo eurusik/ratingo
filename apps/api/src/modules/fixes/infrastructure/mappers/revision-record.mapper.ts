@@ -11,11 +11,14 @@ import type {
   RevisionTitle,
 } from '@/modules/fixes/domain/entities/revision-record.entity';
 import {
+  isFactField,
   isPictureField,
+  isStillField,
   isTextField,
   isTrailerField,
 } from '@/modules/fixes/domain/policies/fix-field.registry';
 import { describeTrailerRevision } from '@/modules/fixes/domain/policies/revision-trailer.policy';
+import { describeStillRevision } from '@/modules/fixes/domain/policies/still-list.policy';
 
 import { toPictureKey, type PictureLanguages, type PictureReference } from '../stores/images.store';
 
@@ -51,7 +54,8 @@ export function toRevisionRecord(
   const isAfterOurs = valueAfter !== null;
   const before = revision.valueBefore;
   const after = isAfterOurs ? valueAfter : revision.sourceValue;
-  const toText = (text: string | null): string | null => (isTextField(field) ? text : null);
+  const toText = (text: string | null): string | null =>
+    isTextField(field) || isFactField(field) ? text : null;
   const toPicture = (path: string | null): RevisionPicture | null =>
     isPictureField(field) ? toRevisionPicture(path, { mediaItemId: title.id, languages }) : null;
   return {
@@ -69,6 +73,7 @@ export function toRevisionRecord(
     pictureAfter: toPicture(after),
     isAfterOurs,
     trailer: isTrailerField(field) ? describeTrailerRevision(revision) : null,
+    still: isStillField(field) ? describeStillRevision(revision) : null,
     actor: actor && { ...actor, isProfilePublic: actor.isProfilePublic ?? false },
     reason:
       reasonCode === null && reasonNote === null

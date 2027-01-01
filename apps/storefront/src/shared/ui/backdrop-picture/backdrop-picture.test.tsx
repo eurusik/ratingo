@@ -45,6 +45,24 @@ describe('BackdropPicture', () => {
     expect(wideSource()).toHaveAttribute('srcset', OTHER.replace('w1280', 'w1920'));
   });
 
+  it('gives phones their own picture and desktops the shared one', () => {
+    finishLoadingWith(1280);
+    const { image, wideSource } = renderBackdrop({ mobileUrl: OTHER });
+
+    expect(image).toHaveAttribute('src', OTHER);
+    expect(wideSource()).toHaveAttribute('srcset', WIDE);
+  });
+
+  it('never shows the phone picture on a desktop after the wide file fails', () => {
+    finishLoadingWith(1280);
+    const { image, wideSource } = renderBackdrop({ mobileUrl: OTHER });
+
+    fireEvent.error(image);
+
+    expect(wideSource()).toBeNull();
+    expect(image).toHaveAttribute('src', LARGE);
+  });
+
   it('falls back also when the wide file failed before the page came alive', () => {
     finishLoadingWith(0);
 
