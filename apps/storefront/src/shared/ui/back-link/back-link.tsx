@@ -3,7 +3,7 @@
 import type { MouseEvent, ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { isPlainClick, navigateBack } from '@/shared/lib';
+import { isPlainClick, navigateBack, staysOnPage } from '@/shared/lib';
 
 interface BackLinkProps {
   fallbackHref: string;
@@ -27,6 +27,7 @@ export function BackLink({
   const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
     onNavigate?.(event);
     if (event.defaultPrevented || !isPlainClick(event)) return;
+    if (staysOnPage(fallbackHref)) return;
     event.preventDefault();
     void navigateBack(router, fallbackHref, { returnsOnlyToFallback });
   };

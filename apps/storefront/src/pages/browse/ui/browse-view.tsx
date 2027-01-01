@@ -4,7 +4,7 @@ import { Suspense, use } from 'react';
 import { PosterGridSkeleton } from '@/entities/media';
 import { useTranslation } from '@/shared/i18n';
 import { useRefreshRetry } from '@/shared/lib';
-import { BackToTop, Reveal, SectionError } from '@/shared/ui';
+import { BackToTop, SwitchedReveal, SectionError } from '@/shared/ui';
 import { findBrowseCategory, type BrowseCategory } from '../model/browse-category';
 import { useCountLabel } from '../model/browse-labels';
 import {
@@ -165,7 +165,7 @@ export function BrowseView({ category, state, currentYear, firstPage }: BrowseVi
               onChange={changeFilters}
             />
             <Suspense fallback={<PosterGridSkeleton hasSidebar={category.isFilterable} />}>
-              <Reveal className="flex flex-col gap-3">
+              <SwitchedReveal className="flex flex-col gap-3">
                 <ResultsBody
                   category={category}
                   state={state}
@@ -174,7 +174,7 @@ export function BrowseView({ category, state, currentYear, firstPage }: BrowseVi
                   yearPresets={presets}
                   onChangeFilters={changeFilters}
                 />
-              </Reveal>
+              </SwitchedReveal>
             </Suspense>
           </>
         }

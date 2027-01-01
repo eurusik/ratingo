@@ -22,7 +22,7 @@ import {
   ForwardLink,
   ListSearch,
   MediaRow,
-  Reveal,
+  SwitchedReveal,
   RowCheckButton,
   type RowMenuItem,
   RowTextButton,
@@ -252,7 +252,7 @@ export function PlanList({ actions }: { actions: LibraryActions }) {
   };
 
   return (
-    <Reveal className="flex flex-1 flex-col gap-3">
+    <SwitchedReveal className="flex flex-1 flex-col gap-3">
       <ListSearch
         label={dict.my.plan.searchLabel}
         placeholder={dict.my.plan.search}
@@ -300,6 +300,6 @@ export function PlanList({ actions }: { actions: LibraryActions }) {
         rearmKey={reveal.shownCount}
         onMore={reveal.showMore}
       />
-    </Reveal>
+    </SwitchedReveal>
   );
 }

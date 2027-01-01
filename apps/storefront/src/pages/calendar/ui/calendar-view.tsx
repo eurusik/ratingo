@@ -4,7 +4,7 @@ import { useCallback, useMemo, useRef, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { useTranslation } from '@/shared/i18n';
 import { useClientNow } from '@/shared/lib';
-import { Reveal, StatusBarBackdrop } from '@/shared/ui';
+import { SwitchedReveal, StatusBarBackdrop } from '@/shared/ui';
 import { useRememberedFlag } from '../lib/remembered-flag';
 import { dayAnchor } from '../lib/day-anchor';
 import { revealSection } from '../lib/reveal-section';
@@ -104,14 +104,14 @@ function CalendarBody({
   );
 
   const notice = weekNotice(week, { onShowAll, onNextWeek, onPremiereWeek, onEpisodeWeek });
-  if (notice) return <Reveal className={NOTICE_AREA}>{notice}</Reveal>;
+  if (notice) return <SwitchedReveal className={NOTICE_AREA}>{notice}</SwitchedReveal>;
   if (!layout || !context || week.isFindingNextEpisode) {
     return <CalendarListSkeleton label={dict.common.loading} type={week.type} />;
   }
 
   return (
     <CalendarProvider value={context}>
-      <Reveal className="flex flex-1 flex-col">
+      <SwitchedReveal className="flex flex-1 flex-col">
         {layout.past.length > 0 ? (
           <PastDays days={layout.past} isOpen={isPastOpen} onOpenChange={onPastOpenChange} />
         ) : null}
@@ -132,7 +132,7 @@ function CalendarBody({
             />
           </div>
         ) : null}
-      </Reveal>
+      </SwitchedReveal>
     </CalendarProvider>
   );
 }
