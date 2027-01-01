@@ -113,6 +113,12 @@ export function parsePersonParam(param: string): PersonParam | null {
   return { tmdbId, slug: match[2] ?? '' };
 }
 
+export function personIdOfPath(pathname: string): number | null {
+  if (!isPersonPath(pathname)) return null;
+  const [param] = pathname.slice(`${PEOPLE_ROUTE}/`.length).split('/');
+  return parsePersonParam(param)?.tmdbId ?? null;
+}
+
 export const MY_ROUTE = '/my';
 
 export const MY_LIST_PARAM = 'list';

@@ -11,6 +11,7 @@ export type ArrivingTitle = Omit<TitleNames, 'originalLanguage'>;
 interface PendingArrival {
   path: string;
   imageUrl: string | null;
+  picture?: HTMLImageElement;
   title: ArrivingTitle | null;
 }
 
@@ -64,6 +65,21 @@ export function nameArtOfLink(link: Element, title?: string): HTMLElement | null
 
 export function pendingArtImageFor(path: string): string | null {
   return pendingArrival?.path === path ? pendingArrival.imageUrl : null;
+}
+
+function pictureOf(imageUrl: string): HTMLImageElement {
+  const picture = new Image();
+  picture.alt = '';
+  picture.decoding = 'sync';
+  picture.className = 'size-full object-cover';
+  picture.src = imageUrl;
+  return picture;
+}
+
+export function pendingArtPictureFor(path: string): HTMLImageElement | null {
+  if (pendingArrival?.path !== path || !pendingArrival.imageUrl) return null;
+  pendingArrival.picture ??= pictureOf(pendingArrival.imageUrl);
+  return pendingArrival.picture;
 }
 
 export function rememberArrivingTitle(path: string, arriving: ArrivingTitle): void {

@@ -1,10 +1,9 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
-import Image from 'next/image';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { cn } from '@ratingo/web-core/lib';
-import { onNavigationTransitionEnd, pendingArtImageFor } from '@/shared/lib';
+import { onNavigationTransitionEnd, pendingArtPictureFor } from '@/shared/lib';
 
 interface ArrivingArtProps {
   fallback?: ReactNode;
@@ -13,27 +12,26 @@ interface ArrivingArtProps {
 
 export function ArrivingArt({ fallback = null, fadesAfterArrival = false }: ArrivingArtProps) {
   const pathname = usePathname() ?? '';
-  const [imageUrl] = useState(() => pendingArtImageFor(pathname));
+  const [picture] = useState(() => pendingArtPictureFor(pathname));
   const [hasArrived, setHasArrived] = useState(false);
+  const frame = useRef<HTMLSpanElement>(null);
+
+  useLayoutEffect(() => {
+    if (picture) frame.current?.append(picture);
+  }, [picture]);
 
   useEffect(() => {
-    if (!fadesAfterArrival || !imageUrl) return;
+    if (!fadesAfterArrival || !picture) return;
     return onNavigationTransitionEnd(() => setHasArrived(true));
-  }, [fadesAfterArrival, imageUrl]);
+  }, [fadesAfterArrival, picture]);
 
-  if (!imageUrl) return fallback;
+  if (!picture) return fallback;
 
   return (
-    <Image
-      src={imageUrl}
-      alt=""
-      fill
-      unoptimized
-      loading="eager"
-      decoding="sync"
-      sizes="240px"
+    <span
+      ref={frame}
       className={cn(
-        'object-cover',
+        'absolute inset-0 block',
         fadesAfterArrival &&
           'pointer-events-none transition-opacity duration-500 ease-out motion-reduce:transition-none',
         hasArrived && 'opacity-0',

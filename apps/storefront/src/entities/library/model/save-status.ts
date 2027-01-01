@@ -18,14 +18,22 @@ export function isSaved(status: MediaSaveStatus): boolean {
   return status.isForLater || status.isConsidering;
 }
 
-export function useSaveStatus(mediaItemId: string): MediaSaveStatus {
+function useSaveStatusQuery(mediaItemId: string) {
   const { isAuthenticated } = useAuth();
-  const { data } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: saveStatusKey(mediaItemId),
     queryFn: async () => (await saveStatusLoader.load(mediaItemId)) ?? NOT_SAVED,
     enabled: isAuthenticated,
   });
-  return isAuthenticated ? (data ?? NOT_SAVED) : NOT_SAVED;
+  return { status: isAuthenticated ? (data ?? NOT_SAVED) : NOT_SAVED, isLoading };
+}
+
+export function useSaveStatus(mediaItemId: string): MediaSaveStatus {
+  return useSaveStatusQuery(mediaItemId).status;
+}
+
+export function useIsSaveStatusLoading(mediaItemId: string): boolean {
+  return useSaveStatusQuery(mediaItemId).isLoading;
 }
 
 export interface LibraryStore {

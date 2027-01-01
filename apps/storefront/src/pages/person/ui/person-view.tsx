@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import { useFollowingState } from '@/entities/person';
 import type { PersonPage } from '@/shared/api';
-import { Reveal } from '@/shared/ui';
+import { GrowingSlot, Reveal } from '@/shared/ui';
 import { filmographyGroups } from '../model/filmography-groups';
 import { isDeceased, personBio, personIdentity } from '../model/person-identity';
 import { usePersonPage } from '../model/use-person-page';
@@ -23,8 +23,14 @@ import { StubFilmography } from './stub-filmography';
 const NOTHING_COMING_UP: PersonPage['comingUp'] = [];
 
 function progressSlotView(slot: ProgressSlot) {
-  if (slot.kind === 'loading') return <ProgressCardSkeleton />;
-  if (slot.kind !== 'ready') return null;
+  if (slot.kind === 'hidden') return null;
+  if (slot.kind !== 'ready') {
+    return (
+      <GrowingSlot isOpen={slot.kind === 'loading'}>
+        <ProgressCardSkeleton />
+      </GrowingSlot>
+    );
+  }
   return (
     <Reveal>
       <ProgressCard summary={slot.summary} />
@@ -54,7 +60,7 @@ export function PersonView({ initialPerson, today, loadedAt }: PersonViewProps) 
   const startGroup = groups[0]?.group;
   const following = useFollowingState(person.tmdbId);
   const isFollowing = following === 'following';
-  const progress = usePersonProgress(person.tmdbId, comingUp);
+  const progress = usePersonProgress(person, comingUp);
   useTrackProgressView(person.tmdbId, progress);
 
   return (

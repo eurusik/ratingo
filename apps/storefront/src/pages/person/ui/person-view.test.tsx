@@ -4,6 +4,7 @@ import { useAuth } from '@ratingo/web-core/auth';
 import { peopleApi } from '@/shared/api';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
 import { creditFixture, imageFixture, personFixture } from '../model/person-fixtures.testing';
+import { personProgressKey } from '../model/use-person-progress';
 import { PersonSkeleton } from './person-skeleton';
 import { PersonView } from './person-view';
 
@@ -34,13 +35,23 @@ function signIn(isAuthenticated: boolean) {
     .mockReturnValue({ isAuthenticated, isLoading: false } as ReturnType<typeof useAuth>);
 }
 
-function renderView(person = personFixture()) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function renderView(
+  person = personFixture(),
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+) {
   render(
     <QueryClientProvider client={client}>
       <I18nProvider locale="uk" dictionary={getDictionary('uk')}>
         <PersonView initialPerson={person} today="2026-12-10" loadedAt={Date.now()} />
       </I18nProvider>
+    </QueryClientProvider>,
+  );
+}
+
+function renderSkeleton() {
+  return render(
+    <QueryClientProvider client={new QueryClient()}>
+      <PersonSkeleton label="Завантаження…" />
     </QueryClientProvider>,
   );
 }
@@ -66,7 +77,7 @@ describe('PersonView', () => {
   });
 
   it('fades the texts in and leaves the photo that has just arrived in place', () => {
-    const animate = jest.fn();
+    const animate = jest.fn(() => ({ pause: jest.fn(), play: jest.fn() }));
     Object.defineProperty(HTMLElement.prototype, 'animate', { value: animate, configurable: true });
     renderView(personFixture({ profile: imageFixture('/photo.jpg') }));
     const faded = animate.mock.contexts as HTMLElement[];
@@ -385,17 +396,33 @@ describe('progress slot', () => {
           .mocked(peopleApi.getProgress)
           .mockResolvedValue({ groups: [], mainGroup: null, nextToWatch: null }),
     ],
-  ])('leaves no progress column when %s', async (_case, arrange) => {
+  ])('folds the placeholder away smoothly when %s', async (_case, arrange) => {
     arrange();
     renderView();
+    const slot = document.querySelector('[data-person-block="progress"] > div');
+    expect(slot).toHaveAttribute('aria-hidden', 'false');
 
-    await waitFor(() => expect(peopleApi.getProgress).toHaveBeenCalled());
-    await waitFor(() =>
-      expect(document.querySelector('[data-person-block="progress"]')).toBeNull(),
-    );
-    expect(
-      document.querySelector('[data-person-block="hero"] > div:last-child')?.className,
-    ).not.toContain('progress_progress');
+    await waitFor(() => expect(slot).toHaveAttribute('aria-hidden', 'true'));
+    expect(slot).toBeInTheDocument();
+  });
+
+  it('leaves no progress column when the page already knows that there is nothing to count', () => {
+    const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+    client.setQueryData(personProgressKey(137427), {
+      groups: [],
+      mainGroup: null,
+      nextToWatch: null,
+    });
+    renderView(personFixture(), client);
+
+    expect(document.querySelector('[data-person-block="progress"]')).toBeNull();
+  });
+
+  it('shows no placeholder for a person without a filmography', () => {
+    jest.mocked(peopleApi.getProgress).mockReturnValue(new Promise(() => {}));
+    renderView(personFixture({ groups: [], defaultGroup: null, credits: [] }));
+
+    expect(document.querySelector('[data-person-block="progress"]')).toBeNull();
   });
 });
 
@@ -404,7 +431,7 @@ describe('PersonSkeleton parity with PersonView', () => {
   afterEach(() => jest.clearAllMocks());
 
   it('draws the same blocks, hero grid and filmography head as a guest page with one role', () => {
-    const { container: skeleton } = render(<PersonSkeleton label="Завантаження…" />);
+    const { container: skeleton } = renderSkeleton();
     const skeletonBlocks = blocksOf(skeleton);
     const skeletonGrid = skeleton.querySelector(
       '[data-person-block="hero"] > div:last-child',
@@ -467,7 +494,7 @@ describe('desktop hero order', () => {
   });
 
   it('keeps the same order in the skeleton', () => {
-    const { container } = render(<PersonSkeleton label="Завантаження…" />);
+    const { container } = renderSkeleton();
     const skeletonGrid = container.querySelector('[data-person-block="hero"] > div:last-child');
 
     expect(heroAreasOf(container)).toEqual(['title', 'actions', 'bio']);
@@ -481,7 +508,7 @@ describe('desktop back link', () => {
   it('opens the page with a back link and keeps room for it in the skeleton', () => {
     signIn(false);
     renderView();
-    const { container } = render(<PersonSkeleton label="Завантаження" />);
+    const { container } = renderSkeleton();
 
     const hero = document.querySelector('[data-person-block="hero"]') as HTMLElement;
     const back = within(hero).getByRole('link', { name: 'Назад' });

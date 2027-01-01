@@ -1,13 +1,21 @@
 'use client';
 
-import { useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMemo, useState } from 'react';
+import { skipToken, useQuery } from '@tanstack/react-query';
 import { MY_PEOPLE_KEY, orderCreditGroups, useCanReadPeople } from '@/entities/person';
-import { peopleApi, type CreditGroup, type PersonCredit, type PersonProgress } from '@/shared/api';
+import {
+  peopleApi,
+  type CreditGroup,
+  type PersonCredit,
+  type PersonPage,
+  type PersonProgress,
+} from '@/shared/api';
+import { personIdOfPath } from '@/shared/config';
+import { usePendingWhileMoving } from '@/shared/lib';
 
 const PROGRESS_FRESH_MS = 60 * 1000;
 
-export function personProgressKey(tmdbId: number) {
+export function personProgressKey(tmdbId: number | null) {
   return [...MY_PEOPLE_KEY, 'progress', tmdbId] as const;
 }
 
@@ -94,24 +102,46 @@ export function summarizeProgress(
 }
 
 export type ProgressSlot =
-  { kind: 'hidden' } | { kind: 'loading' } | { kind: 'ready'; summary: ProgressSummary };
+  | { kind: 'hidden' }
+  | { kind: 'loading' }
+  | { kind: 'folded' }
+  | { kind: 'ready'; summary: ProgressSummary };
 
 const HIDDEN: ProgressSlot = { kind: 'hidden' };
 
 const LOADING: ProgressSlot = { kind: 'loading' };
 
-export function usePersonProgress(tmdbId: number, comingUp: readonly PersonCredit[]): ProgressSlot {
+const FOLDED: ProgressSlot = { kind: 'folded' };
+
+function useProgressQuery(tmdbId: number | null) {
   const canRead = useCanReadPeople();
   const { data, isPending } = useQuery({
     queryKey: personProgressKey(tmdbId),
-    queryFn: () => peopleApi.getProgress(tmdbId),
+    queryFn: tmdbId === null ? skipToken : () => peopleApi.getProgress(tmdbId),
     enabled: canRead,
     staleTime: PROGRESS_FRESH_MS,
   });
+  return { canRead, data, isPending };
+}
+
+export function useWarmPersonProgress(pathname: string): void {
+  useProgressQuery(personIdOfPath(pathname));
+}
+
+export function usePersonProgress(
+  { tmdbId, groups }: Pick<PersonPage, 'tmdbId' | 'groups'>,
+  comingUp: readonly PersonCredit[],
+): ProgressSlot {
+  const { canRead, data, isPending } = useProgressQuery(tmdbId);
+  const isLoading = usePendingWhileMoving(canRead && isPending && groups.length > 0);
+  const [hadPlaceholder, setHadPlaceholder] = useState(isLoading);
+  if (isLoading && !hadPlaceholder) setHadPlaceholder(true);
+
   return useMemo(() => {
     if (!canRead) return HIDDEN;
-    if (!data) return isPending ? LOADING : HIDDEN;
-    const summary = summarizeProgress(data, comingUp);
-    return summary ? { kind: 'ready', summary } : HIDDEN;
-  }, [canRead, data, isPending, comingUp]);
+    if (isLoading) return LOADING;
+    const summary = data && summarizeProgress(data, comingUp);
+    if (summary) return { kind: 'ready', summary };
+    return hadPlaceholder ? FOLDED : HIDDEN;
+  }, [canRead, data, isLoading, hadPlaceholder, comingUp]);
 }

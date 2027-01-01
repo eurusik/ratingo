@@ -145,6 +145,8 @@ export {
   nameArtOfLink,
   onNavigationTransitionEnd,
   pendingArtImageFor,
+  pendingArtPictureFor,
+  fadeInOncePainted,
   usePendingWhileMoving,
   pendingTitleFor,
   previousRoutePath,

@@ -5,7 +5,7 @@ import { Bell } from 'lucide-react';
 import { useAuth } from '@ratingo/web-core/auth';
 import { cn } from '@ratingo/web-core/lib';
 import { unpackSeasons, type PackedSeason } from '@/entities/episode';
-import { isSaved, useSaveStatus } from '@/entities/library';
+import { isSaved, useIsSaveStatusLoading, useSaveStatus } from '@/entities/library';
 import { useSeasonsWithPublishedTitles } from '@/features/fix-text';
 import { ReminderToggle, type ReminderTrigger } from '@/features/media-reminder';
 import { SaveToWatchCta, WantToWatchButton } from '@/features/save-to-library';
@@ -51,10 +51,12 @@ function MovieActions({ media }: { media: ActionMedia }) {
   const rating = useRateMedia(media);
   const status = useTitleStatus(media);
   const isInPlan = isSaved(useSaveStatus(media.mediaItemId));
+  const isSaveStatusLoading = useIsSaveStatusLoading(media.mediaItemId);
+  const isResolving = rating.isResolving || isSaveStatusLoading;
   const isWatched = rating.rating !== null || status === 'watched';
-  const isPlannedAgain = isWatched && isInPlan && !rating.isResolving;
+  const isPlannedAgain = isWatched && isInPlan && !isResolving;
 
-  const rate = rating.isResolving ? (
+  const rate = isResolving ? (
     <MovieActionsSkeleton key="rate" isWatched={isWatched} className="basis-full md:basis-auto" />
   ) : (
     <RatingDialog
@@ -92,7 +94,7 @@ function MovieActions({ media }: { media: ActionMedia }) {
 
   return (
     <Reveal
-      isEnabled={!rating.isResolving}
+      isEnabled={!isResolving}
       className={cn(
         'flex flex-wrap items-end gap-x-2.5 md:items-center md:pb-0',
         isPlannedAgain && 'pb-1',
@@ -103,11 +105,11 @@ function MovieActions({ media }: { media: ActionMedia }) {
           <WatchAgainButton media={media} />
         </Reveal>
       ) : null}
-      {isWatched || rating.isResolving ? null : (
+      {isWatched || isResolving ? null : (
         <WantToWatchButton media={media} className="flex-1 md:flex-none" />
       )}
       {isPlannedAgain ? [rewatch, rate] : [rate, rewatch]}
-      {rating.isResolving ? <MoreMenuSkeleton /> : <DesktopMoreMenu media={media} />}
+      {isResolving ? <MoreMenuSkeleton /> : <DesktopMoreMenu media={media} />}
     </Reveal>
   );
 }
