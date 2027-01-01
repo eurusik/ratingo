@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MOVING_BLOCK } from '@/pages/media-details/model/refresh/moving-block';
-import { MovingBlocks } from './moving-blocks';
+import { MovingBlocks, useExpectShift } from './moving-blocks';
 
 let mockIsArriving = false;
 jest.mock('./page-refresh', () => ({ useIsRefreshArriving: () => mockIsArriving }));
@@ -24,6 +24,14 @@ function Page({ blocks }: { blocks: string[] }) {
         <section key={id} {...MOVING_BLOCK} data-testid={id} />
       ))}
     </MovingBlocks>
+  );
+}
+
+function Announcer() {
+  return (
+    <button type="button" onClick={useExpectShift()}>
+      Змінити
+    </button>
   );
 }
 
@@ -114,6 +122,25 @@ describe('MovingBlocks', () => {
     act(() => resize());
 
     expect(animate).not.toHaveBeenCalled();
+  });
+
+  it('slides the blocks once when a part of the page announced its own change', () => {
+    render(
+      <MovingBlocks className="">
+        <Announcer />
+        <div {...MOVING_BLOCK} data-testid="cast" />
+      </MovingBlocks>,
+    );
+    act(() => resize());
+
+    fireEvent.click(screen.getByRole('button'));
+    tops.cast = 344;
+    act(() => resize());
+    tops.cast = 388;
+    act(() => resize());
+
+    expect(animate).toHaveBeenCalledTimes(1);
+    expect(animate.mock.contexts[0]).toBe(screen.getByTestId('cast'));
   });
 
   it('does not move what the browser already kept in place', () => {

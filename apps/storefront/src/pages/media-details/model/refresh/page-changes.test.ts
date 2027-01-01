@@ -18,6 +18,7 @@ const base = {
   castCount: 0,
   trailers: [{ key: 'old', title: 'Трейлер', language: 'uk' }],
   stills: { total: 0, items: [] },
+  isReleaseYearOnly: false,
 };
 
 const episodes = (count: number) =>

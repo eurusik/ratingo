@@ -8,22 +8,28 @@ import { DetailsSection } from './details-section';
 
 interface AboutSectionProps {
   media: { mediaItemId: string; type: MediaType };
+  tagline?: string;
   overview?: string;
 }
 
-export function AboutSection({ media, overview }: AboutSectionProps) {
+export function AboutSection({ media, tagline, overview }: AboutSectionProps) {
   const { dict } = useTranslation();
   const text = usePublishedValue(media, 'media.overview', overview);
-  if (!text) return null;
+  if (!text && !tagline) return null;
 
   return (
     <DetailsSection id="details-about" title={dict.details.about[media.type]}>
-      <ClampedText
-        id="details-overview"
-        text={text}
-        moreLabel={dict.details.about.more}
-        lessLabel={dict.details.about.less}
-      />
+      {tagline ? (
+        <p className="text-[15px] leading-snug text-muted md:text-base">{tagline}</p>
+      ) : null}
+      {text ? (
+        <ClampedText
+          id="details-overview"
+          text={text}
+          moreLabel={dict.details.about.more}
+          lessLabel={dict.details.about.less}
+        />
+      ) : null}
     </DetailsSection>
   );
 }

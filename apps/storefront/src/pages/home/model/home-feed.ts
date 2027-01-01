@@ -47,6 +47,7 @@ export async function isCatalogFilling(
 
 export interface HeroMedia extends TrendingMedia {
   overview?: string;
+  mobileBackdropUrl?: string;
 }
 
 export interface HomeHero {
@@ -73,6 +74,7 @@ function toHeroMedia(item: HomeItem): HeroMedia {
   return {
     ...fromHomeItem(item),
     backdropUrl: item.backdrop.large,
+    mobileBackdropUrl: item.mobileBackdrop?.large,
     overview: item.overview ?? undefined,
   };
 }

@@ -15,17 +15,25 @@ const HERO_POSTER_WIDTHS = ['w185', 'w342', 'w500'] as const;
 interface PublishedBackdropProps {
   mediaItemId: string;
   url?: string;
+  mobileUrl?: string;
 }
 
-export function PublishedBackdrop({ mediaItemId, url }: PublishedBackdropProps) {
+export function PublishedBackdrop({ mediaItemId, url, mobileUrl }: PublishedBackdropProps) {
   const pathname = usePathname() ?? '';
   const [tappedImageUrl] = useState(() => pendingArtImageFor(pathname));
   const backdropUrl = usePublishedPicture(mediaItemId, 'media.backdropPath', url)(url, 'w1280');
   const isSamePicture =
-    tappedImageUrl !== null && tmdbPathOf(tappedImageUrl) === tmdbPathOf(backdropUrl);
+    tappedImageUrl !== null &&
+    [backdropUrl, mobileUrl ?? backdropUrl].every(
+      (shownUrl) => tmdbPathOf(tappedImageUrl) === tmdbPathOf(shownUrl),
+    );
 
   return (
-    <HeroBackdrop url={backdropUrl} placeholderUrl={isSamePicture ? tappedImageUrl : undefined} />
+    <HeroBackdrop
+      url={backdropUrl}
+      mobileUrl={mobileUrl}
+      placeholderUrl={isSamePicture ? tappedImageUrl : undefined}
+    />
   );
 }
 

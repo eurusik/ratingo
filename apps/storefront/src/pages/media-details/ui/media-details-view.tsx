@@ -77,7 +77,13 @@ export function MediaDetailsView({ view, locale, trackingState }: MediaDetailsVi
             view={heroView}
             locale={locale}
             dict={dict}
-            backdrop={<PublishedBackdrop mediaItemId={view.mediaItemId} url={view.backdropUrl} />}
+            backdrop={
+              <PublishedBackdrop
+                mediaItemId={view.mediaItemId}
+                url={view.backdropUrl}
+                mobileUrl={view.mobileBackdropUrl}
+              />
+            }
             actions={
               <HeroActions
                 media={actionMediaOf(view, trackingState)}
@@ -92,7 +98,11 @@ export function MediaDetailsView({ view, locale, trackingState }: MediaDetailsVi
             <MyViewings media={reviewedMediaOf(view)} />
           </div>
           <div className="flex min-w-0 flex-col gap-7 md:gap-11 md:self-start">
-            <AboutSection media={reviewedMediaOf(view)} overview={view.overview} />
+            <AboutSection
+              media={reviewedMediaOf(view)}
+              tagline={view.tagline}
+              overview={view.overview}
+            />
             <PageFootage
               mediaItemId={view.mediaItemId}
               type={view.type}

@@ -29,6 +29,7 @@ const movie: MovieDetailsView = {
   castCount: 0,
   trailers: [],
   stills: { total: 0, items: [] },
+  isReleaseYearOnly: false,
 };
 
 function inUkrainian(ui: ReactNode) {

@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { formatReleaseDate } from '@/entities/media';
 import { formatCount, interpolate, type Locale } from '@/shared/i18n';
 import { formatRuntime } from '../model/details-format';
@@ -51,14 +52,22 @@ export function IdentityLine(props: IdentityLineProps) {
   const length = lengthOf(props);
   const showStatus = view.type === 'show' ? view.status : undefined;
   const genres = view.genres.join(', ');
+  const numbers = [
+    view.year ? { key: 'year', value: view.year } : null,
+    length ? { key: 'length', value: <FreshNumber {...length} /> } : null,
+    view.ageRating ? { key: 'age', value: view.ageRating } : null,
+  ].filter((part) => part !== null);
 
   return (
     <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center md:gap-x-3">
       <p className="text-[15px] leading-snug font-medium text-foreground/90 tabular-nums [text-shadow:0_0_12px_color-mix(in_oklab,var(--background)_80%,transparent)] md:text-lg">
-        {view.year}
-        {view.year && length ? ' · ' : null}
-        {length ? <FreshNumber {...length} /> : null}
-        {(view.year || length) && genres ? (
+        {numbers.map(({ key, value }, index) => (
+          <Fragment key={key}>
+            {index > 0 ? ' · ' : null}
+            {value}
+          </Fragment>
+        ))}
+        {numbers.length > 0 && genres ? (
           <>
             <br className="md:hidden" />
             <span className="hidden md:inline"> · </span>

@@ -26,11 +26,15 @@ interface DetailsBase extends TitleNames {
   mediaItemId: string;
   slug: string;
   overview?: string;
+  tagline?: string;
+  ageRating?: string;
   posterUrl?: string;
   posterPlaceholderUrl?: string;
   backdropUrl?: string;
+  mobileBackdropUrl?: string;
   year?: number;
   releaseDate?: string;
+  isReleaseYearOnly: boolean;
   genres: string[];
   score?: number;
   verdict?: RatingVerdict;
@@ -56,6 +60,8 @@ export interface MovieDetailsView extends DetailsBase {
   runtimeMinutes?: number;
   status?: MovieStatus;
   upcomingRelease?: UpcomingReleaseDate;
+  theatricalReleaseDate?: string;
+  digitalReleaseDate?: string;
   budget?: number;
   revenue?: number;
 }
@@ -95,11 +101,15 @@ function toBase(media: MovieDetails | ShowDetails): DetailsBase {
     originalLanguage: media.originalLanguage,
     englishTitle: media.englishTitle,
     overview: media.overview?.trim() || undefined,
+    tagline: media.tagline?.trim() || undefined,
+    ageRating: media.ageRating ?? undefined,
     posterUrl: media.poster?.medium,
     posterPlaceholderUrl: media.poster?.small,
     backdropUrl: media.backdrop?.large,
+    mobileBackdropUrl: media.mobileBackdrop?.large,
     year: yearFromDate(media.releaseDate),
     releaseDate: media.releaseDate ?? undefined,
+    isReleaseYearOnly: media.releaseDateYearOnly ?? false,
     genres: (media.genres ?? []).map((genre) => genre.name),
     score,
     verdict: score === undefined ? undefined : ratingVerdict(score),
@@ -115,10 +125,6 @@ function toBase(media: MovieDetails | ShowDetails): DetailsBase {
   };
 }
 
-type MovieReleaseDates = Partial<
-  Record<'theatricalReleaseDate' | 'digitalReleaseDate', string | null>
->;
-
 const UNRELEASED_STATUSES: ReadonlySet<MovieStatus> = new Set([
   'Rumored',
   'Planned',
@@ -126,7 +132,7 @@ const UNRELEASED_STATUSES: ReadonlySet<MovieStatus> = new Set([
   'Post Production',
 ]);
 
-function isReleaseDateUnknown(movie: MovieDetails & MovieReleaseDates): boolean {
+function isReleaseDateUnknown(movie: MovieDetails): boolean {
   const hasDate = Boolean(
     movie.releaseDate || movie.theatricalReleaseDate || movie.digitalReleaseDate,
   );
@@ -138,9 +144,7 @@ function upcomingKind(isDated: boolean, isUndated: boolean): UpcomingKind | unde
   return isUndated ? 'undated' : undefined;
 }
 
-function upcomingReleaseOf(
-  movie: MovieDetails & MovieReleaseDates,
-): UpcomingReleaseDate | undefined {
+function upcomingReleaseOf(movie: MovieDetails): UpcomingReleaseDate | undefined {
   if (movie.releaseStatus !== 'upcoming') return undefined;
   if (movie.theatricalReleaseDate) return { date: movie.theatricalReleaseDate, kind: 'theatrical' };
   if (movie.digitalReleaseDate) return { date: movie.digitalReleaseDate, kind: 'digital' };
@@ -155,6 +159,8 @@ export function fromMovieDetails(movie: MovieDetails): MovieDetailsView {
     runtimeMinutes: positiveNumber(movie.runtime),
     status: movie.status ?? undefined,
     upcomingRelease,
+    theatricalReleaseDate: movie.theatricalReleaseDate ?? undefined,
+    digitalReleaseDate: movie.digitalReleaseDate ?? undefined,
     upcoming: upcomingKind(Boolean(upcomingRelease), isReleaseDateUnknown(movie)),
     budget: positiveNumber(movie.budget),
     revenue: positiveNumber(movie.revenue),

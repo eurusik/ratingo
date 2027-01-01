@@ -12,18 +12,23 @@ import { HERO_FRAME_CLASS } from './hero-frame';
 import { RankCorner } from './rank-corner';
 
 function HeroBackdrop({ hero }: { hero: HeroMedia }) {
-  const url = hero.backdropUrl;
+  const { backdropUrl: url, mobileBackdropUrl: mobileUrl } = hero;
   if (!url) return <span className="absolute inset-0 -z-10 bg-surface-secondary" />;
 
   return (
     <>
-      <BackdropPicture url={url} className="-z-10 bg-surface-secondary object-top" isPriority />
+      <BackdropPicture
+        url={url}
+        mobileUrl={mobileUrl}
+        className="-z-10 bg-surface-secondary object-top"
+        isPriority
+      />
       <span
         aria-hidden
         className="absolute inset-0 -z-10 overflow-hidden [mask-image:linear-gradient(to_top,black_30%,transparent_65%)] md:[mask-image:linear-gradient(to_right,black_25%,transparent_55%)]"
       >
         <DownscaledBlur>
-          <BackdropPicture url={url} className="scale-110 object-top" />
+          <BackdropPicture url={url} mobileUrl={mobileUrl} className="scale-110 object-top" />
         </DownscaledBlur>
       </span>
     </>

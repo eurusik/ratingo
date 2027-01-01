@@ -9,6 +9,7 @@ type SharedField =
   | 'posterUrl'
   | 'posterPlaceholderUrl'
   | 'year'
+  | 'ageRating'
   | 'genres'
   | 'watchingNow'
   | 'totalWatchers'
@@ -28,6 +29,7 @@ export function toHeroView(view: MediaDetailsView): HeroView {
     posterUrl: view.posterUrl,
     posterPlaceholderUrl: view.posterPlaceholderUrl,
     year: view.year,
+    ageRating: view.ageRating,
     genres: view.genres,
     watchingNow: view.watchingNow,
     totalWatchers: view.totalWatchers,
