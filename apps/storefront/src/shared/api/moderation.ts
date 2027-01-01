@@ -3,6 +3,7 @@ import { apiDelete, apiGet, apiPost, apiUpload, type UploadOptions } from '@rati
 
 export type FixContext = components['schemas']['FixContextDto'];
 export type FixableText = components['schemas']['FixableTextDto'];
+export type FixableFact = components['schemas']['FixableFactDto'];
 export type FixField = components['schemas']['FixField'];
 export type FixablePicture = components['schemas']['FixablePictureDto'];
 export type PictureFixField = components['schemas']['PictureFixField'];
@@ -13,10 +14,19 @@ export type ImageUrls = components['schemas']['ImageDto'];
 export type ImageKind = components['schemas']['ImageKind'];
 export type ModeratedTrailer = components['schemas']['ModeratedTrailerDto'];
 export type TitleTrailers = components['schemas']['TitleTrailersDto'];
+export type ModeratedStill = components['schemas']['ModeratedStillDto'];
+export type ModeratedStills = components['schemas']['ModeratedStillsDto'];
+export type StillFixRequest = components['schemas']['StillFixRequestDto'];
+export type StillFixResult = components['schemas']['StillFixResponseDto'];
+export type RevisionStill = components['schemas']['RevisionStillDto'];
 export type TrailerLookup = components['schemas']['TrailerLookupDto'];
 export type TrailerFixRequest = components['schemas']['TrailerFixRequestDto'];
 export type TrailerFixResult = components['schemas']['TrailerFixResponseDto'];
-export type TextFixField = components['schemas']['TextFixField'];
+export type TextFixField = Exclude<components['schemas']['TextFixField'], 'media.tagline'>;
+export type DetailFixField = Exclude<
+  components['schemas']['TextFixField'] | components['schemas']['FactFixField'],
+  TextFixField
+>;
 export type FixReason = components['schemas']['FixReason'];
 export type DirectFixRequest = components['schemas']['DirectFixRequestDto'];
 export type SavedFix = components['schemas']['SavedChangeDto'];
@@ -118,6 +128,16 @@ export const moderationApi = {
 
   publishTrailer(request: TrailerFixRequest): Promise<TrailerFixResult> {
     return apiPost<TrailerFixResult>('moderation/trailer-fixes', request);
+  },
+
+  getModeratedStills(mediaItemId: string, signal?: AbortSignal): Promise<ModeratedStills> {
+    return apiGet<ModeratedStills>(`moderation/titles/${encodeURIComponent(mediaItemId)}/stills`, {
+      signal,
+    });
+  },
+
+  publishStill(request: StillFixRequest): Promise<StillFixResult> {
+    return apiPost<StillFixResult>('moderation/still-fixes', request);
   },
 
   listRevisions(

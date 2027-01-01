@@ -5,6 +5,8 @@ const contextWith = (texts: Partial<Record<TextFixField, string | null>>): FixCo
   anchor: null,
   pictures: [],
   trailerCount: null,
+  facts: [],
+  usCertification: null,
   texts: Object.entries(texts).map(([field, text]) => ({
     field: field as TextFixField,
     text,

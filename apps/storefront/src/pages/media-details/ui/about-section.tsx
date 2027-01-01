@@ -12,8 +12,9 @@ interface AboutSectionProps {
   overview?: string;
 }
 
-export function AboutSection({ media, tagline, overview }: AboutSectionProps) {
+export function AboutSection({ media, tagline: pageTagline, overview }: AboutSectionProps) {
   const { dict } = useTranslation();
+  const tagline = usePublishedValue(media, 'media.tagline', pageTagline);
   const text = usePublishedValue(media, 'media.overview', overview);
   if (!text && !tagline) return null;
 

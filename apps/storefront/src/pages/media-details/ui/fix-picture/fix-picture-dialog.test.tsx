@@ -75,10 +75,13 @@ const siteHasPoster = (path: string) =>
     texts: [],
     pictures: [onSite('media.posterPath', path), onSite('media.backdropPath', '/b.jpg')],
     trailerCount: 0,
+    facts: [],
+    usCertification: null,
   });
 const found = (changes: Partial<TitleImages> = {}) =>
   jest.mocked(moderationApi.getTitleImages).mockResolvedValue({
     current: null,
+    currentMobile: null,
     own: [],
     tmdb: [image('/uk.jpg', 'uk'), image('/en.jpg', 'en')],
     hasTmdbFailed: false,
@@ -119,7 +122,7 @@ describe('an own picture of a title', () => {
       >
         <I18nProvider locale="uk" dictionary={getDictionary('uk')}>
           <FixTitleDialog
-            media={{ mediaItemId: 'movie' }}
+            media={{ mediaItemId: 'movie', type: 'movie' }}
             isOpen
             onClose={onClose}
             onFixMore={jest.fn()}

@@ -31,7 +31,7 @@ jest.mock('@/shared/api', () => ({
 }));
 
 const LINK = 'https://youtu.be/newtrailer1';
-const MOVIE = { mediaItemId: 'movie' };
+const MOVIE = { mediaItemId: 'movie', type: 'movie' as const };
 
 const trailer = (key: string, changes: Partial<ModeratedTrailer> = {}): ModeratedTrailer => ({
   key,
@@ -145,6 +145,8 @@ describe('the trailers of a title', () => {
       texts: [],
       pictures: [],
       trailerCount: 2,
+      facts: [],
+      usCertification: null,
     });
   });
 

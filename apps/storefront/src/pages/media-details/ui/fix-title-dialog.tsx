@@ -7,6 +7,7 @@ import { cn } from '@ratingo/web-core/lib';
 import {
   PictureFrame,
   pictureKindOf,
+  textNameOf,
   useFixContext,
   useUndoToast,
   type FixPlace,
@@ -14,13 +15,15 @@ import {
   type SiteContext,
 } from '@/entities/fix';
 import { FixTitleTextDialog, titleTextSummary, type TitleText } from '@/features/fix-text';
-import type { FixablePicture, ImageKind, PictureFixField } from '@/shared/api';
+import type { FixablePicture, ImageKind, MediaType, PictureFixField } from '@/shared/api';
 import { DESKTOP_MEDIA_QUERY, titleChangesRoute } from '@/shared/config';
 import { formatCount, interpolate, useTranslation } from '@/shared/i18n';
 import { formatMoment, useClientNow, useContentReveal, useMediaQuery } from '@/shared/lib';
 import { ForwardLink, ResponsiveDialog, ROW_HOVER, SectionError } from '@/shared/ui';
+import { factsSummary } from '../model/fix-facts/fact-fields';
 import { useTitleTrailers } from '../model/fix-trailers/use-title-trailers';
 import { BackdropPagePreview } from './backdrop-page-preview';
+import { FixFactsDialog } from './fix-facts/preloaded-dialog';
 import { FixPictureDialog } from './fix-picture/preloaded-dialog';
 import { FixTrailersDialog } from './fix-trailers/preloaded-dialog';
 import { usePageHero } from './page-hero-context';
@@ -30,6 +33,7 @@ const PICTURES = ['media.posterPath', 'media.backdropPath'] as const satisfies P
 
 type Picked =
   | { kind: 'text'; field: TitleText }
+  | { kind: 'facts' }
   | { kind: 'picture'; field: PictureFixField }
   | { kind: 'trailers' };
 
@@ -100,33 +104,34 @@ function ChangesRow({ mediaItemId, onOpen }: { mediaItemId: string; onOpen: () =
   );
 }
 
+interface WrittenRowProps {
+  title: string;
+  summary?: string;
+  onPick: () => void;
+}
+
+function WrittenRow({ title, summary, onPick }: WrittenRowProps) {
+  return (
+    <li>
+      <Button
+        variant="ghost"
+        fullWidth
+        isDisabled={summary === undefined}
+        onPress={onPick}
+        className={PICK_ROW}
+      >
+        <RowLabel title={title}>
+          {summary === undefined ? <RowTextSkeleton /> : <RowText>{summary}</RowText>}
+        </RowLabel>
+      </Button>
+    </li>
+  );
+}
+
 interface PickRowProps<Field> {
   field: Field;
   context: SiteContext;
   onPick: () => void;
-}
-
-function TextRow({ field, context, onPick }: PickRowProps<TitleText>) {
-  const { dict, locale } = useTranslation();
-  const { fields, noText } = dict.fixText;
-
-  return (
-    <Button
-      variant="ghost"
-      fullWidth
-      isDisabled={!context.data}
-      onPress={onPick}
-      className={PICK_ROW}
-    >
-      <RowLabel title={field === 'media.title' ? fields.title : fields.overview}>
-        {context.data ? (
-          <RowText>{titleTextSummary(field, context.data, locale) ?? noText}</RowText>
-        ) : (
-          <RowTextSkeleton />
-        )}
-      </RowLabel>
-    </Button>
-  );
 }
 
 function usePictureSummary(): (picture: FixablePicture) => string {
@@ -192,36 +197,26 @@ function TrailersRow({ mediaItemId, context, onPick }: TrailersRowProps) {
   const count = trailers?.shown.length ?? context.data?.trailerCount;
   if (context.data && count == null) return null;
 
+  const summary = count && formatCount(count, forms, locale);
+
   return (
-    <li>
-      <Button
-        variant="ghost"
-        fullWidth
-        isDisabled={!context.data}
-        onPress={onPick}
-        className={PICK_ROW}
-      >
-        <RowLabel title={title}>
-          {context.data && count != null ? (
-            <RowText>{count === 0 ? none : formatCount(count, forms, locale)}</RowText>
-          ) : (
-            <RowTextSkeleton />
-          )}
-        </RowLabel>
-      </Button>
-    </li>
+    <WrittenRow
+      title={title}
+      summary={context.data && count != null ? summary || none : undefined}
+      onPick={onPick}
+    />
   );
 }
 
 export interface FixTitleDialogProps {
-  media: { mediaItemId: string };
+  media: { mediaItemId: string; type: MediaType };
   isOpen: boolean;
   onClose: () => void;
   onFixMore: () => void;
 }
 
 export function FixTitleDialog({ media, isOpen, onClose, onFixMore }: FixTitleDialogProps) {
-  const { dict } = useTranslation();
+  const { dict, locale } = useTranslation();
   const isDesktop = useMediaQuery(DESKTOP_MEDIA_QUERY);
   const hero = usePageHero();
   const [place] = useState<FixPlace>({ mediaItemId: media.mediaItemId });
@@ -270,14 +265,25 @@ export function FixTitleDialog({ media, isOpen, onClose, onFixMore }: FixTitleDi
         ) : (
           <ul className="divide-y divide-separator md:divide-y-0">
             {TEXTS.map((field) => (
-              <li key={field}>
-                <TextRow
-                  field={field}
-                  context={context}
-                  onPick={() => open({ kind: 'text', field })}
-                />
-              </li>
+              <WrittenRow
+                key={field}
+                title={dict.fixText.fields[textNameOf(field)]}
+                summary={
+                  context.data &&
+                  (titleTextSummary(field, context.data, locale) ?? dict.fixText.noText)
+                }
+                onPick={() => open({ kind: 'text', field })}
+              />
             ))}
+            {context.data?.facts.length === 0 ? null : (
+              <WrittenRow
+                title={dict.fixFacts.title}
+                summary={
+                  context.data && (factsSummary(context.data, dict, locale) ?? dict.fixFacts.none)
+                }
+                onPick={() => open({ kind: 'facts' })}
+              />
+            )}
             {PICTURES.map((field) => (
               <PictureRow
                 key={field}
@@ -301,6 +307,15 @@ export function FixTitleDialog({ media, isOpen, onClose, onFixMore }: FixTitleDi
         <FixTitleTextDialog
           key={form.id}
           text={form.picked.field}
+          context={context}
+          onPublished={closeAndOfferUndo}
+          {...surface}
+        />
+      ) : null}
+      {form?.picked.kind === 'facts' ? (
+        <FixFactsDialog
+          key={form.id}
+          type={media.type}
           context={context}
           onPublished={closeAndOfferUndo}
           {...surface}

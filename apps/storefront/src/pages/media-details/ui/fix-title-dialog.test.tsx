@@ -30,7 +30,7 @@ jest.mock('@/shared/api', () => ({
   },
 }));
 
-const MOVIE = { mediaItemId: 'movie' };
+const MOVIE = { mediaItemId: 'movie', type: 'movie' as const };
 const NO_TEXT = 'zxx';
 
 const urls = (path: string): ImageUrls => {
@@ -75,6 +75,8 @@ const siteHas = (pictures: FixablePicture[], texts: FixableText[] = TEXTS) =>
     texts,
     pictures,
     trailerCount: 0,
+    facts: [],
+    usCertification: null,
   } satisfies FixContext);
 const siteHasPoster = (path: string | null, changes?: Partial<FixablePicture>) =>
   siteHas([picture('media.posterPath', path, changes), picture('media.backdropPath', '/b.jpg')]);
@@ -94,6 +96,7 @@ const POSTERS = [
 const tmdbHas = (tmdb: TitleImage[], hasTmdbFailed = false) =>
   jest.mocked(moderationApi.getTitleImages).mockResolvedValue({
     current: null,
+    currentMobile: null,
     own: [],
     tmdb,
     hasTmdbFailed,

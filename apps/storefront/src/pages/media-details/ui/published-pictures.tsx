@@ -18,10 +18,19 @@ interface PublishedBackdropProps {
   mobileUrl?: string;
 }
 
-export function PublishedBackdrop({ mediaItemId, url, mobileUrl }: PublishedBackdropProps) {
+export function PublishedBackdrop({
+  mediaItemId,
+  url,
+  mobileUrl: pageMobileUrl,
+}: PublishedBackdropProps) {
   const pathname = usePathname() ?? '';
   const [tappedImageUrl] = useState(() => pendingArtImageFor(pathname));
   const backdropUrl = usePublishedPicture(mediaItemId, 'media.backdropPath', url)(url, 'w1280');
+  const mobileUrl = usePublishedPicture(
+    mediaItemId,
+    'media.mobileBackdropPath',
+    pageMobileUrl,
+  )(pageMobileUrl, 'w1280');
   const isSamePicture =
     tappedImageUrl !== null &&
     [backdropUrl, mobileUrl ?? backdropUrl].every(

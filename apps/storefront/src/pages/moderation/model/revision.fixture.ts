@@ -48,6 +48,7 @@ export function revision(changes: Partial<Revision> = {}): Revision {
     pictureAfter: null,
     isAfterOurs: true,
     trailer: null,
+    still: null,
     actor: { id: 'oksana', username: 'oksana', avatarUrl: null, isProfilePublic: true },
     reason: null,
     isReverted: false,

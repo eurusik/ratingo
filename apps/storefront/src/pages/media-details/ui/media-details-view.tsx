@@ -12,6 +12,7 @@ import { watchingNowLabel } from '../model/details-format';
 import type { MediaDetailsView as View } from '../model/details-view';
 import { toHeroView } from '../model/hero-view';
 import { MOVING_BLOCK } from '../model/refresh/moving-block';
+import { toPageFacts } from '../model/refresh/page-facts';
 import { toPageSnapshot } from '../model/refresh/page-snapshot';
 import { AboutSection } from './about-section';
 import { CastSection } from './cast-section';
@@ -57,7 +58,11 @@ export function MediaDetailsView({ view, locale, trackingState }: MediaDetailsVi
   const heroView = toHeroView(view);
 
   return (
-    <PageRefresh mediaItemId={view.mediaItemId} snapshot={toPageSnapshot(view)}>
+    <PageRefresh
+      mediaItemId={view.mediaItemId}
+      snapshot={toPageSnapshot(view)}
+      facts={toPageFacts(view)}
+    >
       <article className="flex flex-col gap-7 pb-10 md:gap-10">
         <RevealAfterSkeleton />
         <PageHeroProvider view={heroView}>

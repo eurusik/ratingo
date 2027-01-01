@@ -4,7 +4,7 @@ import { formatCount, interpolate, type Locale } from '@/shared/i18n';
 import { formatRuntime } from '../model/details-format';
 import type { HeroView } from '../model/hero-view';
 import type { HeroDictionary } from '../model/hero-dictionary';
-import { FreshNumber } from './refresh/fresh-text';
+import { FreshNumber, FreshText } from './refresh/fresh-text';
 import { ShowStatusChip, UpcomingReleaseChip } from './status-chip';
 
 interface IdentityLineProps {
@@ -53,9 +53,9 @@ export function IdentityLine(props: IdentityLineProps) {
   const showStatus = view.type === 'show' ? view.status : undefined;
   const genres = view.genres.join(', ');
   const numbers = [
-    view.year ? { key: 'year', value: view.year } : null,
+    view.year ? { key: 'year', value: <FreshText text={`${view.year}`} /> } : null,
     length ? { key: 'length', value: <FreshNumber {...length} /> } : null,
-    view.ageRating ? { key: 'age', value: view.ageRating } : null,
+    view.ageRating ? { key: 'age', value: <FreshText text={view.ageRating} /> } : null,
   ].filter((part) => part !== null);
 
   return (

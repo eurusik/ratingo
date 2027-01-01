@@ -1,8 +1,9 @@
 import { cn } from '@ratingo/web-core/lib';
 import { getDictionary, type Locale } from '@/shared/i18n';
+import { formatCalendarDate } from '@/shared/lib';
 import { ForwardLink } from '@/shared/ui';
 import type { CreditName } from '../model/credits';
-import { formatDate, formatMoney } from '../model/details-format';
+import { formatMoney } from '../model/details-format';
 import type { MediaDetailsView } from '../model/details-view';
 import { FreshText } from './refresh/fresh-text';
 
@@ -32,7 +33,7 @@ function crewFacts(view: MediaDetailsView, locale: Locale): Fact[] {
 
 function factsOf(view: MediaDetailsView, locale: Locale): Fact[] {
   const dict = getDictionary(locale).details;
-  const date = (iso?: string) => (iso ? formatDate(iso, locale) : undefined);
+  const date = (iso?: string) => (iso ? formatCalendarDate(iso, locale) : undefined);
   const releaseDate = view.isReleaseYearOnly ? view.year?.toString() : date(view.releaseDate);
   const money = (amount?: number) =>
     amount === undefined ? undefined : formatMoney(amount, locale, dict);

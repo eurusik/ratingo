@@ -363,6 +363,8 @@ describe('fixing the texts of an episode', () => {
       texts: [text('episode.title', { text: 'Second' }), text('episode.overview')],
       pictures: [],
       trailerCount: null,
+      facts: [],
+      usCertification: null,
     });
     apiAnswers('TARGET_CHANGED');
     press('Опублікувати');

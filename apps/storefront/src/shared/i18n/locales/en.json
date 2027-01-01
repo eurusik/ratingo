@@ -3033,6 +3033,89 @@
       "gotIt": "Got it"
     }
   },
+  "fixFacts": {
+    "title": "Dates and details",
+    "none": "Not set",
+    "minutes": "{count} min",
+    "fields": {
+      "releaseDate": "World premiere",
+      "premiere": "Premiere",
+      "theatricalReleaseDate": "In theaters",
+      "digitalReleaseDate": "Online",
+      "runtime": "Runtime, minutes",
+      "ageRating": "Age rating",
+      "tagline": "Tagline"
+    },
+    "releaseYear": {
+      "movie": "Year of the world premiere",
+      "show": "Year of the premiere"
+    },
+    "yearOnly": "I only know the year",
+    "hints": {
+      "releaseDate": "The page takes the year from here",
+      "theatricalReleaseDate": "If it came out on another day in Ukraine, use the Ukrainian date",
+      "upcomingTheatricalReleaseDate": "People will be notified about the release on this day",
+      "digitalReleaseDate": "When it came to streaming",
+      "upcomingDigitalReleaseDate": "When it comes to streaming. Leave it empty if you don’t know",
+      "tagline": "In Ukrainian, as on the official poster",
+      "usCertification": "TMDB has none for Ukraine, in the US it’s {certification}"
+    },
+    "source": {
+      "has": "On TMDB: {value}",
+      "empty": "Not on TMDB",
+      "restore": "Use it",
+      "remove": "Remove"
+    },
+    "problems": {
+      "incomplete": "Finish the date: it needs a day, a month and a year",
+      "bad_year": "Write the year in four digits",
+      "bad_date": "There is no such date. Check the day and the month",
+      "date_out_of_range": "Check the year, there are no movies from it",
+      "year_not_past": "Only a past year can go without a day and a month",
+      "bad_number": "Write a number from 1 to 999",
+      "bad_choice": "Choose a rating from the list",
+      "not_clearable": "This came from TMDB, so it can only be changed"
+    },
+    "leave": {
+      "title": "Discard changes?",
+      "text": "What you entered will be gone.",
+      "keep": "Stay",
+      "confirm": "Discard"
+    },
+    "clear": {
+      "title": {
+        "releaseDate": "Remove the premiere date?",
+        "theatricalReleaseDate": "Remove the theatrical date?",
+        "digitalReleaseDate": "Remove the online date?",
+        "runtime": "Remove the runtime?",
+        "ageRating": "Remove the age rating?",
+        "tagline": "Remove the tagline?"
+      },
+      "manyTitle": "Remove these details?",
+      "toSource": "The page will show what TMDB has: {value}",
+      "toNothing": "TMDB doesn’t have it, so the page won’t either.",
+      "manyText": "The page will show what TMDB has. What it doesn’t have will be gone.",
+      "keep": "Cancel",
+      "confirm": "Remove"
+    },
+    "conflict": {
+      "title": {
+        "releaseDate": "The premiere date has changed",
+        "theatricalReleaseDate": "The theatrical date has changed",
+        "digitalReleaseDate": "The online date has changed",
+        "runtime": "The runtime has changed",
+        "ageRating": "The age rating has changed",
+        "tagline": "The tagline has changed"
+      },
+      "manyTitle": "Several fields have changed",
+      "text": "Another moderator changed it while you were writing.",
+      "manyText": "Another moderator changed them while you were writing.",
+      "mine": "Yours",
+      "publishMine": "Publish mine",
+      "keepSite": "Keep what’s on the site",
+      "editMine": "Edit mine"
+    }
+  },
   "fixLanguage": {
     "pick": "Choose a language",
     "search": "Find a language",
