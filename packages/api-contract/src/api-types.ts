@@ -144,6 +144,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/catalog/movies/{slug}/stills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stills of a movie
+         * @description Every still without text in one response, up to 240. Hidden stills are left out. Public and identical for every viewer.
+         */
+        get: operations["CatalogMoviesController_getMovieStills"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/catalog/movies/{slug}/cast": {
         parameters: {
             query?: never;
@@ -336,6 +356,26 @@ export interface paths {
          * @description Returns the stored overview of each episode in the season, loaded when a viewer opens an episode.
          */
         get: operations["CatalogShowsController_getSeasonOverviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog/shows/{slug}/stills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stills of a show
+         * @description Every still without text in one response, up to 240. Hidden stills are left out. Public and identical for every viewer.
+         */
+        get: operations["CatalogShowsController_getShowStills"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3942,6 +3982,26 @@ export interface components {
             data: components["schemas"]["UpcomingMovieDto"][];
             meta: components["schemas"]["OffsetPaginationMetaDto"];
         };
+        StillDto: {
+            /**
+             * @description TMDB image path
+             * @example /w2uGvCpMtvRqZg6waC1hvLyZoJa.jpg
+             */
+            path: string;
+            /** @example 3840 */
+            width: number;
+            /** @example 2160 */
+            height: number;
+        };
+        TitleStillsDto: {
+            /**
+             * @description How many stills the title shows
+             * @example 46
+             */
+            total: number;
+            /** @description Pictures without text, the best rated first */
+            items: components["schemas"]["StillDto"][];
+        };
         UserMediaStateDto: {
             /** @example 5f7c9b2c-1d2e-4f3a-9c4b-8a7d6e5f4c3b */
             id: string;
@@ -4240,6 +4300,30 @@ export interface components {
              */
             backdropPath?: string | null;
             backdrop?: components["schemas"]["ImageDto"] | null;
+            /** @description Backdrop for phones; null when phones show the same backdrop as computers */
+            mobileBackdrop?: components["schemas"]["ImageDto"] | null;
+            /**
+             * @description Ukrainian tagline
+             * @example Вітаємо в реальному світі
+             */
+            tagline?: string | null;
+            /**
+             * @description Ukrainian age rating: 0+, 6+, 12+, 16+ or 18+
+             * @example 16+
+             */
+            ageRating?: string | null;
+            /**
+             * @description Age rating in the USA as TMDB gives it
+             * @example PG-13
+             */
+            usCertification?: string | null;
+            /**
+             * @description Only the year of releaseDate is known, its day and month mean nothing
+             * @example false
+             */
+            releaseDateYearOnly?: boolean;
+            /** @description The first twelve stills and the total; null when there is nothing to show */
+            stills?: components["schemas"]["TitleStillsDto"] | null;
             stats?: components["schemas"]["RatingoStatsDto"] | null;
             externalRatings?: components["schemas"]["ExternalRatingsDto"] | null;
             genres?: components["schemas"]["GenreDto"][];
@@ -4275,6 +4359,16 @@ export interface components {
             status?: "Rumored" | "Planned" | "In Production" | "Post Production" | "Released" | "Canceled" | null;
             /** Format: date-time */
             releaseDate?: string | null;
+            /**
+             * Format: date-time
+             * @description Release in cinemas: the US date, or the Ukrainian one
+             */
+            theatricalReleaseDate?: string | null;
+            /**
+             * Format: date-time
+             * @description Digital release: the US date, or the Ukrainian one
+             */
+            digitalReleaseDate?: string | null;
             /** @description Card metadata with badge and CTA info */
             card?: components["schemas"]["CardMetaDto"] | null;
             /**
@@ -4748,6 +4842,30 @@ export interface components {
              */
             backdropPath?: string | null;
             backdrop?: components["schemas"]["ImageDto"] | null;
+            /** @description Backdrop for phones; null when phones show the same backdrop as computers */
+            mobileBackdrop?: components["schemas"]["ImageDto"] | null;
+            /**
+             * @description Ukrainian tagline
+             * @example Вітаємо в реальному світі
+             */
+            tagline?: string | null;
+            /**
+             * @description Ukrainian age rating: 0+, 6+, 12+, 16+ or 18+
+             * @example 16+
+             */
+            ageRating?: string | null;
+            /**
+             * @description Age rating in the USA as TMDB gives it
+             * @example PG-13
+             */
+            usCertification?: string | null;
+            /**
+             * @description Only the year of releaseDate is known, its day and month mean nothing
+             * @example false
+             */
+            releaseDateYearOnly?: boolean;
+            /** @description The first twelve stills and the total; null when there is nothing to show */
+            stills?: components["schemas"]["TitleStillsDto"] | null;
             stats?: components["schemas"]["RatingoStatsDto"] | null;
             externalRatings?: components["schemas"]["ExternalRatingsDto"] | null;
             genres?: components["schemas"]["GenreDto"][];
@@ -8260,6 +8378,8 @@ export interface components {
             primaryTrailerKey?: string | null;
             poster: components["schemas"]["ImageDto"];
             backdrop: components["schemas"]["ImageDto"];
+            /** @description Backdrop for phones; null when phones show the same backdrop as computers */
+            mobileBackdrop?: components["schemas"]["ImageDto"] | null;
             stats: components["schemas"]["RatingoStatsDto"];
             externalRatings?: components["schemas"]["ExternalRatingsDto"];
             /**
@@ -9940,6 +10060,56 @@ export interface operations {
             };
         };
     };
+    CatalogMoviesController_getMovieStills: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["TitleStillsDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Movie not found, not ready or deleted */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     CatalogMoviesController_getMovieCast: {
         parameters: {
             query?: never;
@@ -10462,6 +10632,56 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    CatalogShowsController_getShowStills: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["TitleStillsDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Show not found, not ready or deleted */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Internal server error */
             500: {

@@ -1213,6 +1213,76 @@
         ]
       }
     },
+    "/api/catalog/movies/{slug}/stills": {
+      "get": {
+        "description": "Every still without text in one response, up to 240. Hidden stills are left out. Public and identical for every viewer.",
+        "operationId": "CatalogMoviesController_getMovieStills",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TitleStillsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Movie not found, not ready or deleted"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Stills of a movie",
+        "tags": [
+          "Public: Catalog"
+        ]
+      }
+    },
     "/api/catalog/movies/{slug}/cast": {
       "get": {
         "description": "Every cast member in one response, grouped into main (first ten by billing) and other. Public and identical for every viewer.",
@@ -2282,6 +2352,76 @@
           }
         },
         "summary": "Get episode overviews of one season",
+        "tags": [
+          "Public: Catalog"
+        ]
+      }
+    },
+    "/api/catalog/shows/{slug}/stills": {
+      "get": {
+        "description": "Every still without text in one response, up to 240. Hidden stills are left out. Public and identical for every viewer.",
+        "operationId": "CatalogShowsController_getShowStills",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TitleStillsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Show not found, not ready or deleted"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Stills of a show",
         "tags": [
           "Public: Catalog"
         ]
@@ -20555,6 +20695,50 @@
           "meta"
         ]
       },
+      "StillDto": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "example": "/w2uGvCpMtvRqZg6waC1hvLyZoJa.jpg",
+            "description": "TMDB image path"
+          },
+          "width": {
+            "type": "number",
+            "example": 3840
+          },
+          "height": {
+            "type": "number",
+            "example": 2160
+          }
+        },
+        "required": [
+          "path",
+          "width",
+          "height"
+        ]
+      },
+      "TitleStillsDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "example": 46,
+            "description": "How many stills the title shows"
+          },
+          "items": {
+            "description": "Pictures without text, the best rated first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StillDto"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "items"
+        ]
+      },
       "UserMediaStateDto": {
         "type": "object",
         "properties": {
@@ -21103,6 +21287,49 @@
               }
             ]
           },
+          "mobileBackdrop": {
+            "nullable": true,
+            "description": "Backdrop for phones; null when phones show the same backdrop as computers",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImageDto"
+              }
+            ]
+          },
+          "tagline": {
+            "type": "string",
+            "example": "Вітаємо в реальному світі",
+            "nullable": true,
+            "description": "Ukrainian tagline"
+          },
+          "ageRating": {
+            "type": "string",
+            "example": "16+",
+            "nullable": true,
+            "description": "Ukrainian age rating: 0+, 6+, 12+, 16+ or 18+"
+          },
+          "usCertification": {
+            "type": "string",
+            "example": "PG-13",
+            "nullable": true,
+            "description": "Age rating in the USA as TMDB gives it"
+          },
+          "releaseDateYearOnly": {
+            "type": "boolean",
+            "example": false,
+            "description": "Only the year of releaseDate is known, its day and month mean nothing"
+          },
+          "stills": {
+            "nullable": true,
+            "description": "The first twelve stills and the total; null when there is nothing to show",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TitleStillsDto"
+              }
+            ]
+          },
           "stats": {
             "nullable": true,
             "type": "object",
@@ -21220,6 +21447,18 @@
             "format": "date-time",
             "type": "string",
             "nullable": true
+          },
+          "theatricalReleaseDate": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Release in cinemas: the US date, or the Ukrainian one"
+          },
+          "digitalReleaseDate": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Digital release: the US date, or the Ukrainian one"
           },
           "card": {
             "nullable": true,
@@ -22304,6 +22543,49 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/ImageDto"
+              }
+            ]
+          },
+          "mobileBackdrop": {
+            "nullable": true,
+            "description": "Backdrop for phones; null when phones show the same backdrop as computers",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImageDto"
+              }
+            ]
+          },
+          "tagline": {
+            "type": "string",
+            "example": "Вітаємо в реальному світі",
+            "nullable": true,
+            "description": "Ukrainian tagline"
+          },
+          "ageRating": {
+            "type": "string",
+            "example": "16+",
+            "nullable": true,
+            "description": "Ukrainian age rating: 0+, 6+, 12+, 16+ or 18+"
+          },
+          "usCertification": {
+            "type": "string",
+            "example": "PG-13",
+            "nullable": true,
+            "description": "Age rating in the USA as TMDB gives it"
+          },
+          "releaseDateYearOnly": {
+            "type": "boolean",
+            "example": false,
+            "description": "Only the year of releaseDate is known, its day and month mean nothing"
+          },
+          "stills": {
+            "nullable": true,
+            "description": "The first twelve stills and the total; null when there is nothing to show",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TitleStillsDto"
               }
             ]
           },
@@ -30490,6 +30772,16 @@
           },
           "backdrop": {
             "$ref": "#/components/schemas/ImageDto"
+          },
+          "mobileBackdrop": {
+            "nullable": true,
+            "description": "Backdrop for phones; null when phones show the same backdrop as computers",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImageDto"
+              }
+            ]
           },
           "stats": {
             "$ref": "#/components/schemas/RatingoStatsDto"

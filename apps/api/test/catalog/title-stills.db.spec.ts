@@ -8,7 +8,7 @@ import * as postgres from 'postgres';
 import { MediaType } from '@/common/enums/media-type.enum';
 import * as schema from '@/database/schema';
 import { DrizzleTitleStillsRepository } from '@/modules/catalog/infrastructure/repositories/drizzle-title-stills.repository';
-import { PostgresDocumentStore } from '@/modules/entity-docs/infrastructure/postgres-document.store';
+import { PostgresDocumentStore } from '@/modules/entity-docs/infrastructure/adapters/postgres-document-store.adapter';
 
 const DATABASE_URL = process.env.REVIEWS_DATABASE_URL;
 const describeWithDatabase = DATABASE_URL ? describe : describe.skip;
@@ -104,7 +104,9 @@ describeWithDatabase('title stills on a migrated database', () => {
     await repository.save(movie, [WIDE], CHECKED_AT);
     await repository.save(show, [SMALL], CHECKED_AT);
 
-    await expect(repository.findVisibleBySlug(MediaType.MOVIE, movie.slug)).resolves.toEqual([WIDE]);
+    await expect(repository.findVisibleBySlug(MediaType.MOVIE, movie.slug)).resolves.toEqual([
+      WIDE,
+    ]);
     await expect(repository.findVisibleBySlug(MediaType.SHOW, show.slug)).resolves.toEqual([SMALL]);
     await expect(repository.findVisibleBySlug(MediaType.SHOW, movie.slug)).resolves.toBeNull();
   });

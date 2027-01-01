@@ -160,6 +160,20 @@ External APIs sometimes return 0 for watchers during outages. The module detects
 preserveTotalWatchers(value); // 0 → keeps existing, >0 → updates
 ```
 
+### Stills
+
+Pictures without text that TMDB calls backdrops, shown as «Кадри» on the title page.
+
+**Storage.** One `entity_docs` document per title (`movie_stills` or `show_stills`, body `TitleStill[]`), because nothing joins them. `toTitleStills` (tmdb module) keeps pictures without a language, at least 1280 wide, by votes, at most 240. Two columns of `media_items` are ours: `stills_checked_at` (when TMDB was last asked, also when it had none) and `hidden_stills` (paths a moderator hid). Hidden stills are left out at read time, so a sync never brings them back.
+
+**Writes.** A full sync asks TMDB for `images` in the same request as the title and saves them last; a failed save is logged and does not fail the sync. Everything else comes from `backfill-title-stills-dispatcher` (02:45 every night): up to `TMDB_BACKFILL_RUN_CAP` ready titles never checked, or checked over 180 days ago (TMDB allows a cache of six months), trending first, then popular. Each becomes a `backfill-title-stills-item` on the `backfill` queue with a priority, so watch history imports, which have none, always go first.
+
+**Reads.** Title details carry `stills`: the total and the first 12, or null. `GET catalog/movies/:slug/stills` and `GET catalog/shows/:slug/stills` return all of them. When a checked title has no readable document (evicted, or an old `schema_version`), the read answers with no stills and clears `stills_checked_at`, so the next night fetches them again.
+
+### Tagline, Age Rating and Year-only Dates
+
+`media_items.tagline` holds only a Ukrainian tagline (`pickUkrainianText`); a Russian or untranslated one is stored as null. `age_rating` is the Ukrainian rating on the scale `AGE_RATINGS`, taken from the UA certification of TMDB (`toAgeRating`, where the state indexes «ДА» and «ЗА» become `0+`); `us_certification` is the US one, shown when there is no Ukrainian. `release_date_year_only` says that only the year of the release date is known. `mobile_backdrop_path` is a backdrop for phones; null means phones show `backdrop_path`.
+
 ### Full Cast and Crew
 
 `media_item_credits` keeps the whole TMDB cast and crew of a title, one row per TMDB credit. `media_items.credits` keeps its short shape (ten actors, directors, writers, creators) for the title page and the other readers.

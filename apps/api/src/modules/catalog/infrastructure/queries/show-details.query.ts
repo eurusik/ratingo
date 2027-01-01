@@ -10,12 +10,12 @@ import { toError } from '@/common/utils/error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
 import { type ShowDetails } from '@/modules/catalog/domain/repositories/show.repository.interface';
-import { originalTitleLanguageOf } from '@/modules/catalog/domain/utils/episode-original-title.utils';
-import { episodeAiredFrom } from '@/modules/shared/episode-airing';
 import {
   type ITitleStillsRepository,
   TITLE_STILLS_REPOSITORY,
 } from '@/modules/catalog/domain/repositories/title-stills.repository.interface';
+import { originalTitleLanguageOf } from '@/modules/catalog/domain/utils/episode-original-title.utils';
+import { episodeAiredFrom } from '@/modules/shared/episode-airing';
 
 import {
   GenreQuery,

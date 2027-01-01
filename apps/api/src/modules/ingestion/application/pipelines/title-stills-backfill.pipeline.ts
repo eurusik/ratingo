@@ -4,7 +4,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Queue } from 'bullmq';
 
 import { chunksOf } from '@/common/utils/array.utils';
-import { formatUtcDayId } from '@/common/utils/date.util';
+import { addUtcDays, formatUtcDayId } from '@/common/utils/date.util';
 import {
   type ITitleStillsStore,
   type StillsOwner,
@@ -13,7 +13,7 @@ import {
 import {
   TITLE_STILLS_ENQUEUE_CHUNK_SIZE,
   TITLE_STILLS_JOB_PRIORITY,
-  titleStillsStaleBefore,
+  TITLE_STILLS_REFRESH_DAYS,
 } from '@/modules/ingestion/domain/constants/title-stills.constants';
 import { buildTitleStillsBackfillJobId } from '@/modules/ingestion/domain/job-ids';
 import { TMDB_BACKFILL_RUN_CAP } from '@/modules/ingestion/ingestion.constants';
@@ -42,7 +42,7 @@ export class TitleStillsBackfillPipeline {
   async dispatch(): Promise<void> {
     const now = this.clock.now();
     const titles = await this.titleStills.findTitlesToCheck(
-      titleStillsStaleBefore(now),
+      addUtcDays(now, -TITLE_STILLS_REFRESH_DAYS),
       TMDB_BACKFILL_RUN_CAP,
     );
     const day = formatUtcDayId(now);

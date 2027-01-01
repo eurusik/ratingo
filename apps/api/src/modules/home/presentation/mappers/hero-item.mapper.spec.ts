@@ -14,6 +14,7 @@ describe('HeroItemMapper', () => {
     primaryTrailerKey: 'abc123',
     poster: { thumb: 'ps', small: 'ps', medium: 'pm', large: 'pl', original: 'po' },
     backdrop: { thumb: 'bs', small: 'bs', medium: 'bm', large: 'bl', original: 'bo' },
+    mobileBackdrop: null,
     releaseDate: new Date('1999-10-15'),
     isNew: false,
     isClassic: true,
@@ -71,6 +72,15 @@ describe('HeroItemMapper', () => {
         large: 'bl',
         original: 'bo',
       });
+    });
+
+    it('should keep the phone backdrop apart from the main one', () => {
+      const mobileBackdrop = { thumb: 't', small: 's', medium: 'm', large: 'l', original: 'o' };
+
+      expect(HeroItemMapper.toDto(createMockHeroItem({ mobileBackdrop })).mobileBackdrop).toEqual(
+        mobileBackdrop,
+      );
+      expect(HeroItemMapper.toDto(createMockHeroItem()).mobileBackdrop).toBeNull();
     });
 
     it('should handle null images', () => {

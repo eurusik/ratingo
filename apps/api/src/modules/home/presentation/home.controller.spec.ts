@@ -19,6 +19,7 @@ describe('HomeController', () => {
     primaryTrailerKey: null,
     poster: { thumb: 's', small: 's', medium: 'm', large: 'l', original: 'o' },
     backdrop: { thumb: 's', small: 's', medium: 'm', large: 'l', original: 'o' },
+    mobileBackdrop: null,
     releaseDate: new Date('2024-01-01'),
     isNew: false,
     isClassic: false,

@@ -37,12 +37,12 @@ import {
   type NormalizedEpisode,
 } from '../ingestion/public';
 
+import { TEXTLESS_IMAGES_ONLY } from './constants/image-language.constants';
 import {
   isTitleSearchItem,
   type TmdbSearchResult,
   toTmdbSearchResult,
 } from './mappers/tmdb-search-result.mapper';
-import { TEXTLESS_IMAGES_ONLY } from './constants/image-language.constants';
 import { TmdbMapper } from './mappers/tmdb.mapper';
 import { TmdbChangesFetcher } from './tmdb-changes.fetcher';
 import { TmdbFullCreditsFetcher } from './tmdb-full-credits.fetcher';

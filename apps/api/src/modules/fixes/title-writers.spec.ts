@@ -25,6 +25,7 @@ const THE_GUARD = [
 const WITHOUT_TITLES_AND_OVERVIEWS = [
   'modules/catalog/infrastructure/queries/renumber-episodes.query.ts',
   'modules/catalog/infrastructure/repositories/drizzle-media.repository.ts',
+  'modules/catalog/infrastructure/repositories/drizzle-title-stills.repository.ts',
   'modules/ingestion/infrastructure/repositories/episode-original-titles.repository.ts',
   'modules/ingestion/infrastructure/repositories/imdb-backfill.repository.ts',
   'modules/ingestion/infrastructure/repositories/supplemental-ratings-backfill.repository.ts',

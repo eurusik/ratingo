@@ -2,7 +2,7 @@ export const METRIC_OFFSET_MAX_DAYS = 14;
 export const METRIC_DEFAULT_WINDOW = '24h';
 export const METRIC_SERIES_CAP = 200;
 
-export const METRICS_OUTPUT_CAP = 6000;
+export const METRICS_OUTPUT_CAP = 6400;
 
 export const MetricTemplateName = {
   QUEUE_THROUGHPUT: 'queue_throughput',

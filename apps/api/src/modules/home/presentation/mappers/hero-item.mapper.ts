@@ -22,6 +22,7 @@ export class HeroItemMapper {
     dto.primaryTrailerKey = item.primaryTrailerKey;
     dto.poster = item.poster ?? EMPTY_IMAGE;
     dto.backdrop = item.backdrop ?? EMPTY_IMAGE;
+    dto.mobileBackdrop = item.mobileBackdrop;
     dto.releaseDate = item.releaseDate;
     dto.isNew = item.isNew;
     dto.isClassic = item.isClassic;

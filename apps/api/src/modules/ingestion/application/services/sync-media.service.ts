@@ -8,9 +8,7 @@ import {
   generateSlug,
   type IMediaRepository,
   MEDIA_REPOSITORY,
-  type ITitleStillsStore,
   type MediaUpsertOptions,
-  TITLE_STILLS_REPOSITORY,
 } from '@/modules/catalog/public';
 import {
   type ICatalogPolicyEvaluator,
@@ -39,6 +37,7 @@ import {
 
 import { EnglishTitleService } from './english-title.service';
 import { EpisodeMergeService } from './episode-merge.service';
+import { TitleStillsSyncService } from './title-stills-sync.service';
 import { TvMazeScheduleService } from './tvmaze-schedule.service';
 
 // Score display multiplier (0-1 to 0-100)
@@ -94,12 +93,10 @@ export class SyncMediaService {
     private readonly scoreCalculator: ScoreCalculatorService,
     private readonly normalizationService: NormalizationService,
     private readonly eventEmitter: EventEmitter2,
+    private readonly titleStillsSync: TitleStillsSyncService,
 
     @Inject(MEDIA_REPOSITORY)
     private readonly mediaRepository: IMediaRepository,
-
-    @Inject(TITLE_STILLS_REPOSITORY)
-    private readonly titleStills: ITitleStillsStore,
 
     @Inject(CLOCK_PORT)
     private readonly clock: IClockPort,
@@ -229,7 +226,7 @@ export class SyncMediaService {
         );
       }
 
-      await this.saveStills(classified, mediaItem, logPrefix);
+      await this.titleStillsSync.saveFetched(classified, mediaItem?.id);
 
       // Step 9: Normalize watch providers
       await this.normalizeWatchProviders(classified, mediaItem, logPrefix);
@@ -526,20 +523,6 @@ export class SyncMediaService {
         genreIds,
       }),
     };
-  }
-
-  private async saveStills(
-    { stills, type, externalIds: { tmdbId } }: NormalizedMedia,
-    mediaItem: { id: string } | null,
-    logPrefix: string,
-  ): Promise<void> {
-    if (stills === undefined || mediaItem === null) return;
-    try {
-      const title = { mediaItemId: mediaItem.id, tmdbId, type };
-      await this.titleStills.save(title, stills, this.clock.now());
-    } catch (error) {
-      this.logger.warn(`${logPrefix} Stills were not saved: ${errorMessage(error)}`);
-    }
   }
 
   /** Normalizes watch providers and stores in media_watch_offers table. */

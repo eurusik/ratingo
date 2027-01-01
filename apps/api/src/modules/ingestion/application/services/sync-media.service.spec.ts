@@ -8,6 +8,7 @@ import { EPISODE_ALIGNMENT_REPOSITORY } from '@/modules/ingestion/domain/reposit
 import { EPISODE_ALIGNMENT_METRICS_PORT } from '@/modules/ingestion/domain/ports/episode-alignment-metrics.port';
 import { INGESTION_QUEUE } from '@/modules/ingestion/ingestion.constants';
 import { SyncMediaService } from './sync-media.service';
+import { TitleStillsSyncService } from './title-stills-sync.service';
 import { EPISODE_ORIGINAL_TITLES_REPOSITORY } from '@/modules/ingestion/domain/repositories/episode-original-titles.repository.interface';
 import { EnglishTitleService } from './english-title.service';
 import { EpisodeMergeService } from './episode-merge.service';
@@ -23,7 +24,7 @@ import {
 } from '@/modules/ingestion/domain/ports/aggregated-ratings.port';
 import { EpisodeScheduleUnavailableError } from '@/modules/ingestion/domain/errors/episode-schedule-unavailable.error';
 import { ScoreCalculatorService } from '@/modules/shared/score-calculator';
-import { MEDIA_REPOSITORY, TITLE_STILLS_REPOSITORY } from '@/modules/catalog/public';
+import { MEDIA_REPOSITORY } from '@/modules/catalog/public';
 import { NormalizationService } from '@/modules/provider/public';
 import { CATALOG_POLICY_EVALUATOR, EvaluationContext } from '@/modules/catalog-policy/public';
 import { MediaType } from '@/common/enums/media-type.enum';
@@ -47,7 +48,7 @@ describe('SyncMediaService', () => {
   let scoreCalculator: jest.Mocked<ScoreCalculatorService>;
   let normalizationService: jest.Mocked<NormalizationService>;
   let mediaRepository: any;
-  let titleStills: { save: jest.Mock };
+  let titleStillsSync: { saveFetched: jest.Mock };
   let catalogEvaluator: any;
   let alignmentRepository: { find: jest.Mock; findShowId: jest.Mock; save: jest.Mock };
 
@@ -108,7 +109,7 @@ describe('SyncMediaService', () => {
       updateLastSyncedAt: jest.fn().mockResolvedValue(undefined),
     };
 
-    titleStills = { save: jest.fn().mockResolvedValue(undefined) };
+    titleStillsSync = { saveFetched: jest.fn().mockResolvedValue(undefined) };
 
     const mockNormalizationService = {
       normalizeWatchProviders: jest.fn().mockResolvedValue({ offersCreated: 0, unmappedCount: 0 }),
@@ -147,7 +148,7 @@ describe('SyncMediaService', () => {
         { provide: NormalizationService, useValue: mockNormalizationService },
         { provide: EventEmitter2, useValue: mockEventEmitter },
         { provide: MEDIA_REPOSITORY, useValue: mockMediaRepository },
-        { provide: TITLE_STILLS_REPOSITORY, useValue: titleStills },
+        { provide: TitleStillsSyncService, useValue: titleStillsSync },
         { provide: CLOCK_PORT, useValue: { now: jest.fn().mockReturnValue(new Date()) } },
         { provide: CATALOG_POLICY_EVALUATOR, useValue: mockCatalogEvaluator },
         {
@@ -168,49 +169,19 @@ describe('SyncMediaService', () => {
     catalogEvaluator = module.get(CATALOG_POLICY_EVALUATOR);
   });
 
-  describe('stills', () => {
-    const STILL = { path: '/still.jpg', width: 3840, height: 2160 };
-
-    it('should save the stills that came with the title', async () => {
-      tmdbAdapter.getMovie.mockResolvedValue({ ...mockMedia, stills: [STILL] });
+  describe('syncMovie', () => {
+    it('should hand the fetched stills over with the stored title', async () => {
+      const stills = [{ path: '/still.jpg', width: 3840, height: 2160 }];
+      tmdbAdapter.getMovie.mockResolvedValue({ ...mockMedia, stills });
 
       await service.syncMovie(550);
 
-      expect(titleStills.save).toHaveBeenCalledWith(
-        { mediaItemId: 'media-item-1', tmdbId: 550, type: MediaType.MOVIE },
-        [STILL],
-        expect.any(Date),
+      expect(titleStillsSync.saveFetched).toHaveBeenCalledWith(
+        expect.objectContaining({ stills, externalIds: mockMedia.externalIds }),
+        'media-item-1',
       );
     });
 
-    it('should save an empty list, so a title without stills counts as checked', async () => {
-      tmdbAdapter.getMovie.mockResolvedValue({ ...mockMedia, stills: [] });
-
-      await service.syncMovie(550);
-
-      expect(titleStills.save).toHaveBeenCalledWith(expect.anything(), [], expect.any(Date));
-    });
-
-    it('should keep the stored stills when the answer had none attached', async () => {
-      tmdbAdapter.getMovie.mockResolvedValue({ ...mockMedia });
-
-      await service.syncMovie(550);
-
-      expect(titleStills.save).not.toHaveBeenCalled();
-    });
-
-    it('should finish the sync when saving the stills fails', async () => {
-      tmdbAdapter.getMovie.mockResolvedValue({ ...mockMedia, stills: [STILL] });
-      titleStills.save.mockRejectedValue(new Error('no space left'));
-
-      await service.syncMovie(550);
-
-      expect(normalizationService.normalizeWatchProviders).toHaveBeenCalled();
-      expect(catalogEvaluator.evaluateOne).toHaveBeenCalled();
-    });
-  });
-
-  describe('syncMovie', () => {
     it('should sync a movie successfully', async () => {
       tmdbAdapter.getMovie.mockResolvedValue({ ...mockMedia });
       traktAdapter.getMovieRatingsByTmdbId.mockResolvedValue({
