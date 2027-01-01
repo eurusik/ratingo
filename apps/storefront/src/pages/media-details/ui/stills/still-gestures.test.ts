@@ -155,7 +155,59 @@ describe('still gestures', () => {
     expect(onClose).not.toHaveBeenCalled();
     expect(onPullEnd).toHaveBeenCalledTimes(1);
     expect(picture.style.transform).toBe('');
-    expect(curtain.style.opacity).toBe('1');
+    expect(curtain.style.opacity).toBe('');
+  });
+
+  describe('when a finger lands on a still that is springing back', () => {
+    const pullAndLetGo = () => {
+      jest.spyOn(window, 'matchMedia').mockReturnValue({ matches: false } as MediaQueryList);
+      const mounted = mount();
+      mounted.drag(
+        [
+          [200, 300],
+          [200, 320],
+          [200, 400],
+        ],
+        SLOW_MS,
+      );
+      jest.advanceTimersByTime(50);
+      expect(mounted.picture.style.transform).not.toBe('');
+      return mounted;
+    };
+
+    it.each<[string, Finger[]]>([
+      ['a tap', [[200, 400]]],
+      [
+        'a sideways move',
+        [
+          [300, 400],
+          [280, 400],
+          [270, 400],
+        ],
+      ],
+    ])('finishes the way back after %s', (_, path) => {
+      const { drag, picture, curtain } = pullAndLetGo();
+      drag(path);
+      jest.runAllTimers();
+      expect(picture.style.transform).toBe('');
+      expect(curtain.style.opacity).toBe('');
+    });
+  });
+
+  it('puts a pinched still back after a third finger', () => {
+    const { touch, picture } = mount();
+    const two: Finger[] = [
+      [150, 400],
+      [250, 400],
+    ];
+    touch('touchstart', two);
+    touch('touchmove', [
+      [180, 400],
+      [220, 400],
+    ]);
+    touch('touchstart', [...two, [300, 500]]);
+    touch('touchend', []);
+    expect(picture.style.transform).toBe('');
   });
 
   it('zooms with two fingers and never below the resting size', () => {

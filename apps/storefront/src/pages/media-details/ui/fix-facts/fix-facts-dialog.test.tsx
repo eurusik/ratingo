@@ -296,7 +296,7 @@ describe('the form of dates and details', () => {
     publish();
 
     expect(
-      await screen.findByText('Перевірте рік, фільмів із такого року немає'),
+      await screen.findByText('Перевірте рік, такого не може бути'),
     ).toBeInTheDocument();
   });
 

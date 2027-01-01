@@ -2,6 +2,7 @@ import { animateSpring } from '@ratingo/ui/motion';
 import { prefersReducedMotion } from '@/shared/lib';
 import {
   curtainOpacityAt,
+  isSameView,
   isZoomed,
   keepInside,
   pinchView,
@@ -118,13 +119,14 @@ export function attachStillGestures({
     cancelSpring = null;
   };
 
-  const springTo = (target: StillView, onStep?: (shown: StillView) => void) => {
+  const springTo = (target: StillView) => {
     stopSpring();
     const from = view;
+    const dimmed = curtain.style.opacity === '' ? 1 : Number(curtain.style.opacity);
     const finish = () => {
       cancelSpring = null;
       render(target);
-      onStep?.(target);
+      curtain.style.opacity = '';
     };
     if (prefersReducedMotion()) {
       finish();
@@ -135,8 +137,9 @@ export function attachStillGestures({
       SPRING_TRAVEL,
       0,
       (travelled) => {
-        render(viewBetween(from, target, travelled / SPRING_TRAVEL));
-        onStep?.(view);
+        const share = travelled / SPRING_TRAVEL;
+        render(viewBetween(from, target, share));
+        if (dimmed < 1) curtain.style.opacity = String(dimmed + (1 - dimmed) * share);
       },
       finish,
     );
@@ -150,7 +153,8 @@ export function attachStillGestures({
   const settle = (glide: Point = { x: 0, y: 0 }) => {
     if (!picture) return;
     const glided = { ...view, x: view.x + glide.x * GLIDE_MS, y: view.y + glide.y * GLIDE_MS };
-    springTo(settledView(glided, sizeOf(picture), sizeOf(scroller)));
+    const target = settledView(glided, sizeOf(picture), sizeOf(scroller));
+    if (curtain.style.opacity !== '' || !isSameView(view, target)) springTo(target);
   };
 
   const zoomAt = (point: Point) => {
@@ -178,16 +182,11 @@ export function attachStillGestures({
 
   const abandonPull = () => {
     onPullEnd();
-    springTo(RESTING_VIEW, (shown) => {
-      curtain.style.opacity = String(curtainOpacityAt(shown));
-    });
+    springTo(RESTING_VIEW);
   };
 
   const startPinch = (first: Touch, second: Touch) => {
-    if (gesture.kind === 'pulling') {
-      onPullEnd();
-      curtain.style.opacity = '';
-    }
+    if (gesture.kind === 'pulling') onPullEnd();
     takePicture();
     clearTimeout(singleTap);
     lastTap = null;
@@ -287,12 +286,11 @@ export function attachStillGestures({
       else abandonPull();
       return;
     }
+    if (!remaining) settle();
     if (ended.kind !== 'pressed') return;
     if (ended.canBeTap && event.timeStamp - ended.startTime < TAP_MS) {
       if (event.cancelable) event.preventDefault();
       tap(ended.start, event.timeStamp);
-    } else {
-      settle();
     }
   };
 
@@ -300,7 +298,7 @@ export function attachStillGestures({
     const cancelled = gesture;
     gesture = { kind: 'idle' };
     if (cancelled.kind === 'pulling') abandonPull();
-    else if (cancelled.kind === 'pinching' || cancelled.kind === 'panning') settle();
+    else settle();
   };
 
   const onDoubleClick = (event: MouseEvent) => zoomAt(pointOf(event));
@@ -353,6 +351,7 @@ export function attachStillGestures({
       stopSpring();
       gesture = { kind: 'idle' };
       render(RESTING_VIEW);
+      curtain.style.opacity = '';
       picture = null;
     },
     detach() {

@@ -3079,7 +3079,7 @@
       "incomplete": "Finish the date: it needs a day, a month and a year",
       "bad_year": "Write the year in four digits",
       "bad_date": "There is no such date. Check the day and the month",
-      "date_out_of_range": "Check the year, there are no movies from it",
+      "date_out_of_range": "Check the year, it can’t be right",
       "year_not_past": "Only a past year can go without a day and a month",
       "bad_number": "Write a number from 1 to 999",
       "bad_choice": "Choose a rating from the list",

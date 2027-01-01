@@ -31,6 +31,10 @@ export function isZoomed({ scale }: StillView): boolean {
   return scale > 1;
 }
 
+export function isSameView(a: StillView, b: StillView): boolean {
+  return a.scale === b.scale && a.x === b.x && a.y === b.y;
+}
+
 export function keepInside(view: StillView, picture: Size, stage: Size): StillView {
   const reachX = Math.max(0, (picture.width * view.scale - stage.width) / 2);
   const reachY = Math.max(0, (picture.height * view.scale - stage.height) / 2);

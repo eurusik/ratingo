@@ -55,9 +55,11 @@ export function useSlideScroll({ scrollerRef, index, count, onIndexChange }: Sli
     };
     scroller.addEventListener('scroll', follow, { passive: true });
     scroller.addEventListener('pointerdown', forgetTarget);
+    scroller.addEventListener('wheel', forgetTarget, { passive: true });
     return () => {
       scroller.removeEventListener('scroll', follow);
       scroller.removeEventListener('pointerdown', forgetTarget);
+      scroller.removeEventListener('wheel', forgetTarget);
     };
   }, [scrollerRef, count, onIndexChange]);
 
