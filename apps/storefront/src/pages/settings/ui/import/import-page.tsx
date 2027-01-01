@@ -7,7 +7,7 @@ import { cn } from '@ratingo/web-core/lib';
 import type { ImportReview } from '@/shared/api';
 import { DESKTOP_MEDIA_QUERY, IMPORT_REVIEW_ROUTE } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
-import { useClientNow, useMediaQuery } from '@/shared/lib';
+import { useClientNow, useMediaQuery, usePendingWhileMoving } from '@/shared/lib';
 import { ForwardLink, Reveal, SPLIT_SHELL_FULL_BLEED, StepTransition } from '@/shared/ui';
 import { runningProgress } from '@/pages/settings/model/import/import-batches';
 import { clockTime, isJustNow } from '@/pages/settings/lib/import/import-moment';
@@ -191,7 +191,7 @@ export function ImportSettingsPage() {
   useFocusOnStepChange(step);
   const sourceName = source ? copy.sources[source].from : '';
   const isFirstScreen = step === 'source' || (isDesktop && step === 'files' && files.length === 0);
-  const isLoadingFirstScreen = isFirstScreen && resume.isChecking;
+  const isLoadingFirstScreen = usePendingWhileMoving(isFirstScreen && resume.isChecking);
   const showsPhoneProgress =
     !isDesktop && position.label && !(step === 'source' && resume.card) && !isLoadingFirstScreen;
 

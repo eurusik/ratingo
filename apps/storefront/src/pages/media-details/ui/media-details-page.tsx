@@ -12,7 +12,6 @@ import {
   fromShowDetails,
   type MediaDetailsView as View,
 } from '../model/details-view';
-import { AfterNavigationTransition } from './after-navigation-transition';
 import { MediaDetailsView } from './media-details-view';
 import { PendingTitle } from './pending-title';
 
@@ -53,9 +52,7 @@ function DetailsDocument({
     <>
       <JsonLd data={jsonLd} />
       <JsonLd data={breadcrumbJsonLd(view)} />
-      <AfterNavigationTransition>
-        <MediaDetailsView view={view} locale={locale} trackingState={trackingState} />
-      </AfterNavigationTransition>
+      <MediaDetailsView view={view} locale={locale} trackingState={trackingState} />
     </>
   );
 }

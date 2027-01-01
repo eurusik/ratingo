@@ -30,6 +30,7 @@ export function ArrivingArt({ fallback = null, fadesAfterArrival = false }: Arri
       fill
       unoptimized
       loading="eager"
+      decoding="sync"
       sizes="240px"
       className={cn(
         'object-cover',

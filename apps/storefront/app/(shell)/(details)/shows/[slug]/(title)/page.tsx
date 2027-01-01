@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getRequestLocale, getTrackingHints } from '@/app/entrypoint';
 import { ShowDetailsPage, showDetailsMetadata } from '@/pages/media-details';
+import { AfterNavigationTransition } from '@/shared/ui';
 
 interface ShowRouteProps {
   params: Promise<{ slug: string }>;
@@ -17,5 +18,9 @@ export default async function ShowRoute({ params }: ShowRouteProps) {
     getRequestLocale(),
     getTrackingHints(),
   ]);
-  return <ShowDetailsPage slug={slug} locale={locale} trackingHints={trackingHints} />;
+  return (
+    <AfterNavigationTransition>
+      <ShowDetailsPage slug={slug} locale={locale} trackingHints={trackingHints} />
+    </AfterNavigationTransition>
+  );
 }

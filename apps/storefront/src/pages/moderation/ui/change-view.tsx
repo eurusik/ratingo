@@ -9,7 +9,13 @@ import { TextCard, isPictureField, isTextField, textNameOf } from '@/entities/fi
 import type { Revision, RevisionDetails, RevisionReason, TextFixField } from '@/shared/api';
 import { MODERATION_ROUTE, mediaRoute, showSeasonRoute } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
-import { SHARED_ART_TARGET, formatMoment, useClientNow, useCloseOnHide } from '@/shared/lib';
+import {
+  SHARED_ART_TARGET,
+  formatMoment,
+  useClientNow,
+  useCloseOnHide,
+  usePendingWhileMoving,
+} from '@/shared/lib';
 import {
   BackLink,
   EmptyPage,
@@ -233,6 +239,7 @@ function Change({ revisionId }: { revisionId: string }) {
   useCloseOnHide(setIsAsking);
   const { query, details, revision } = useRevision(revisionId);
   const revert = useRevertRevision(() => setIsAsking(false));
+  const isPending = usePendingWhileMoving(!revision && query.isPending);
 
   if (query.isError && !revision) {
     return (
@@ -244,6 +251,7 @@ function Change({ revisionId }: { revisionId: string }) {
       />
     );
   }
+  if (isPending) return <ChangeSkeleton />;
   if (query.data === null) return <ChangeGone />;
   if (!revision) return <ChangeSkeleton />;
 

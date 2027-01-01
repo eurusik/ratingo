@@ -8,7 +8,7 @@ import { useUserCard } from '@/entities/user';
 import type { Revision } from '@/shared/api';
 import { moderationChangeRoute } from '@/shared/config';
 import { interpolateNodes, useTranslation } from '@/shared/i18n';
-import { formatMoment, useClientNow } from '@/shared/lib';
+import { formatMoment, useClientNow, usePendingWhileMoving } from '@/shared/lib';
 import {
   MEDIA_ROW_POSTER,
   MediaRow,
@@ -96,6 +96,7 @@ function RevisionRow({ revision, now }: { revision: Revision; now: number }) {
 function RevisionRows({ pages, empty }: Pick<RevisionListProps, 'pages' | 'empty'>) {
   const { dict } = useTranslation();
   const now = useClientNow();
+  const isPending = usePendingWhileMoving(pages.isPending);
 
   if (pages.isError && !pages.data) {
     return (
@@ -107,7 +108,7 @@ function RevisionRows({ pages, empty }: Pick<RevisionListProps, 'pages' | 'empty
       />
     );
   }
-  if (!pages.data) return <RevisionListSkeleton />;
+  if (!pages.data || isPending) return <RevisionListSkeleton />;
 
   const revisions = pages.data.pages.flatMap((page) => page.data);
   return (

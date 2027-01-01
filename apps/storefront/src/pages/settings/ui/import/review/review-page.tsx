@@ -7,7 +7,7 @@ import { cn } from '@ratingo/web-core/lib';
 import type { ImportReview } from '@/shared/api';
 import { DESKTOP_MEDIA_QUERY, IMPORT_ROUTE } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
-import { changeStep, navigateBack, useMediaQuery } from '@/shared/lib';
+import { changeStep, navigateBack, useMediaQuery, usePendingWhileMoving } from '@/shared/lib';
 import { Reveal, SPLIT_SHELL_FULL_BLEED, StepTransition } from '@/shared/ui';
 import { useImportReview } from '@/pages/settings/model/import/review/review-queries';
 import type { ReviewStep } from '@/pages/settings/model/import/review/review-flow';
@@ -84,7 +84,8 @@ function useShownReview(): { review: ImportReview | undefined; isError: boolean 
   const [openedAt] = useState(Date.now);
   const isRecent = query.data !== undefined && openedAt - query.dataUpdatedAt < RECENT_REVIEW_MS;
   const review = query.isFetchedAfterMount || isRecent ? query.data : undefined;
-  return { review, isError: query.isError };
+  const isPending = usePendingWhileMoving(review === undefined && !query.isError);
+  return { review: isPending ? undefined : review, isError: query.isError };
 }
 
 function useReviewHeader() {

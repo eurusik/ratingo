@@ -23,7 +23,7 @@ import type { NotificationItem } from '@/shared/api';
 import { LibraryShell } from '@/widgets/library-nav';
 import { MY_ROUTE, NOTIFICATION_SETTINGS_ROUTE } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
-import { useClientNow } from '@/shared/lib';
+import { useClientNow, usePendingWhileMoving } from '@/shared/lib';
 import {
   BackLink,
   EmptyPage,
@@ -88,8 +88,9 @@ function NotificationList({ filter, pages, opened, onOpen }: NotificationListPro
   const { dict } = useTranslation();
   const now = useClientNow();
   const markRead = useMarkNotificationRead();
+  const isPending = usePendingWhileMoving(pages.isPending);
 
-  if (pages.isPending) return <ListSkeleton />;
+  if (pages.isPending || isPending) return <ListSkeleton />;
   if (pages.isError) {
     return (
       <SwitchedReveal className="py-4">

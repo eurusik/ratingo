@@ -65,6 +65,19 @@ describe('PersonView', () => {
     expect(peopleApi.getFollowedIds).not.toHaveBeenCalled();
   });
 
+  it('fades the texts in and leaves the photo that has just arrived in place', () => {
+    const animate = jest.fn();
+    Object.defineProperty(HTMLElement.prototype, 'animate', { value: animate, configurable: true });
+    renderView(personFixture({ profile: imageFixture('/photo.jpg') }));
+    const faded = animate.mock.contexts as HTMLElement[];
+    const isFaded = (element: Element | null) => faded.some((block) => block.contains(element));
+    Reflect.deleteProperty(HTMLElement.prototype, 'animate');
+
+    expect(isFaded(screen.getByRole('heading', { level: 1 }))).toBe(true);
+    expect(isFaded(screen.getByRole('button', { name: 'Стежити' }))).toBe(true);
+    expect(isFaded(document.querySelector('[data-shared-art-target]'))).toBe(false);
+  });
+
   it('hides the sections that have no data', () => {
     renderView(
       personFixture({

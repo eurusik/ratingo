@@ -22,10 +22,21 @@ function hasPrefetchedShell(route: string): boolean {
   return false;
 }
 
+function waitsForSlide(route: string): boolean {
+  return readFileSync(join(SHELL, route, 'page.tsx'), 'utf8').includes(
+    '<AfterNavigationTransition>',
+  );
+}
+
 describe('prefetched shells', () => {
   it.each(pages.filter((route) => !DOCK_TABS.includes(route)))(
     'slides in %s without waiting for the server',
     (route) => expect(hasPrefetchedShell(route)).toBe(true),
+  );
+
+  it.each(pages.filter((route) => !DOCK_TABS.includes(route)))(
+    'keeps the skeleton of %s until the slide ends',
+    (route) => expect(waitsForSlide(route)).toBe(true),
   );
 
   it.each(DOCK_TABS)('leaves the dock tab %s with its full prefetch', (route) => {

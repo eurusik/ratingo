@@ -31,6 +31,13 @@ describe('ArrivingArt', () => {
     jest.useRealTimers();
   });
 
+  it('draws the clicked picture in the same frame it replaces another one', () => {
+    clickAvatarLink();
+    const { container } = render(<ArrivingArt />);
+
+    expect(container.querySelector('img')).toHaveAttribute('decoding', 'sync');
+  });
+
   it('shows the fallback when the page was opened by a link without art', () => {
     document.body.innerHTML = `<a href="/people/1-judy">Judy</a>`;
     nameArtOfLink(document.querySelector('a') as HTMLAnchorElement);

@@ -1,4 +1,5 @@
 export { ACTION_PILL } from './action-pill/action-pill';
+export { AfterNavigationTransition } from './after-navigation-transition/after-navigation-transition';
 export { AnnouncementDialog } from './announcement-dialog/announcement-dialog';
 export { AppShell, MAIN_CONTENT_ID } from './app-shell/app-shell';
 export { BackdropPicture } from './backdrop-picture/backdrop-picture';

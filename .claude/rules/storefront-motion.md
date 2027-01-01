@@ -25,6 +25,8 @@ The storefront is installed as a PWA and must feel like a native app: every tap 
 ## Arriving content
 - Every route has a `loading.tsx` whose skeleton repeats the real layout: same bars, gaps and sizes, so nothing moves when content replaces it. Dock tab skeletons show without a delay; hiding them gave a black screen
 - Content that replaces a placeholder fades in through `Reveal` / `useContentReveal`, never with a hard cut
+- Content that arrives while the screen is still sliding waits for the slide to end, otherwise it replaces the skeleton with a hard cut: every pushed `page.tsx` is wrapped in `AfterNavigationTransition` (`app/prefetched-shells.test.ts` checks it), so is a late `Suspense` block inside it, and a client page passes the pending flag of a client query through `usePendingWhileMoving`
+- A poster or photo that has travelled from the previous screen stays outside `Reveal`: fading the whole page hides it for a moment. Fade the blocks around it
 - Content that a tab, chip or filter switches fades in through `SwitchedReveal`. With cached data there is no placeholder before it, and a fade from zero shows an empty frame between two lists
 - Code and data behind a tap (sheet, thread, tab) load on idle or on touch, before the tap needs them
 - Work that moves or grows the page (opening a thread, scrolling to a comment) starts after `onNavigationTransitionEnd`

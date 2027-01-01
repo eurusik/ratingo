@@ -71,23 +71,25 @@ export function PersonView({ initialPerson, today, loadedAt }: PersonViewProps) 
         }
         progress={progressSlotView(progress)}
       />
-      {stub === 'complete' ? (
-        <MissingTitleDialog>
-          {comingUp.length > 0 ? <ComingUpRail credits={comingUp} /> : null}
-          {person.knownFor.length > 0 ? <KnownForRail credits={person.knownFor} /> : null}
-          {startGroup ? (
-            <FilmographySection
-              person={person}
-              groups={groups}
-              startGroup={startGroup}
-              hidden={comingUp}
-              loadedAt={personLoadedAt}
-            />
-          ) : null}
-        </MissingTitleDialog>
-      ) : (
-        <StubFilmography status={stub} onRetry={retryStub} />
-      )}
+      <Reveal className="flex flex-col gap-7 md:gap-10">
+        {stub === 'complete' ? (
+          <MissingTitleDialog>
+            {comingUp.length > 0 ? <ComingUpRail credits={comingUp} /> : null}
+            {person.knownFor.length > 0 ? <KnownForRail credits={person.knownFor} /> : null}
+            {startGroup ? (
+              <FilmographySection
+                person={person}
+                groups={groups}
+                startGroup={startGroup}
+                hidden={comingUp}
+                loadedAt={personLoadedAt}
+              />
+            ) : null}
+          </MissingTitleDialog>
+        ) : (
+          <StubFilmography status={stub} onRetry={retryStub} />
+        )}
+      </Reveal>
     </article>
   );
 }

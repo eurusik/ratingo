@@ -49,6 +49,7 @@ export {
   useRememberedState,
 } from './view-memory';
 export { onNavigationTransitionEnd } from './next-paint';
+export { usePendingWhileMoving } from './pending-while-moving';
 export {
   STEP_BACK_TRANSITION,
   STEP_FORWARD_TRANSITION,
