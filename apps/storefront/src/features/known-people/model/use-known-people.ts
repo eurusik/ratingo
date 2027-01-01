@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@ratingo/web-core/auth';
 import { knownPeopleKey } from '@/entities/library';
@@ -34,15 +34,18 @@ function useEntrance(key: string, hasArrived: boolean, arrivedAfterMount: boolea
     setEntrance({ key, isEntering: arrivedAfterMount });
   }
   const isEntering = entrance?.key === key && entrance.isEntering;
+  const settle = useCallback(
+    () => setEntrance((current) => current && { ...current, isEntering: false }),
+    [],
+  );
 
   useEffect(() => {
     if (!isEntering) return;
-    const settle = setTimeout(
-      () => setEntrance((current) => current && { ...current, isEntering: false }),
-      ENTRANCE_WINDOW_MS,
-    );
-    return () => clearTimeout(settle);
-  }, [isEntering]);
+    const timer = setTimeout(settle, ENTRANCE_WINDOW_MS);
+    return () => clearTimeout(timer);
+  }, [isEntering, settle]);
+
+  useLayoutEffect(() => settle, [settle]);
 
   return isEntering;
 }

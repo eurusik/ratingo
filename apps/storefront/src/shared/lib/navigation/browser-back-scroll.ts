@@ -29,7 +29,8 @@ export function BrowserBackScrollRestorer(): null {
     let isReturning = false;
 
     const onScroll = () => {
-      if (!isReturning) rememberWindowScroll();
+      const hasLeftPage = window.location.pathname !== renderedPathname.current;
+      if (!isReturning && !hasLeftPage) rememberWindowScroll();
     };
     const onPopState = (event: PopStateEvent) => {
       const isSamePage = window.location.pathname === renderedPathname.current;

@@ -1,5 +1,7 @@
+import { Activity } from 'react';
 import { render } from '@testing-library/react';
 import { useContentReveal } from './content-reveal';
+import { finishReturning, markReturningHere } from './view-memory';
 
 function Probe({ isEnabled = true }: { isEnabled?: boolean }) {
   const ref = useContentReveal<HTMLDivElement>(isEnabled);
@@ -47,5 +49,38 @@ describe('useContentReveal', () => {
     render(<Probe isEnabled={false} />);
 
     expect(animate).not.toHaveBeenCalled();
+  });
+
+  it('does not fade a kept page again when it is shown after a swipe back', () => {
+    const page = (mode: 'visible' | 'hidden') => (
+      <Activity mode={mode}>
+        <Probe />
+      </Activity>
+    );
+    const { rerender } = render(page('visible'));
+    rerender(page('hidden'));
+    animate.mockClear();
+
+    rerender(page('visible'));
+
+    expect(animate).not.toHaveBeenCalled();
+  });
+
+  it('does not fade a page that is built anew on the way back', () => {
+    markReturningHere();
+    render(<Probe />);
+    finishReturning();
+
+    expect(animate).not.toHaveBeenCalled();
+  });
+
+  it('fades content in again after its placeholder has come back', () => {
+    const { rerender } = render(<Probe />);
+    rerender(<Probe isEnabled={false} />);
+    animate.mockClear();
+
+    rerender(<Probe />);
+
+    expect(animate).toHaveBeenCalledTimes(1);
   });
 });

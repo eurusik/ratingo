@@ -1,16 +1,24 @@
 import { reportNavigationStep } from '@ratingo/ui/motion';
+import { currentEntryKey } from './browser-navigation';
+import { currentVisitNumber } from './route-commit';
 
 const RAIL_MEMORY_ATTRIBUTE = 'data-rail-memory';
 
 const scrollByLocation = new Map<string, number>();
+const scrollByVisit = new Map<string, number>();
 const railScrollByLocation = new Map<string, number>();
+const railScrollByVisit = new Map<string, number>();
 
 export function currentLocationKey(): string {
   return window.location.pathname + window.location.search;
 }
 
-function railMemoryKey(railKey: string): string {
-  return `${currentLocationKey()}#${railKey}`;
+function currentVisitKey(): string {
+  return currentEntryKey() ?? `${currentVisitNumber()}:${currentLocationKey()}`;
+}
+
+function railMemoryKey(place: string, railKey: string): string {
+  return `${place}#${railKey}`;
 }
 
 export function railMemoryMarker(railKey: string) {
@@ -19,13 +27,16 @@ export function railMemoryMarker(railKey: string) {
 
 function rememberRailPositions(): void {
   for (const rail of document.querySelectorAll<HTMLElement>(`[${RAIL_MEMORY_ATTRIBUTE}]`)) {
+    if (rail.checkVisibility?.() === false) continue;
     const railKey = rail.getAttribute(RAIL_MEMORY_ATTRIBUTE) ?? '';
-    railScrollByLocation.set(railMemoryKey(railKey), rail.scrollLeft);
+    railScrollByLocation.set(railMemoryKey(currentLocationKey(), railKey), rail.scrollLeft);
+    railScrollByVisit.set(railMemoryKey(currentVisitKey(), railKey), rail.scrollLeft);
   }
 }
 
 export function rememberWindowScroll(): void {
   scrollByLocation.set(currentLocationKey(), window.scrollY);
+  scrollByVisit.set(currentVisitKey(), window.scrollY);
 }
 
 export function rememberScroll(): void {
@@ -59,7 +70,7 @@ export function takeRememberedScroll(locationKey: string): number | undefined {
 }
 
 export function restoreRememberedScroll(): void {
-  const rememberedY = takeRemembered(scrollByLocation, currentLocationKey());
+  const rememberedY = takeRemembered(scrollByVisit, currentVisitKey());
   if (rememberedY === undefined) return;
   markScrollRestoring();
   window.scrollTo(0, rememberedY);
@@ -67,6 +78,8 @@ export function restoreRememberedScroll(): void {
 }
 
 export function restoreRememberedRailScroll(rail: HTMLElement, railKey: string): void {
-  const rememberedX = takeRemembered(railScrollByLocation, railMemoryKey(railKey));
+  const rememberedX =
+    takeRemembered(railScrollByVisit, railMemoryKey(currentVisitKey(), railKey)) ??
+    takeRemembered(railScrollByLocation, railMemoryKey(currentLocationKey(), railKey));
   if (rememberedX !== undefined) rail.scrollLeft = rememberedX;
 }

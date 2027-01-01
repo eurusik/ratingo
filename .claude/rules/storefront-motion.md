@@ -14,6 +14,7 @@ The storefront is installed as a PWA and must feel like a native app: every tap 
 - A link inside a sheet closes the sheet in `onClick`; a menu closes itself. `navigateForward` waits until the sheet or menu has left the screen: iOS keeps a picture of the page at the moment of the push and shows it under the finger on swipe back
 - An action chosen in a row menu runs after the sheet or menu has left the screen (`RowSheet` and `RowMenuDropdown` wait with `whenClosingOverlaysAreGone`): it often removes the row, and the menu inside the row would vanish without closing
 - Opening a row must not change the list it was tapped in, even if the row no longer fits the filter: Safari paints that change before the push, and swipe back shows it. Keep the row until a new visit (`useForgetOnNewVisit`), as notifications do. A small change in the row itself (a dot that goes away) is fine if it takes no space, keeps the same row mounted and is painted before the push: return its promise from `onClick` of `ForwardLink`
+- The browser's own back and forward slide too: `BrowserTraversalTransition` plays our movement when the browser has not animated the step (`hasUAVisualTransition` is false: desktop back, Android buttons) and the screen above was opened with `navigateForward`. After an iPhone swipe nothing of ours plays
 - Steps inside one route (wizard, review queue) use `changeStep` with `StepTransition`
 - A route under `app/(shell)/` gets push and pop from `template.tsx`; don't wrap it in `PageTransition` again
 - A poster or photo that exists on both screens is marked with `SHARED_ART_SOURCE` / `SHARED_ART_TARGET` and travels between them
@@ -26,12 +27,14 @@ The storefront is installed as a PWA and must feel like a native app: every tap 
 
 ## Kept-alive screens
 - `cacheComponents` keeps recent screens mounted and hidden, so mount is not "a new visit": close sheets with `useCloseOnHide`, and don't tie history entries or one-time setup to the first mount
+- Layout effects run again each time a kept screen is shown, and CSS animations start over. An entrance animation plays once per visit (`useContentReveal` remembers it), otherwise the screen blinks right after a swipe back. Hidden screens are still in the document: `document.querySelectorAll` finds their elements too
 - `partialPrefetching` stays `false`: with it the dock tabs lost their prefetch and showed a black screen
 
 ## Animation
 - Move screens and large blocks only with `transform` and `opacity`; take page durations and easing from `packages/ui/src/styles/view-transitions.css`
 - Don't change the opacity of the page behind a push or pop: it reads as a blink
 - Safari can freeze a CSS `opacity` animation that starts inside the arriving screen during a push: it stays dim until it ends, then jumps. Content that arrives then shows without a fade (`Reveal`) or fades frame by frame (`fadeInFrameByFrame` in `shared/ui/mascot`)
+- Don't put `mask-image` over a layer that moves on its own (`will-change`, a running CSS animation): Safari leaves it out of the picture it keeps for the swipe, so it vanishes under the finger and then switches on. Fade it with a gradient to `--background` on top
 - Respect `prefers-reduced-motion` in CSS and in `element.animate`
 
 ## App shell

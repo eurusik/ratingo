@@ -16,7 +16,7 @@ export function finishReturning(): void {
   returningTo = null;
 }
 
-function isReturningHere(): boolean {
+export function isReturningHere(): boolean {
   return returningTo === currentLocationKey();
 }
 

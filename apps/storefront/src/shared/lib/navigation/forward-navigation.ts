@@ -2,6 +2,7 @@ import { NAV_FORWARD_TRANSITION, runNavigationTransition } from '@ratingo/ui/mot
 import { whenBackEntriesAreReleased } from '@ratingo/ui/overlay';
 import { hasOverlayOnScreen, whenClosingOverlaysAreGone } from './closing-overlays';
 import { afterNextPaint } from './next-paint';
+import { rememberPushedEntry } from './pushed-entries';
 import { waitForRouteCommit } from './route-commit';
 import { rememberScroll } from './scroll-memory';
 
@@ -16,8 +17,13 @@ export function isForwardNavigationWaiting(): boolean {
   return isWaiting;
 }
 
-async function commitAtPageTop(): Promise<void> {
+async function commitPushedScreen(): Promise<void> {
   await waitForRouteCommit();
+  rememberPushedEntry();
+}
+
+async function commitAtPageTop(): Promise<void> {
+  await commitPushedScreen();
   window.scrollTo(0, 0);
 }
 
@@ -26,7 +32,7 @@ function pushForward(navigate: () => void, keepScroll: boolean): Promise<void> {
   return runNavigationTransition(
     [NAV_FORWARD_TRANSITION],
     navigate,
-    keepScroll ? waitForRouteCommit : commitAtPageTop,
+    keepScroll ? commitPushedScreen : commitAtPageTop,
   );
 }
 

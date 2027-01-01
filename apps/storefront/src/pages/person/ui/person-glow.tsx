@@ -1,13 +1,15 @@
 'use client';
 
 import { DETAILS_HERO_BLEED, DownscaledBlur, ReturningImage } from '@/shared/ui';
+import { useKeptMotion } from '../model/use-kept-motion';
 import { usePauseOffScreen } from '../model/use-pause-off-screen';
-import { PERSON_GLOW_FRAME } from './person-hero-layout';
+import { PERSON_GLOW_FADE, PERSON_GLOW_FRAME } from './person-hero-layout';
 
 export function PersonGlow({ imageUrl }: { imageUrl?: string }) {
   const { frameRef, movingRef } = usePauseOffScreen<HTMLDivElement, HTMLSpanElement>(
     Boolean(imageUrl),
   );
+  useKeptMotion(movingRef);
 
   if (!imageUrl) return null;
 
@@ -32,6 +34,7 @@ export function PersonGlow({ imageUrl }: { imageUrl?: string }) {
       <span className="glow-veil absolute inset-0" />
       <span className="hero-fade absolute inset-0" />
       <span className="md:hero-fade-side absolute inset-0" />
+      <span className={PERSON_GLOW_FADE} />
     </div>
   );
 }
