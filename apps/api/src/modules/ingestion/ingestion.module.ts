@@ -68,8 +68,8 @@ import { AGGREGATED_RATINGS_PORT } from './domain/ports/aggregated-ratings.port'
 import { EPISODE_ALIGNMENT_METRICS_PORT } from './domain/ports/episode-alignment-metrics.port';
 import { EPISODE_SCHEDULE_PORT } from './domain/ports/episode-schedule.port';
 import { INGESTION_JOB_STATUS_PORT } from './domain/ports/ingestion-job-status.port';
-import { ROTTEN_TOMATOES_RATINGS_PORT } from './domain/ports/rotten-tomatoes-ratings.port';
 import { SNAPSHOT_RETENTION_METRICS_PORT } from './domain/ports/snapshot-retention-metrics.port';
+import { SUPPLEMENTAL_RATINGS_PORT } from './domain/ports/supplemental-ratings.port';
 import { TITLE_CREDITS_JOB_QUEUE_PORT } from './domain/ports/title-credits-job-queue.port';
 import { TITLE_CREDITS_SOURCE_PORT } from './domain/ports/title-credits-source.port';
 import { AIRING_EPISODES_REPOSITORY } from './domain/repositories/airing-episodes.repository.interface';
@@ -80,8 +80,8 @@ import { EPISODE_ALIGNMENT_REPOSITORY } from './domain/repositories/episode-alig
 import { EPISODE_DETAILS_BACKFILL_REPOSITORY } from './domain/repositories/episode-details-backfill.repository.interface';
 import { EPISODE_ORIGINAL_TITLES_REPOSITORY } from './domain/repositories/episode-original-titles.repository.interface';
 import { IMDB_BACKFILL_REPOSITORY } from './domain/repositories/imdb-backfill.repository.interface';
-import { ROTTEN_TOMATOES_BACKFILL_REPOSITORY } from './domain/repositories/rotten-tomatoes-backfill.repository.interface';
 import { SNAPSHOTS_REPOSITORY } from './domain/repositories/snapshots.repository.interface';
+import { SUPPLEMENTAL_RATINGS_BACKFILL_REPOSITORY } from './domain/repositories/supplemental-ratings-backfill.repository.interface';
 import { TRACKED_SHOW_REPOSITORY } from './domain/repositories/tracked-show.repository.interface';
 import { UPCOMING_MOVIES_REPOSITORY } from './domain/repositories/upcoming-movies.repository.interface';
 import { BullMqIngestionJobStatusAdapter } from './infrastructure/adapters/job-status/bullmq-ingestion-job-status.adapter';
@@ -100,8 +100,8 @@ import { EpisodeAlignmentRepository } from './infrastructure/repositories/episod
 import { EpisodeDetailsBackfillRepository } from './infrastructure/repositories/episode-details-backfill.repository';
 import { EpisodeOriginalTitlesRepository } from './infrastructure/repositories/episode-original-titles.repository';
 import { ImdbBackfillRepository } from './infrastructure/repositories/imdb-backfill.repository';
-import { RottenTomatoesBackfillRepository } from './infrastructure/repositories/rotten-tomatoes-backfill.repository';
 import { SnapshotsRepository } from './infrastructure/repositories/snapshots.repository';
+import { SupplementalRatingsBackfillRepository } from './infrastructure/repositories/supplemental-ratings-backfill.repository';
 import { TrackedShowRepository } from './infrastructure/repositories/tracked-show.repository';
 import { UpcomingMoviesRepository } from './infrastructure/repositories/upcoming-movies.repository';
 import {
@@ -174,8 +174,8 @@ import { IngestionController } from './presentation/controllers/ingestion.contro
       useClass: SnapshotsRepository,
     },
     {
-      provide: ROTTEN_TOMATOES_BACKFILL_REPOSITORY,
-      useClass: RottenTomatoesBackfillRepository,
+      provide: SUPPLEMENTAL_RATINGS_BACKFILL_REPOSITORY,
+      useClass: SupplementalRatingsBackfillRepository,
     },
     {
       provide: UPCOMING_MOVIES_REPOSITORY,
@@ -240,7 +240,7 @@ import { IngestionController } from './presentation/controllers/ingestion.contro
       useClass: OmdbAdapter,
     },
     {
-      provide: ROTTEN_TOMATOES_RATINGS_PORT,
+      provide: SUPPLEMENTAL_RATINGS_PORT,
       useClass: MdblistAdapter,
     },
     {

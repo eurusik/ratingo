@@ -70,6 +70,7 @@ function buildSeoTitle(
   const candidates = [
     `${base}: ${keywords}`,
     `${media.title}: ${keywords}`,
+    `${media.title}: ${dict.titleKeywordsWithoutKind}`,
     `${media.title}: ${dict.titleKeywordsShort}`,
   ];
   return candidates.find((candidate) => candidate.length <= SEO_TITLE_MAX_LENGTH) ?? base;

@@ -863,7 +863,8 @@
         "movie": "movie cast and rating",
         "show": "TV series cast and rating"
       },
-      "titleKeywordsShort": "cast",
+      "titleKeywordsWithoutKind": "cast and rating",
+      "titleKeywordsShort": "rating",
       "castLabel": "Starring",
       "withoutOverview": "Add it to your list on Ratingo."
     },

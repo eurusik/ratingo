@@ -64,7 +64,7 @@ const sharedEnvKeys = {
   TRAKT_CLIENT_ID: Joi.string().empty('').optional(),
   OMDB_API_KEY: Joi.string().empty('').optional(),
 
-  // MDBList (optional — used only for Rotten Tomatoes ratings backfill;
+  // MDBList (optional — used only for the IMDb and Rotten Tomatoes ratings backfill;
   // pipeline no-ops when key is absent)
   MDBLIST_API_KEY: optionalString().optional(),
   MDBLIST_API_URL: optionalString().uri().optional(),
