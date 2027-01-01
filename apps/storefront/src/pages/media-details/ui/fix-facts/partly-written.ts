@@ -1,7 +1,7 @@
 import type { DetailFixField } from '@/shared/api';
 
-const DATE_PART = '[role="spinbutton"]';
-const EMPTY_DATE_PART = '[role="spinbutton"][data-placeholder]';
+const DATE_PART = '[data-type]:not([data-type="literal"])';
+const EMPTY_DATE_PART = '[data-type][data-placeholder]';
 const DATE_FIELD = '[data-fact-date]';
 
 export function isPartlyWritten(dateField: Element): boolean {

@@ -11,6 +11,7 @@ import {
   type FixableText,
   type MediaType,
 } from '@/shared/api';
+import { TOUCH_MEDIA_QUERY } from '@/shared/config';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
 import { FixTitleDialog } from '../fix-title-dialog';
 
@@ -257,6 +258,29 @@ describe('the form of dates and details', () => {
       await screen.findByText('Допишіть дату: потрібні день, місяць і рік'),
     ).toBeInTheDocument();
     expect(moderationApi.publish).not.toHaveBeenCalled();
+  });
+
+  it('takes dates from the picker of the device on a touch screen', async () => {
+    jest.spyOn(window, 'matchMedia').mockImplementation(
+      (query) =>
+        ({
+          matches: query === TOUCH_MEDIA_QUERY,
+          addEventListener: jest.fn(),
+          removeEventListener: jest.fn(),
+        }) as unknown as MediaQueryList,
+    );
+    movieHas();
+    await openForm();
+    const theatrical = screen.getByLabelText('У кіно');
+    expect(theatrical).toHaveAttribute('type', 'date');
+    fireEvent.change(theatrical, { target: { value: '2024-02-29' } });
+    publish();
+
+    await waitFor(() =>
+      expect(sentChanges()).toEqual([
+        { field: 'media.theatricalReleaseDate', seen: '2024-03-01', value: '2024-02-29' },
+      ]),
+    );
   });
 
   it('shows the reason when the server does not accept a date', async () => {

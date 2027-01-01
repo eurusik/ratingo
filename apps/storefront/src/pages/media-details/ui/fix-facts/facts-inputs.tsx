@@ -61,7 +61,7 @@ function AgeInput({ usCertification, ...props }: AgeInputProps) {
 
   return (
     <>
-      <span aria-hidden className={LABEL}>
+      <span aria-hidden className={cn(LABEL, 'text-foreground')}>
         {label}
       </span>
       <SegmentedFilter
@@ -163,7 +163,7 @@ export function FactsSkeleton({ type }: { type: MediaType }) {
     <div className={GRID}>
       {factFieldsOf(type).map((field) => (
         <div key={field} className={placeOf(field)}>
-          <span className={LABEL}>{detailLabel(field, type, fixFacts)}</span>
+          <span className={cn(LABEL, 'text-foreground')}>{detailLabel(field, type, fixFacts)}</span>
           {field === 'media.ageRating' ? (
             <span className="flex gap-1">
               {AGE_RATINGS.map((rating) => (

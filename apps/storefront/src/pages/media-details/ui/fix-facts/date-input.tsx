@@ -1,60 +1,129 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { parseDate } from '@internationalized/date';
-import { Checkbox, DateField, Description, FieldError, Label } from '@heroui/react';
+import {
+  Checkbox,
+  DateField,
+  Description,
+  FieldError,
+  Input,
+  Label,
+  TextField,
+} from '@heroui/react';
+import { cn } from '@ratingo/web-core/lib';
 import { isYearOnly } from '@/entities/fix';
 import { FixTextField } from '@/features/fix-text';
 import type { MediaType } from '@/shared/api';
+import { TOUCH_MEDIA_QUERY } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
-import { useClientNow } from '@/shared/lib';
+import { useClientNow, useMediaQuery } from '@/shared/lib';
 import { isFutureDay, isIsoDay, yearOf } from '@/pages/media-details/model/fix-facts/fact-fields';
 import { isPartlyWritten } from './partly-written';
 import { SourceNote, type FactInputProps } from './source-note';
+
+const LABEL = 'text-[15px] font-semibold';
 
 interface DateInputProps extends FactInputProps {
   hint?: string;
   note?: ReactNode;
 }
 
-export function DateInput({
-  input,
-  form,
-  copy,
-  hint,
-  note = <SourceNote input={input} form={form} copy={copy} />,
-}: DateInputProps) {
+type DateVariantProps = Omit<DateInputProps, 'note'>;
+
+function DateFooter({ input, form, copy, hint }: DateVariantProps) {
+  const problem = form.problems[input.field];
+
+  return (
+    <>
+      {hint ? (
+        <Description className="text-[13px] leading-snug text-muted">{hint}</Description>
+      ) : null}
+      <FieldError>
+        <span role="alert">{problem ? copy.problemOf(problem) : null}</span>
+      </FieldError>
+    </>
+  );
+}
+
+function DateInParts(props: DateVariantProps) {
+  const { input, form, copy } = props;
   const { field, value } = input;
-  const problem = form.problems[field];
+  const date = useMemo(() => (isIsoDay(value) ? parseDate(value) : null), [value]);
 
   return (
     <DateField
       data-fact-date={field}
-      value={isIsoDay(value) ? parseDate(value) : null}
-      onChange={(date) => form.change(field, date?.toString() ?? '')}
+      value={date}
+      onChange={(next) => form.change(field, next?.toString() ?? '')}
       onBlur={(event) => {
         const isPartial = isPartlyWritten(event.currentTarget);
         form.check(field, isPartial ? 'incomplete' : undefined);
       }}
-      isInvalid={problem !== undefined}
+      isInvalid={form.problems[field] !== undefined}
       isReadOnly={form.isPublishing}
       fullWidth
       className="gap-2"
     >
-      <Label className="text-[15px] font-semibold">{copy.labelOf(field)}</Label>
+      <Label className={LABEL}>{copy.labelOf(field)}</Label>
       <DateField.Group variant="secondary" fullWidth className="min-h-12 text-base">
         <DateField.Input className="text-base">
           {(segment) => <DateField.Segment segment={segment} />}
         </DateField.Input>
       </DateField.Group>
-      {hint ? (
-        <Description className="text-[13px] leading-snug text-muted">{hint}</Description>
-      ) : null}
-      {note}
-      <FieldError>
-        <span role="alert">{problem ? copy.problemOf(problem) : null}</span>
-      </FieldError>
+      <DateFooter {...props} />
     </DateField>
+  );
+}
+
+function DateFromPicker(props: DateVariantProps) {
+  const { input, form, copy } = props;
+  const { field, value } = input;
+  const { none } = useTranslation().dict.fixFacts;
+
+  return (
+    <TextField
+      type="date"
+      name={field}
+      value={value}
+      onChange={(next) => form.change(field, next)}
+      onBlur={() => form.check(field)}
+      isInvalid={form.problems[field] !== undefined}
+      isReadOnly={form.isPublishing}
+      fullWidth
+      className="gap-2"
+    >
+      <Label className={LABEL}>{copy.labelOf(field)}</Label>
+      <span className="relative flex">
+        <Input
+          variant="secondary"
+          className={cn(
+            'min-h-12 w-full appearance-none text-start text-base tabular-nums sm:text-base [&::-webkit-date-and-time-value]:text-start',
+            !value && 'text-transparent [&::-webkit-datetime-edit]:opacity-0',
+          )}
+        />
+        {value ? null : (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 start-3 flex items-center text-base text-muted"
+          >
+            {none}
+          </span>
+        )}
+      </span>
+      <DateFooter {...props} />
+    </TextField>
+  );
+}
+
+export function DateInput({ note, ...props }: DateInputProps) {
+  const isTouch = useMediaQuery(TOUCH_MEDIA_QUERY);
+
+  return (
+    <div className="flex flex-col gap-2">
+      {isTouch ? <DateFromPicker {...props} /> : <DateInParts {...props} />}
+      {note ?? <SourceNote {...props} />}
+    </div>
   );
 }
 
@@ -104,7 +173,7 @@ export function ReleaseDateInput({ type, ...props }: ReleaseDateInputProps) {
           isReadOnly={form.isPublishing}
           className="-my-1.5 min-h-tap flex-row! items-center gap-2.5"
         >
-          <Checkbox.Control>
+          <Checkbox.Control className="border border-border">
             <Checkbox.Indicator />
           </Checkbox.Control>
           <Checkbox.Content>
