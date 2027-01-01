@@ -187,6 +187,17 @@ describe('RouteCommitSignal', () => {
       expect(previousRoutePath()).toBe('/');
     });
 
+    it('does not trust a visit number left in the history by an earlier load of the site', () => {
+      open(person);
+      const { visit } = window.history.state;
+      open(movie);
+
+      window.history.pushState({ visit: { ...visit, openedAt: visit.openedAt - 1 } }, '', person);
+      commit(person);
+
+      expect(previousRoutePath()).toBe(movie);
+    });
+
     it('forgets the pages ahead once another page is opened', async () => {
       open(person);
       open(movie);

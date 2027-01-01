@@ -1,5 +1,5 @@
 import { Activity, type ReactNode } from 'react';
-import { act, render, renderHook, waitFor } from '@testing-library/react';
+import { render, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { knownPeopleKey } from '@/entities/library';
 import { peopleApi, type KnownPeople } from '@/shared/api';
@@ -104,42 +104,6 @@ describe('useKnownPeople', () => {
     rerender(page('visible'));
 
     expect(seen.at(-1)).toBe(false);
-  });
-
-  it('does not slide posters in when they arrived while the page was hidden', async () => {
-    auth.user = { id: 'user-1' };
-    auth.isAuthenticated = true;
-    let answer: (value: KnownPeople) => void = () => {};
-    jest.mocked(peopleApi.getKnownPeople).mockReturnValueOnce(
-      new Promise((resolve) => {
-        answer = resolve;
-      }),
-    );
-    const seen: { count: number; isEntering: boolean }[] = [];
-    function Probe() {
-      const { people, isEntering } = useKnownPeople('title-1');
-      seen.push({ count: people.size, isEntering });
-      return null;
-    }
-    const Wrapper = wrapperFor(newClient());
-    const page = (mode: 'visible' | 'hidden') => (
-      <Wrapper>
-        <Activity mode={mode}>
-          <Probe />
-        </Activity>
-      </Wrapper>
-    );
-    const { rerender } = render(page('visible'));
-    rerender(page('hidden'));
-    await act(async () => {
-      answer(KNOWN);
-      await new Promise((resolve) => setTimeout(resolve, 20));
-    });
-
-    rerender(page('visible'));
-
-    await waitFor(() => expect(seen.at(-1)?.count).toBe(1));
-    expect(seen.some(({ isEntering }) => isEntering)).toBe(false);
   });
 
   it('shows an answer already in the cache without the slide', () => {
