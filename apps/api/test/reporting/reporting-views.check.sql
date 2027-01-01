@@ -38,6 +38,20 @@ INSERT INTO user_media_actions (user_id, media_item_id, action, created_at) VALU
 INSERT INTO import_batches (user_id, source, total_items, created_at) VALUES
   ('00000000-0000-0000-0000-000000000003', 'kinobaza', 5, '2026-01-12 00:00:00+00');
 
+INSERT INTO import_batches (user_id, source, total_items, created_at) VALUES
+  ('00000000-0000-0000-0000-000000000001', 'kinorium', 1000, '2026-01-16 10:00:00+00'),
+  ('00000000-0000-0000-0000-000000000001', 'kinorium', 242, '2026-01-16 10:00:01+00');
+
+INSERT INTO user_media_state (user_id, media_item_id, state, rating, created_by_import, created_at, updated_at) VALUES
+  ('00000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000003', 'completed', 70, true, '2026-01-16 10:05:00', '2026-01-16 10:05:00'),
+  ('00000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000004', 'planned', NULL, true, '2026-01-16 10:05:00', '2026-01-16 10:05:00'),
+  ('00000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000003', 'completed', 60, true, '2026-01-17 22:30:00', '2026-01-19 10:00:00'),
+  ('00000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000004', 'completed', 50, true, '2026-01-17 22:30:00', '2026-01-17 22:30:00');
+
+INSERT INTO user_media_actions (user_id, media_item_id, action, context, created_at) VALUES
+  ('00000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000004', 'save_for_later', 'import', '2026-01-16 10:05:00'),
+  ('00000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000003', 'save_for_later', 'card', '2026-01-16 11:00:00');
+
 INSERT INTO media_items (id, type, tmdb_id, title, slug, created_at) VALUES
   ('10000000-0000-0000-0000-000000000005', 'show', 3579, 'Злюки бобри', 'zliuky-bobry', '2026-01-02 10:00:00');
 
@@ -75,6 +89,19 @@ UNION ALL SELECT 'subscriptions counted, unsave ignored',
   (SELECT actions FROM reporting.daily_user_actions WHERE day = '2026-01-11' AND kind = 'subscription') = 1
 UNION ALL SELECT 'import batch lands on the Kyiv day',
   (SELECT actions FROM reporting.daily_user_actions WHERE day = '2026-01-12' AND kind = 'import') = 1
+UNION ALL SELECT 'imported states and ratings are not actions of their own',
+  NOT EXISTS (
+    SELECT 1 FROM reporting.daily_user_actions
+    WHERE day IN ('2026-01-16', '2026-01-18', '2026-01-19') AND kind IN ('watch_state', 'rating')
+  )
+UNION ALL SELECT 'a title saved by an import is not a save, one saved by hand that day is',
+  (SELECT actions FROM reporting.daily_user_actions WHERE day = '2026-01-16' AND kind = 'save') = 1
+UNION ALL SELECT 'an import split into batches is one action of its day',
+  (SELECT (actions, users) FROM reporting.daily_user_actions WHERE day = '2026-01-16' AND kind = 'import') = ROW(1, 1)
+UNION ALL SELECT 'an import found whole in the catalog has no batch and still counts on its Kyiv day',
+  (SELECT (actions, users) FROM reporting.daily_user_actions WHERE day = '2026-01-18' AND kind = 'import') = ROW(1, 1)
+UNION ALL SELECT 'a person who only imported is active that day',
+  (SELECT active_users FROM reporting.daily_active_users WHERE day = '2026-01-18') = 1
 UNION ALL SELECT 'active users on 2026-01-11 are all three users',
   (SELECT active_users FROM reporting.daily_active_users WHERE day = '2026-01-11') = 3
 UNION ALL SELECT 'catalog freshness ignores deleted items',

@@ -784,6 +784,7 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
               state: item.state as (typeof schema.userMediaState.$inferInsert)['state'],
               rating: item.rating,
               notes: item.notes ?? null,
+              createdByImport: true,
             }));
 
             if (!overwrite) {
