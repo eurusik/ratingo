@@ -9,7 +9,7 @@ describe('fadeInOncePainted', () => {
 
     fadeInOncePainted(element, { duration: 180 });
     expect(element.animate).toHaveBeenCalledWith(
-      [{ opacity: 0 }, { opacity: 1 }],
+      [{ opacity: 0.4 }, { opacity: 1 }],
       expect.objectContaining({ duration: 180 }),
     );
     expect(animation.pause).toHaveBeenCalledTimes(1);

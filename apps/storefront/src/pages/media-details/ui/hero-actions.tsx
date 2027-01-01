@@ -10,7 +10,7 @@ import { useSeasonsWithPublishedTitles } from '@/features/fix-text';
 import { ReminderToggle, type ReminderTrigger } from '@/features/media-reminder';
 import { SaveToWatchCta, WantToWatchButton } from '@/features/save-to-library';
 import { useTranslation } from '@/shared/i18n';
-import { GrowingSlot, Reveal, TrackingCard } from '@/shared/ui';
+import { AppearingReveal, GrowingSlot, Reveal, TrackingCard } from '@/shared/ui';
 import { useRateMedia } from '../model/use-rate-media';
 import { useTitleStatus } from '../model/use-title-status';
 import type { ActionMedia, PageMedia } from '../model/action-media';
@@ -101,9 +101,9 @@ function MovieActions({ media }: { media: ActionMedia }) {
       )}
     >
       {isPlannedAgain ? (
-        <Reveal className="basis-full md:basis-auto">
+        <AppearingReveal className="basis-full md:basis-auto">
           <WatchAgainButton media={media} />
-        </Reveal>
+        </AppearingReveal>
       ) : null}
       {isWatched || isResolving ? null : (
         <WantToWatchButton media={media} className="flex-1 md:flex-none" />

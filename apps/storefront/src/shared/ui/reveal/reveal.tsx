@@ -3,8 +3,6 @@
 import type { ReactNode } from 'react';
 import { useContentReveal } from '@/shared/lib';
 
-const SWITCHED_CONTENT_OPACITY = 0.4;
-
 interface RevealProps {
   isEnabled?: boolean;
   fromOpacity?: number;
@@ -21,6 +19,6 @@ export function Reveal({ isEnabled = true, fromOpacity, className, children }: R
   );
 }
 
-export function SwitchedReveal(props: Pick<RevealProps, 'className' | 'children'>) {
-  return <Reveal {...props} fromOpacity={SWITCHED_CONTENT_OPACITY} />;
+export function AppearingReveal(props: Omit<RevealProps, 'fromOpacity'>) {
+  return <Reveal {...props} fromOpacity={0} />;
 }

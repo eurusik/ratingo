@@ -13,7 +13,7 @@ import {
   ListSearchSkeleton,
   MASCOT_CARD_ACTION,
   MEDIA_ROW_POSTER,
-  SwitchedReveal,
+  Reveal,
   SectionError,
   SegmentedFilterSkeleton,
   STICKY_TOOLBAR,
@@ -172,14 +172,14 @@ export function ListFailure({ onRetry, isRetrying }: ListFailureProps) {
   const { dict } = useTranslation();
 
   return (
-    <SwitchedReveal className="py-4">
+    <Reveal className="py-4">
       <SectionError
         title={dict.my.failed}
         onRetry={onRetry}
         isRetrying={isRetrying}
         className="min-h-80"
       />
-    </SwitchedReveal>
+    </Reveal>
   );
 }
 
@@ -193,7 +193,7 @@ interface EmptyListProps {
 
 export function EmptyList({ mascot, title, text, action, href }: EmptyListProps) {
   return (
-    <SwitchedReveal className="flex flex-1 flex-col">
+    <Reveal className="flex flex-1 flex-col">
       <EmptyPage mascot={mascot} title={title} titleAs="h3" text={text}>
         <ForwardLink
           href={href}
@@ -202,7 +202,7 @@ export function EmptyList({ mascot, title, text, action, href }: EmptyListProps)
           {action}
         </ForwardLink>
       </EmptyPage>
-    </SwitchedReveal>
+    </Reveal>
   );
 }
 

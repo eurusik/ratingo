@@ -5,7 +5,7 @@ import { Button } from '@heroui/react';
 import { formatWatchTime } from '@/entities/library';
 import type { WatchStats } from '@/shared/api';
 import { formatCount, formatNumber, interpolate, useTranslation } from '@/shared/i18n';
-import { MediaRow, Reveal, RowStatus } from '@/shared/ui';
+import { AppearingReveal, MediaRow, RowStatus } from '@/shared/ui';
 import { mediaRow, titleRow } from '../model/title-rows';
 
 export const LIST_TITLE = 'pt-4 pb-1 text-xl font-extrabold md:text-2xl';
@@ -66,9 +66,9 @@ export function WatchedTitles({ title, titles, isExpanded, onExpand }: WatchedTi
     <TitleSection id="stats-titles" title={title}>
       <TitleRows titles={titles.slice(0, FIRST_TITLES)} />
       {rest.length > 0 && isExpanded ? (
-        <Reveal>
+        <AppearingReveal>
           <TitleRows titles={rest} />
-        </Reveal>
+        </AppearingReveal>
       ) : null}
       {rest.length > 0 && !isExpanded ? (
         <div className="flex justify-center pt-2">

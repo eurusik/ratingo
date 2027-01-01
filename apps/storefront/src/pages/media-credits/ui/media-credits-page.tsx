@@ -1,7 +1,7 @@
 import type { MediaType } from '@/shared/api';
 import { mediaRoute } from '@/shared/config';
 import { getDictionary, interpolate, type Locale } from '@/shared/i18n';
-import { SwitchedReveal, SubPageBackLink, SubPageTopBar } from '@/shared/ui';
+import { Reveal, SubPageBackLink, SubPageTopBar } from '@/shared/ui';
 import { loadCreditsSubject } from '../api/load-credits';
 import type { CreditsView } from '../model/credits-view';
 import { CreditTabs } from './credit-tabs';
@@ -29,7 +29,7 @@ export async function MediaCreditsPage({ type, slug, view, locale }: MediaCredit
       <SubPageTopBar {...navigation} hasToolbarBelow />
       <h1 className="sr-only">{interpolate(dict.pageTitle, { title: subject.title })}</h1>
       <SubPageBackLink {...navigation} look="title" />
-      <SwitchedReveal className="px-4 md:px-0">
+      <Reveal className="px-4 md:px-0">
         <CreditsBoard
           mediaItemId={subject.mediaItemId}
           credits={subject.credits}
@@ -43,7 +43,7 @@ export async function MediaCreditsPage({ type, slug, view, locale }: MediaCredit
             />
           }
         />
-      </SwitchedReveal>
+      </Reveal>
     </article>
   );
 }

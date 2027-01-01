@@ -24,6 +24,7 @@ import {
   MASCOT_CARD_ACTION,
   MEDIA_ROW_POSTER,
   MediaRowPoster,
+  AppearingReveal,
   Reveal,
   RowStatus,
   SectionError,
@@ -275,7 +276,7 @@ function Change({ revisionId }: { revisionId: string }) {
       <ChangedValues revision={revision} />
       {revision.isReverted ? <RowStatus>{copy.isReverted}</RowStatus> : null}
       {details && isKnownField(details.field) && revert.canRevert(details) ? (
-        <Reveal className="flex flex-col gap-2">
+        <AppearingReveal className="flex flex-col gap-2">
           <Button
             variant="secondary"
             isPending={revert.isPending && !isAsking}
@@ -287,7 +288,7 @@ function Change({ revisionId }: { revisionId: string }) {
           </Button>
           <RestoredPictureNote details={details} />
           <RestoredTrailerNote {...details} />
-        </Reveal>
+        </AppearingReveal>
       ) : null}
       {asked && isKnownField(asked.field) ? (
         <RevertDialog
