@@ -16,6 +16,7 @@ interface RouteArrival {
 }
 
 let nextArrival: RouteArrival | null = null;
+let traversedPath: string | null = null;
 let pendingArrivalTimer: ReturnType<typeof setTimeout> | undefined;
 let fadeInTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -37,11 +38,25 @@ function arrive({ scrollY, fadesIn }: RouteArrival): void {
   fadeInTimer = setTimeout(() => root.removeAttribute(TAB_ARRIVAL_ATTRIBUTE), TAB_ARRIVAL_MS);
 }
 
+function visitNumberOf(pathname: string): number {
+  if (visitedPaths.at(-1) === pathname) return visitedPaths.length;
+  const isTraversal = traversedPath === pathname;
+  const earlierVisit = isTraversal ? visitedPaths.lastIndexOf(pathname) : -1;
+  return earlierVisit === -1 ? visitedPaths.length + 1 : earlierVisit + 1;
+}
+
 function recordVisit(pathname: string): void {
-  if (visitedPaths.at(-1) === pathname) return;
-  const isReturnToPrevious = visitedPaths.at(-2) === pathname;
-  if (isReturnToPrevious) visitedPaths.pop();
-  else visitedPaths.push(pathname);
+  visitedPaths.length = visitNumberOf(pathname) - 1;
+  visitedPaths.push(pathname);
+  traversedPath = null;
+}
+
+export function currentVisitNumber(): number {
+  return visitNumberOf(window.location.pathname);
+}
+
+function rememberTraversedPath(): void {
+  traversedPath = window.location.pathname;
 }
 
 export function hasPreviousRoute(): boolean {
@@ -68,6 +83,11 @@ export function waitForRouteCommit(): Promise<void> {
 
 export function RouteCommitSignal(): null {
   const pathname = usePathname();
+
+  useEffect(() => {
+    window.addEventListener('popstate', rememberTraversedPath, { capture: true });
+    return () => window.removeEventListener('popstate', rememberTraversedPath, { capture: true });
+  }, []);
 
   useLayoutEffect(() => {
     if (nextArrival === null) return;

@@ -1,5 +1,5 @@
 export const DETAILS_HERO_BLEED =
-  'absolute inset-y-0 left-1/2 w-screen -translate-x-1/2 overflow-hidden';
+  'absolute inset-y-0 left-[calc(50%-50vw)] w-screen overflow-hidden';
 
 export const DETAILS_HERO_ART =
   'relative block aspect-2/3 w-full overflow-hidden rounded-[14px] bg-surface-secondary bg-cover bg-center shadow-[0_16px_40px_rgba(0,0,0,0.4)] ring-1 ring-white/12 ring-inset md:rounded-[20px]';

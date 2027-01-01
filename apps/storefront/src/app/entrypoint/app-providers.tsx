@@ -19,6 +19,7 @@ import {
   AnalyticsIdentity,
   ApiErrorReporter,
   BrowserBackScrollRestorer,
+  BrowserTraversalTransition,
   RouteCommitSignal,
   ServiceWorkerProvider,
   WebVitalsReporter,
@@ -66,6 +67,7 @@ export function AppProviders({ locale, children }: AppProvidersProps) {
       <ThemeProvider>
         <ViewTransitionTraversalGuard />
         {NavigationDebugPanel ? <NavigationDebugPanel /> : null}
+        <BrowserTraversalTransition />
         <RouteCommitSignal />
         <WebVitalsReporter />
         <BrowserBackScrollRestorer />

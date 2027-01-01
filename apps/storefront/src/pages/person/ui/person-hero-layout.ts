@@ -46,4 +46,7 @@ export const PERSON_BIO_SOURCE_LINK =
   'whitespace-nowrap rounded-sm text-muted underline decoration-separator underline-offset-2 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus';
 
 export const PERSON_GLOW_FRAME =
-  'pointer-events-none -top-(--page-top) bottom-auto -z-10 h-[29.375rem] [mask-image:linear-gradient(to_bottom,black_55%,transparent_96%)] md:h-[38.75rem]';
+  'pointer-events-none -top-(--page-top) bottom-auto -z-10 h-[29.375rem] md:h-[38.75rem]';
+
+export const PERSON_GLOW_FADE =
+  'absolute inset-0 bg-linear-to-b from-transparent from-55% to-background to-96%';

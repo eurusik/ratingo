@@ -1,5 +1,6 @@
 export { BrowserBackScrollRestorer } from './browser-back-scroll';
 export { navigateBack } from './back-navigation';
+export { BrowserTraversalTransition } from './browser-traversal-transition';
 export { whenClosingOverlaysAreGone } from './closing-overlays';
 export { navigateForward } from './forward-navigation';
 export { staysOnPage } from './link-destination';
@@ -14,6 +15,7 @@ export {
   RouteCommitSignal,
   hasPreviousRoute,
   previousRoutePath,
+  replaceCurrentVisit,
   waitForRouteCommit,
 } from './route-commit';
 export {

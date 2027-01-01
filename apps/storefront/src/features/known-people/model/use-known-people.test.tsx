@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { renderHook, waitFor } from '@testing-library/react';
+import { Activity, type ReactNode } from 'react';
+import { render, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { knownPeopleKey } from '@/entities/library';
 import { peopleApi, type KnownPeople } from '@/shared/api';
@@ -79,6 +79,31 @@ describe('useKnownPeople', () => {
       timeout: ENTRANCE_WINDOW_MS * 2,
     });
     expect(result.current.people.has(7)).toBe(true);
+  });
+
+  it('does not slide posters in again after leaving in the middle of the slide and coming back', async () => {
+    auth.user = { id: 'user-1' };
+    auth.isAuthenticated = true;
+    const seen: boolean[] = [];
+    function Probe() {
+      seen.push(useKnownPeople('title-1').isEntering);
+      return null;
+    }
+    const Wrapper = wrapperFor(newClient());
+    const page = (mode: 'visible' | 'hidden') => (
+      <Wrapper>
+        <Activity mode={mode}>
+          <Probe />
+        </Activity>
+      </Wrapper>
+    );
+    const { rerender } = render(page('visible'));
+    await waitFor(() => expect(seen.at(-1)).toBe(true));
+
+    rerender(page('hidden'));
+    rerender(page('visible'));
+
+    expect(seen.at(-1)).toBe(false);
   });
 
   it('shows an answer already in the cache without the slide', () => {

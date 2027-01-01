@@ -110,6 +110,7 @@ export {
 } from './pwa';
 export {
   BrowserBackScrollRestorer,
+  BrowserTraversalTransition,
   RouteCommitSignal,
   CONTENT_TRANSITION_ONLY,
   currentLocationKey,
@@ -145,6 +146,7 @@ export {
   pendingArtImageFor,
   pendingTitleFor,
   previousRoutePath,
+  replaceCurrentVisit,
   railMemoryMarker,
   releaseSharedArt,
   rememberArrivingTitle,
