@@ -18,7 +18,7 @@ const TILE_FRAME =
 const DATE_CIRCLE = 'flex size-10 items-center justify-center rounded-full border md:hidden';
 
 const TILE_FOCUS =
-  'outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus';
+  'outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-focus';
 
 type TileTone = 'today' | 'active' | 'pickable' | 'empty';
 

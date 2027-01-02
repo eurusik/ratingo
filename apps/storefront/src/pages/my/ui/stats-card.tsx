@@ -21,7 +21,7 @@ export function StatsCard() {
   return (
     <ForwardLink
       href={MY_STATS_ROUTE}
-      className="flex min-h-16 items-center gap-3 rounded-[20px] bg-surface py-3 ps-3.5 pe-3 text-foreground no-underline outline-none focus-visible:outline-2 focus-visible:outline-focus md:hidden"
+      className="flex min-h-16 items-center gap-3 rounded-[20px] bg-surface py-3 ps-3.5 pe-3 text-foreground no-underline outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-focus md:hidden"
     >
       <span
         aria-hidden

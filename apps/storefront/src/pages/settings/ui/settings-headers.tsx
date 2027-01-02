@@ -29,7 +29,9 @@ interface PhoneBarProps {
 }
 
 const BACK_CONTROL =
-  'flex h-11 max-w-full min-w-0 items-center gap-0.5 justify-self-start rounded-full pe-1.5 text-base font-semibold text-accent no-underline outline-none focus-visible:outline-2 focus-visible:outline-focus';
+  'flex h-11 max-w-full min-w-0 items-center gap-0.5 justify-self-start rounded-full pe-1.5 text-base font-semibold text-accent no-underline';
+const BACK_LINK_FOCUS =
+  'outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-focus';
 
 function EdgeProgress({ value, max, label }: HeaderProgress) {
   const total = Math.max(max, 1);
@@ -81,7 +83,7 @@ export function PhoneBar({ title, backTo = 'settings', stepBack, progress }: Pho
           returnsOnlyToFallback
           aria-label={isBackToMy ? copy.backToMyLabel : copy.backLabel}
           onNavigate={guardedLink({ href: backHref, isWayBack: true })}
-          className={BACK_CONTROL}
+          className={cn(BACK_CONTROL, BACK_LINK_FOCUS)}
         >
           <ChevronLeft aria-hidden className="size-5.5 shrink-0" />
           <span className="truncate">{isBackToMy ? copy.backToMy : copy.back}</span>

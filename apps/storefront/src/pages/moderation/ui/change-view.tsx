@@ -103,7 +103,7 @@ function ChangedTitle({ revision }: { revision: Revision }) {
         )}
         <ForwardLink
           href={siteHrefOf(revision)}
-          className="inline-flex min-h-tap items-center self-start text-sm font-semibold text-accent no-underline outline-none focus-visible:outline-2 focus-visible:outline-focus"
+          className="inline-flex min-h-tap items-center self-start text-sm font-semibold text-accent no-underline outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-focus"
         >
           {copy.open}
         </ForwardLink>

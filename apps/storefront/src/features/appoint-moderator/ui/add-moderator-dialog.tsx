@@ -51,7 +51,7 @@ function CandidateRow({ candidate, onPick }: CandidateRowProps) {
       onClick={() => onPick(candidate)}
       className={cn(
         ROW,
-        'cursor-pointer rounded-xl outline-none focus-visible:outline-2 focus-visible:outline-focus md:-mx-3 md:w-[calc(100%+1.5rem)] md:px-3 md:transition-colors md:hover:bg-foreground/10 motion-reduce:transition-none',
+        'cursor-pointer rounded-xl outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-focus md:focus-visible:-outline-offset-2 md:-mx-3 md:w-[calc(100%+1.5rem)] md:px-3 md:transition-colors md:hover:bg-foreground/10 motion-reduce:transition-none',
       )}
     >
       {row}

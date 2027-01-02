@@ -54,7 +54,7 @@ function SortMenu({ sort, onSort }: { sort: PlanSort; onSort: (sort: PlanSort) =
 
   return (
     <Dropdown>
-      <Dropdown.Trigger className="flex min-h-tap shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-foreground outline-none hover:bg-default focus-visible:outline-2 focus-visible:outline-focus">
+      <Dropdown.Trigger className="flex min-h-tap shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-foreground outline-none hover:bg-default data-[focus-visible=true]:ring-inset data-[focus-visible=true]:ring-offset-0">
         <ArrowUpDown aria-hidden className="size-4 text-muted" />
         <span className="sr-only">{dict.my.plan.sortPrefix}</span>
         <span>{label}</span>

@@ -96,7 +96,7 @@ export function MediaCard({
           arrivingTitle={title}
           onClick={onOpen}
           className={cn(
-            'flex min-w-0 flex-1 items-center self-stretch rounded-lg text-foreground no-underline transition-opacity outline-none hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
+            'flex min-w-0 flex-1 items-center self-stretch rounded-lg text-foreground no-underline transition-opacity outline-none hover:opacity-85 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-focus',
             MEDIA_CARD_GAP,
           )}
         >

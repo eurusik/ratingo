@@ -250,7 +250,7 @@ function Notifications() {
       </p>
       <ForwardLink
         href={NOTIFICATION_SETTINGS_ROUTE}
-        className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-surface text-sm font-semibold text-foreground/85 no-underline outline-none focus-visible:outline-2 focus-visible:outline-focus md:hidden"
+        className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-surface text-sm font-semibold text-foreground/85 no-underline outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-focus md:hidden"
       >
         <Settings aria-hidden className="size-4" />
         {dict.notifications.settings}

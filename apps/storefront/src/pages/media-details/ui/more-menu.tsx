@@ -77,7 +77,7 @@ export function MoreMenu({ media, className }: MoreMenuProps) {
       <Dropdown onOpenChange={(isOpen) => isOpen && fix.canFix && finishGuideStep('hint')}>
         <Dropdown.Trigger
           aria-label={label}
-          className={`items-center justify-center rounded-full text-foreground outline-none focus-visible:outline-2 focus-visible:outline-focus ${className}`}
+          className={`items-center justify-center rounded-full text-foreground ${className}`}
         >
           <Ellipsis aria-hidden className={MORE_ICON} />
         </Dropdown.Trigger>

@@ -17,7 +17,7 @@ import { ACCOUNT_CARD, LIST_ROW, ROW_ICON, SettingsGroup } from './settings-card
 
 const ROW_LINK = cn(
   LIST_ROW,
-  'text-base text-foreground no-underline outline-none transition-opacity [@media(hover:hover)]:hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
+  'text-base text-foreground no-underline outline-none transition-opacity [@media(hover:hover)]:hover:opacity-80 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-focus',
 );
 
 interface ListRow {
@@ -51,7 +51,7 @@ function AccountCard() {
       href={SECTION_ROUTES.profile}
       className={cn(
         ACCOUNT_CARD,
-        'text-foreground no-underline outline-none transition-colors [@media(hover:hover)]:hover:bg-default focus-visible:outline-2 focus-visible:outline-focus',
+        'text-foreground no-underline outline-none transition-colors [@media(hover:hover)]:hover:bg-default focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-focus',
       )}
     >
       <ImageAvatar

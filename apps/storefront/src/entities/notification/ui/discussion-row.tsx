@@ -76,7 +76,7 @@ export function DiscussionRow({ item, discussion, now, onOpen, menu }: Discussio
             arrivingTitle={target.title}
             onClick={onOpen}
             className={cn(
-              'flex min-w-0 flex-1 items-start gap-3 rounded-xl text-foreground no-underline outline-none [-webkit-touch-callout:none] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
+              'flex min-w-0 flex-1 items-start gap-3 rounded-xl text-foreground no-underline outline-none [-webkit-touch-callout:none] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-focus',
               threadMuted && 'opacity-65',
             )}
           >

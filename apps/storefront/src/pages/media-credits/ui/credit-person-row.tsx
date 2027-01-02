@@ -13,7 +13,7 @@ import { useCreditLabels } from './use-credit-labels';
 const ROW_LINK = cn(
   CREDIT_ROW,
   FAN_HOST,
-  'rounded-xl text-foreground no-underline outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus [@media(hover:hover)]:hover:text-accent',
+  'rounded-xl text-foreground no-underline outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-focus [@media(hover:hover)]:hover:text-accent',
 );
 
 export function CreditPersonRow({ match, order }: { match: RowMatch; order: number }) {

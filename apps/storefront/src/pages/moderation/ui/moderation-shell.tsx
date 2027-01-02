@@ -58,7 +58,7 @@ function Header({
           fallbackHref={backHref}
           aria-label={backLabel}
           className={cn(
-            '-ms-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full text-foreground outline-none focus-visible:outline-2 focus-visible:outline-focus',
+            '-ms-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full text-foreground outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-focus',
             isBackOnDesktop ? 'md:hover:bg-default' : 'md:hidden',
           )}
         >

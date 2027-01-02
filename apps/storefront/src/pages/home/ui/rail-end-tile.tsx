@@ -34,7 +34,7 @@ export function RailEndTile({
       onClick={onOpen}
       aria-label={ariaLabel}
       className={cn(
-        'flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-separator px-2 text-center text-[13px] leading-tight font-semibold break-words text-muted no-underline transition-colors outline-none hover:border-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-reduce:transition-none',
+        'flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-separator px-2 text-center text-[13px] leading-tight font-semibold break-words text-muted no-underline transition-colors outline-none hover:border-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-focus motion-reduce:transition-none',
         SIZE_CLASS[size],
       )}
     >

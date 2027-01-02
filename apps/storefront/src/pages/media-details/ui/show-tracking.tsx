@@ -174,7 +174,7 @@ function NextEpisode({
       <button
         type="button"
         onClick={onOpen}
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-start transition-opacity outline-none hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:opacity-70"
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-start transition-opacity outline-none hover:opacity-85 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-focus active:opacity-70"
       >
         <EpisodeStill episode={episode} badge={episodeCode(episode, dict)} size="card" />
         <span className="flex min-w-0 flex-col gap-0.5">
