@@ -49,6 +49,11 @@ const PICK_ROW = cn(
   ROW_HOVER,
 );
 
+const PICK_BUTTON = cn(
+  PICK_ROW,
+  'md:data-[focus-visible=true]:ring-inset md:data-[focus-visible=true]:ring-offset-0',
+);
+
 const THUMB: Record<ImageKind, string> = {
   poster: 'h-12 w-8 rounded-md',
   backdrop: 'h-10 w-18 rounded-md',
@@ -108,7 +113,7 @@ function ChangesRow({ mediaItemId, onOpen }: { mediaItemId: string; onOpen: () =
       onClick={onOpen}
       className={cn(
         PICK_ROW,
-        'text-foreground no-underline outline-none focus-visible:outline-2 focus-visible:outline-focus',
+        'text-foreground no-underline outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-focus md:focus-visible:-outline-offset-2',
       )}
     >
       <RowLabel title={title}>
@@ -132,7 +137,7 @@ function WrittenRow({ title, summary, onPick }: WrittenRowProps) {
         fullWidth
         isDisabled={summary === undefined}
         onPress={onPick}
-        className={PICK_ROW}
+        className={PICK_BUTTON}
       >
         <RowLabel title={title}>
           {summary === undefined ? <RowTextSkeleton /> : <RowText>{summary}</RowText>}
@@ -195,7 +200,13 @@ function PictureRow({ kind, context, onPick }: PictureRowProps) {
 
   return (
     <li>
-      <Button variant="ghost" fullWidth isDisabled={!picture} onPress={onPick} className={PICK_ROW}>
+      <Button
+        variant="ghost"
+        fullWidth
+        isDisabled={!picture}
+        onPress={onPick}
+        className={PICK_BUTTON}
+      >
         <RowLabel
           title={dict.fixPicture.title[kind]}
           art={
