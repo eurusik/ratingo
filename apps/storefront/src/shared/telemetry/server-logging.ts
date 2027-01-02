@@ -9,6 +9,8 @@ import {
 
 import { readLoggingEnv } from '@/shared/config/index.server';
 
+import { runOutsideRender } from './outside-render';
+
 type ConsoleMethod = 'log' | 'info' | 'debug' | 'warn' | 'error';
 
 const CONSOLE_LEVELS: Readonly<Record<ConsoleMethod, LogLevel>> = {
@@ -33,12 +35,14 @@ export function captureConsole(
     target[method] = (...args: unknown[]) => {
       const error = args.find((arg): arg is Error => arg instanceof Error);
       const printable = args.map((arg) => (arg instanceof Error ? arg.message : arg));
-      logger.write({
-        level: CONSOLE_LEVELS[method],
-        message: format(...printable),
-        error,
-        context: 'console',
-      });
+      runOutsideRender(() =>
+        logger.write({
+          level: CONSOLE_LEVELS[method],
+          message: format(...printable),
+          error,
+          context: 'console',
+        }),
+      );
     };
   }
 }

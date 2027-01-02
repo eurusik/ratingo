@@ -1,3 +1,4 @@
+import { connection } from 'next/server';
 import { preload } from 'react-dom';
 import { trackingStateFor, type TrackingHints, type TrackingState } from '@/entities/episode';
 import { loadMovieBySlug, loadShowBySlug } from '@/shared/api';
@@ -64,6 +65,7 @@ function DetailsDocument({
 export async function MovieDetailsPage({ slug, locale }: DetailsPageProps) {
   const movie = await loadMovieBySlug(slug);
   if (!movie) return <PendingTitle title={await pendingTitleOrRedirect('movie', slug)} />;
+  await connection();
   return (
     <DetailsDocument view={fromMovieDetails(movie)} jsonLd={movieJsonLd(movie)} locale={locale} />
   );
@@ -72,6 +74,7 @@ export async function MovieDetailsPage({ slug, locale }: DetailsPageProps) {
 export async function ShowDetailsPage({ slug, locale, trackingHints }: ShowDetailsPageProps) {
   const show = await loadShowBySlug(slug);
   if (!show) return <PendingTitle title={await pendingTitleOrRedirect('show', slug)} />;
+  await connection();
   return (
     <DetailsDocument
       view={fromShowDetails(show, new Date())}

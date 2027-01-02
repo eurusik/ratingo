@@ -20,6 +20,7 @@ import { type TelemetryEnv, readTelemetryEnv } from '@/shared/config/index.serve
 import { ClientKindPropagator } from './client-kind-propagator';
 import { METER_NAME } from './constants';
 import { NextSpanMetricsProcessor } from './next-span-metrics';
+import { OutsideRenderProcessor } from './outside-render-processor';
 import { SampledExportProcessor } from './sampled-export-processor';
 
 const buildResource = (config: TelemetryEnv): Resource =>
@@ -53,7 +54,10 @@ function startTracing(resource: Resource, meter: Meter, tracesExportRatio: numbe
       ),
     );
   }
-  new NodeTracerProvider({ resource, spanProcessors }).register({
+  new NodeTracerProvider({
+    resource,
+    spanProcessors: spanProcessors.map((processor) => new OutsideRenderProcessor(processor)),
+  }).register({
     propagator: new CompositePropagator({
       propagators: [
         new W3CTraceContextPropagator(),

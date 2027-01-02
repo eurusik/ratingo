@@ -1,3 +1,5 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
+
 import type { Counter } from '@opentelemetry/api';
 
 import { recordRequestError } from './request-errors';
@@ -37,5 +39,24 @@ describe('recordRequestError', () => {
       'next.render_source': 'none',
       'next.revalidate_reason': 'stale',
     });
+  });
+
+  it('counts an error outside the render that failed', () => {
+    const render = new AsyncLocalStorage<string>();
+    const add = jest.fn(() => render.getStore());
+
+    render.run('prerender', () =>
+      recordRequestError(
+        {
+          routerKind: 'App Router',
+          routePath: '/my',
+          routeType: 'render',
+          revalidateReason: undefined,
+        },
+        { add } as unknown as Counter,
+      ),
+    );
+
+    expect(add).toHaveReturnedWith(undefined);
   });
 });
