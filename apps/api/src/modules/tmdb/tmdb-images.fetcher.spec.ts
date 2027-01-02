@@ -35,6 +35,28 @@ describe('TmdbImagesFetcher', () => {
     expect(images.backdrops).toEqual([]);
   });
 
+  it('takes the pictures of a movie apart: possible frames, backdrops with a title, posters', async () => {
+    const request = jest.fn().mockResolvedValue({
+      backdrops: [image('/still.jpg', null), image('/with-title.jpg', 'en')],
+      posters: [image('/poster.jpg', 'uk'), image('/plain-poster.jpg', null)],
+    });
+
+    const pictures = await new TmdbImagesFetcher(request).getMoviePictures(550);
+
+    expect(request).toHaveBeenCalledWith(
+      '/movie/550/images',
+      {},
+      expect.objectContaining({ skipLanguage: true }),
+    );
+    expect(pictures).toEqual({
+      stills: [{ path: '/still.jpg', width: 2000, height: 3000, episode: null }],
+      promoArt: {
+        titledBackdrops: ['/with-title.jpg'],
+        posters: ['/plain-poster.jpg', '/poster.jpg'],
+      },
+    });
+  });
+
   it('counts the outdated Moldavian code as Romanian', async () => {
     const request = jest.fn().mockResolvedValue({
       posters: [image('/ro.jpg', 'ro'), image('/mo.jpg', 'mo')],
@@ -66,6 +88,28 @@ describe('TmdbImagesFetcher', () => {
       backdrops: [],
     });
   });
+
+  it('has no stills for a title TMDB does not know', async () => {
+    const request = jest
+      .fn()
+      .mockRejectedValue(new TmdbApiException('not found', HttpStatus.NOT_FOUND));
+
+    await expect(new TmdbImagesFetcher(request).getMoviePictures(1)).resolves.toEqual({
+      stills: [],
+      promoArt: { titledBackdrops: [], posters: [] },
+    });
+  });
+
+  it.each([null, {}, { backdrops: [] }])(
+    'does not take the answer %j for a title without stills',
+    async (answer) => {
+      const request = jest.fn().mockResolvedValue(answer);
+
+      await expect(new TmdbImagesFetcher(request).getMoviePictures(1)).rejects.toThrow(
+        TmdbApiException,
+      );
+    },
+  );
 
   it('does not hide other failures', async () => {
     const failure = new TmdbApiException('rate limited', HttpStatus.TOO_MANY_REQUESTS);

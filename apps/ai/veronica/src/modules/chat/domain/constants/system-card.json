@@ -78,7 +78,7 @@
       "schedule": {
         "cron": "0 2 * * *"
       },
-      "description": "Queues titles missing Rotten Tomatoes ratings; ratings-backfill drains them all day under a daily quota."
+      "description": "Queues titles for IMDb and Rotten Tomatoes ratings from MDBList."
     },
     {
       "job": "scheduled-new-releases",
@@ -143,6 +143,14 @@
         "cron": "30 1 * * *"
       },
       "description": "Queues titles missing full cast and crew."
+    },
+    {
+      "job": "scheduled-title-stills",
+      "queue": "ingestion",
+      "schedule": {
+        "cron": "45 2 * * *"
+      },
+      "description": "Queues titles missing TMDB stills."
     },
     {
       "job": "scheduled-tmdb-changes",

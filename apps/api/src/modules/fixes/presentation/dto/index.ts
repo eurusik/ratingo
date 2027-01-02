@@ -5,3 +5,4 @@ export * from './team.dto';
 export * from './title-images.dto';
 export * from './title-refresh.dto';
 export * from './trailer.dto';
+export * from './still.dto';

@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from 'react';
 import type { FixField } from '@/shared/api';
-import { trimmedText, type FixPlace } from './fix-target';
+import { STILL_FIELD, trimmedText, type FixPlace } from './fix-target';
 
 export interface PublishedValue {
   value: string | null;
@@ -26,8 +26,8 @@ function subscribe(listener: () => void): () => void {
 const readPublished = () => published;
 const readOnServer = () => NOTHING_PUBLISHED;
 
-function keyOf({ mediaItemId, episode }: FixPlace, field: FixField): string {
-  const place = episode ? `${episode.seasonNumber}x${episode.episodeNumber}` : '';
+function keyOf({ mediaItemId, episode, stillPath = '' }: FixPlace, field: FixField): string {
+  const place = episode ? `${episode.seasonNumber}x${episode.episodeNumber}` : stillPath;
   return [mediaItemId, place, field].join('|');
 }
 
@@ -75,6 +75,12 @@ export function publishedValueOf(
 
 export function hasPublishedValues(values: PublishedValues, mediaItemId: string): boolean {
   return [...values.keys()].some((key) => key.startsWith(`${mediaItemId}|`));
+}
+
+export function publishedStillsOf(values: PublishedValues, mediaItemId: string): PublishedValue[] {
+  return [...values]
+    .filter(([key]) => key.startsWith(`${mediaItemId}|`) && key.endsWith(`|${STILL_FIELD}`))
+    .map(([, entry]) => entry);
 }
 
 export function usePublishedValue(

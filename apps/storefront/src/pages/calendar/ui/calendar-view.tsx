@@ -4,7 +4,7 @@ import { useCallback, useMemo, useRef, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { useTranslation } from '@/shared/i18n';
 import { useClientNow } from '@/shared/lib';
-import { StatusBarBackdrop } from '@/shared/ui';
+import { Reveal, StatusBarBackdrop } from '@/shared/ui';
 import { useRememberedFlag } from '../lib/remembered-flag';
 import { dayAnchor } from '../lib/day-anchor';
 import { revealSection } from '../lib/reveal-section';
@@ -104,29 +104,35 @@ function CalendarBody({
   );
 
   const notice = weekNotice(week, { onShowAll, onNextWeek, onPremiereWeek, onEpisodeWeek });
-  if (notice) return <div className={NOTICE_AREA}>{notice}</div>;
+  if (notice) return <Reveal className={NOTICE_AREA}>{notice}</Reveal>;
   if (!layout || !context || week.isFindingNextEpisode) {
     return <CalendarListSkeleton label={dict.common.loading} type={week.type} />;
   }
 
   return (
     <CalendarProvider value={context}>
-      {layout.past.length > 0 ? (
-        <PastDays days={layout.past} isOpen={isPastOpen} onOpenChange={onPastOpenChange} />
-      ) : null}
-      {layout.upcoming.map((day) => (
-        <CalendarDaySection
-          key={day.key}
-          day={day}
-          today={today}
-          kind={countKindFor(week.type, mode)}
-        />
-      ))}
-      {week.isPremiereFree ? (
-        <div className={NOTICE_AREA}>
-          <PremiereFreeWeekNote upcoming={week.nextPremiere} isRestOfWeek onJump={onPremiereWeek} />
-        </div>
-      ) : null}
+      <Reveal className="flex flex-1 flex-col">
+        {layout.past.length > 0 ? (
+          <PastDays days={layout.past} isOpen={isPastOpen} onOpenChange={onPastOpenChange} />
+        ) : null}
+        {layout.upcoming.map((day) => (
+          <CalendarDaySection
+            key={day.key}
+            day={day}
+            today={today}
+            kind={countKindFor(week.type, mode)}
+          />
+        ))}
+        {week.isPremiereFree ? (
+          <div className={NOTICE_AREA}>
+            <PremiereFreeWeekNote
+              upcoming={week.nextPremiere}
+              isRestOfWeek
+              onJump={onPremiereWeek}
+            />
+          </div>
+        ) : null}
+      </Reveal>
     </CalendarProvider>
   );
 }

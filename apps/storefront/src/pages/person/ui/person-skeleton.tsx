@@ -32,6 +32,7 @@ import {
   PERSON_HERO_TITLE_AREA,
   PERSON_IDENTITY_TEXT,
 } from './person-hero-layout';
+import { WarmPersonProgress } from './warm-person-progress';
 
 const BIO_LINES = [
   { line: 'first', visibility: '', width: 'w-full' },
@@ -196,6 +197,7 @@ export function PersonSkeleton({ label }: { label: string }) {
         <div className="hero-fade absolute inset-0" />
         <div className={PERSON_GLOW_FADE} />
       </div>
+      <WarmPersonProgress />
       <GlassTopBarSkeleton />
       <HeroSkeleton />
       <RailSkeleton />

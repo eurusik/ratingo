@@ -16,6 +16,7 @@ import {
   ConfirmDialog,
   ImageAvatar,
   MediaRow,
+  AppearingReveal,
   Reveal,
   ROW_FRAME,
   RowMenuDropdown,
@@ -226,9 +227,9 @@ export function TeamView() {
           <>
             {header.actions}
             {isAdmin ? (
-              <Reveal className="hidden md:block">
+              <AppearingReveal className="hidden md:block">
                 <AddButton onPress={add} className="min-h-tap px-4" />
-              </Reveal>
+              </AppearingReveal>
             ) : null}
           </>
         ),

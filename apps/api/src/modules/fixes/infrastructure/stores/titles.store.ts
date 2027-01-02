@@ -81,6 +81,17 @@ export async function findTitle(tx: FixesTransaction, place: FixPlace): Promise<
   return title;
 }
 
+export async function findUsCertification(
+  tx: FixesTransaction,
+  mediaItemId: string,
+): Promise<string | null> {
+  const [title] = await tx
+    .select({ usCertification: schema.mediaItems.usCertification })
+    .from(schema.mediaItems)
+    .where(eq(schema.mediaItems.id, mediaItemId));
+  return title.usCertification;
+}
+
 export function toPlaceNotFound({ mediaItemId, address }: FixPlace): NotFoundException {
   return address === null
     ? new NotFoundException(ErrorCode.MEDIA_NOT_FOUND, 'Media not found', { mediaItemId })

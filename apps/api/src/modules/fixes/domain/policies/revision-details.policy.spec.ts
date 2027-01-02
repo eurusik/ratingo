@@ -32,6 +32,7 @@ function change(seq: number, over: Partial<LoggedChange> = {}): LoggedChange {
       pictureAfter: null,
       isAfterOurs: true,
       trailer: null,
+      still: null,
       actor: null,
       reason: null,
       isReverted: false,

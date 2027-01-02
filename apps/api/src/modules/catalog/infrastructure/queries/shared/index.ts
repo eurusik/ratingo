@@ -26,3 +26,4 @@ export * from './hero-candidates-conditions.builder';
 export * from './recent-raters.query';
 export * from './credited-people.query';
 export * from './title-credits-summary.query';
+export * from './title-extras.mapper';

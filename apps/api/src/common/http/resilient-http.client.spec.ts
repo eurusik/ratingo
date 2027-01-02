@@ -205,6 +205,14 @@ describe('ResilientHttpClient', () => {
         expect(result.data).toEqual({ data: 'test' });
         expect(result.attempts).toBe(1);
       });
+
+      it('returns a file as bytes', async () => {
+        mockFetch.mockResolvedValue(new Response(Uint8Array.from([255, 216, 0])));
+
+        const result = await client.fetchBytes('https://api.example.com/picture.jpg');
+
+        expect(result).toMatchObject({ success: true, data: Buffer.from([255, 216, 0]) });
+      });
     });
 
     describe('error handling', () => {

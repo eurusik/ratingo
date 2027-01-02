@@ -1,4 +1,5 @@
 export { ACTION_PILL } from './action-pill/action-pill';
+export { AfterNavigationTransition } from './after-navigation-transition/after-navigation-transition';
 export { AnnouncementDialog } from './announcement-dialog/announcement-dialog';
 export { AppShell, MAIN_CONTENT_ID } from './app-shell/app-shell';
 export { BackdropPicture } from './backdrop-picture/backdrop-picture';
@@ -34,6 +35,7 @@ export {
   ERROR_STATE_TEXT,
   ERROR_STATE_TITLE,
   ErrorState,
+  ERROR_STATE_LINK,
   ErrorStateLink,
 } from './error-state/error-state';
 export { EdgeFade } from './edge-fade/edge-fade';
@@ -95,7 +97,7 @@ export { ListSearch, ListSearchSkeleton } from './list-search/list-search';
 export { LateReveal } from './late-reveal/late-reveal';
 export { ProviderMark } from './provider-mark/provider-mark';
 export { PageTransition } from './page-transition/page-transition';
-export { Reveal } from './reveal/reveal';
+export { AppearingReveal, Reveal } from './reveal/reveal';
 export { StepTransition } from './step-transition/step-transition';
 export { Rail, RailItem } from './rail/rail';
 export { RailPager } from './rail/rail-pager';
@@ -107,6 +109,7 @@ export { ROW_STILL_HEIGHT_PX, StillFrame, type StillSize } from './still-frame/s
 export { ConfirmDialog, type ConfirmCopy } from './confirm-dialog/confirm-dialog';
 export { ResponsiveDialog } from './responsive-dialog/responsive-dialog';
 export { SECTION_COUNT, SectionHeader } from './section-header/section-header';
+export { SectionFooterButton } from './section-links/section-footer-button';
 export { SectionFooterLink } from './section-links/section-links';
 export { SectionError } from './section-error/section-error';
 export { SegmentedFilter, SegmentedFilterSkeleton } from './segmented-filter/segmented-filter';

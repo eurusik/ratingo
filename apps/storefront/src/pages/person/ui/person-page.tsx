@@ -1,6 +1,5 @@
 import type { Visitor } from '@ratingo/web-core/visitor';
 import { JsonLd } from '@/shared/lib';
-import { Reveal } from '@/shared/ui';
 import { resolvePerson } from '../api/resolve-person';
 import { serviceToday } from '../model/person-dates';
 import { personJsonLd } from '../model/person-seo';
@@ -18,14 +17,12 @@ export async function PersonPage({ param, visitor }: PersonPageProps) {
   return (
     <>
       <JsonLd data={personJsonLd(person)} />
-      <Reveal className="flex flex-col">
-        <PersonView
-          key={person.tmdbId}
-          initialPerson={person}
-          today={serviceToday(renderedAt)}
-          loadedAt={renderedAt.getTime()}
-        />
-      </Reveal>
+      <PersonView
+        key={person.tmdbId}
+        initialPerson={person}
+        today={serviceToday(renderedAt)}
+        loadedAt={renderedAt.getTime()}
+      />
     </>
   );
 }

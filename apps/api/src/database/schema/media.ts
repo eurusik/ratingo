@@ -110,6 +110,13 @@ export const mediaItems = pgTable(
 
     // Metadata
     releaseDate: timestamp('release_date'),
+    releaseDateYearOnly: boolean('release_date_year_only'),
+    tagline: text('tagline'),
+    ageRating: text('age_rating'),
+    usCertification: text('us_certification'),
+    mobileBackdropPath: text('mobile_backdrop_path'),
+    hiddenStills: text('hidden_stills').array(),
+    stillsCheckedAt: timestamp('stills_checked_at'),
     originCountries: jsonb('origin_countries').$type<string[] | null>().default(null),
     originalLanguage: text('original_language'),
     ingestionStatus: ingestionStatusEnum('ingestion_status').default('ready').notNull(),

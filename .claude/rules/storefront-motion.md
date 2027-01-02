@@ -18,10 +18,17 @@ The storefront is installed as a PWA and must feel like a native app: every tap 
 - Steps inside one route (wizard, review queue) use `changeStep` with `StepTransition`
 - A route under `app/(shell)/` gets push and pop from `template.tsx`; don't wrap it in `PageTransition` again
 - A poster or photo that exists on both screens is marked with `SHARED_ART_SOURCE` / `SHARED_ART_TARGET` and travels between them
+- A route opened by a push exports `prefetch = 'partial'` from its layout or page (`app/prefetched-shells.test.ts` checks it). Layouts and `loading.tsx` read the locale cookie, so without it the prefetched shell is empty, every push waits for the server and the old screen freezes. Dock tabs don't export it: they have a full prefetch. Don't put `prefetch={false}` on a `ForwardLink`: the shell is one small request for all links to a route and doesn't read its params
+- A push waits up to 2.5 s for its screen and then slides it in. If the screen is later than that, the transition is skipped rather than sliding the old page over itself
+- Dock tabs, the desktop header and browser back between sections fade the new screen in (`navigateToTab`, `fadeInOnNextRouteCommit`). They don't use a view transition: it would freeze the moving capsule in the dock
 
 ## Arriving content
 - Every route has a `loading.tsx` whose skeleton repeats the real layout: same bars, gaps and sizes, so nothing moves when content replaces it. Dock tab skeletons show without a delay; hiding them gave a black screen
-- Content that replaces a placeholder fades in through `Reveal` / `useContentReveal`, never with a hard cut
+- Content that replaces a placeholder or other content (a tab, chip or filter switch) fades in through `Reveal` / `useContentReveal`, never with a hard cut. The fade starts at 0.4: the skeleton is already gone, so a fade from zero shows an empty frame, up to 100 ms on an iPhone. Content that appears where nothing was fades from zero through `AppearingReveal`
+- Content that arrives while the screen is still sliding waits for the slide to end, otherwise it replaces the skeleton with a hard cut: every pushed `page.tsx` is wrapped in `AfterNavigationTransition` (`app/prefetched-shells.test.ts` checks it), so is a late `Suspense` block inside it, and a client page passes the pending flag of a client query through `usePendingWhileMoving`
+- A poster or photo that has travelled from the previous screen stays outside `Reveal`: fading the whole page hides it for a moment. Fade the blocks around it. `ArrivingArt` hands one and the same `<img>` from the skeleton to the page: a new element with the same address can stay grey for a frame in Safari
+- A fade starts after the content has been painted once (`fadeInOncePainted`): the first frame of a heavy page can take as long as the fade, and then it looks like a cut
+- A block that may turn out empty asks for its data already in the skeleton, and its placeholder folds away through `GrowingSlot` instead of vanishing
 - Code and data behind a tap (sheet, thread, tab) load on idle or on touch, before the tap needs them
 - Work that moves or grows the page (opening a thread, scrolling to a comment) starts after `onNavigationTransitionEnd`
 
@@ -38,6 +45,7 @@ The storefront is installed as a PWA and must feel like a native app: every tap 
 - Respect `prefers-reduced-motion` in CSS and in `element.animate`
 
 ## App shell
+- A touch on a list that is still moving only stops it: `TouchStopsScrollGuard` cancels the press and the click when the finger leaves, so a swipe that starts there still works. Without it React Aria clicks the button itself 80 ms after the touch, because the browser gives no click. Bars that are `fixed` or `sticky` keep working while the page moves
 - Bars and docks use the `safe-top` / `safe-bottom` tokens; the phone header keeps one height on every page
 - Dialogs are `ResponsiveDialog` or `Sheet`: they already handle system back, the keyboard and the bottom inset
 - A dialog with steps or typed text also passes `backSteps`, the number of steps back that lead out of it. Safari has no `CloseWatcher`, so without held history entries an edge swipe leaves the whole page and drops the text

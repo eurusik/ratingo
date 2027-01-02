@@ -4,6 +4,8 @@ import { ImageMapper } from '@/common/mappers/image.mapper';
 import { MediaWatchOffersMapper } from '../mappers/media-watch-offers.mapper';
 import { DatabaseException } from '@/common/exceptions/database.exception';
 
+const STILL = { path: '/still.jpg', width: 3840, height: 2160 };
+
 describe('MovieDetailsQuery', () => {
   let query: MovieDetailsQuery;
   let db: any;
@@ -62,6 +64,7 @@ describe('MovieDetailsQuery', () => {
       mockWatchOffersQuery as any,
       mockRecentRatersQuery as any,
       mockCreditsSummaryQuery as any,
+      { findVisible: jest.fn().mockResolvedValue([STILL]) } as any,
     );
   };
 

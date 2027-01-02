@@ -8,6 +8,7 @@ import mediaUploadsConfig, { type MediaUploadsConfig } from '@/config/media-uplo
 import youtubeConfig from '@/config/youtube.config';
 
 import { CatalogPolicyModule } from '../catalog-policy/catalog-policy.module';
+import { EntityDocsModule } from '../entity-docs/public';
 import {
   DEFAULT_INGESTION_JOB_OPTIONS,
   INGESTION_QUEUE,
@@ -27,6 +28,7 @@ import { OverrideDriftService } from './application/services/override-drift.serv
 import { OwnImagesService } from './application/services/own-images.service';
 import { RevisionLogService } from './application/services/revision-log.service';
 import { SourceValuesService } from './application/services/source-values.service';
+import { StillFixesService } from './application/services/still-fixes.service';
 import { TeamService } from './application/services/team.service';
 import { TitleImagesService } from './application/services/title-images.service';
 import { TitleRefreshService } from './application/services/title-refresh.service';
@@ -38,12 +40,14 @@ import { OVERRIDE_METRICS_PORT } from './domain/ports/override-metrics.port';
 import { TITLE_IMAGES_PORT } from './domain/ports/title-images.port';
 import { TITLE_REFRESH_PORT } from './domain/ports/title-refresh.port';
 import { TITLE_RESYNC_PORT } from './domain/ports/title-resync.port';
+import { TITLE_STILLS_PORT } from './domain/ports/title-stills.port';
 import { VIDEO_LOOKUP_PORT } from './domain/ports/video-lookup.port';
 import { FIX_REPOSITORY } from './domain/repositories/fix.repository.interface';
 import { IMAGE_UPLOAD_REPOSITORY } from './domain/repositories/image-upload.repository.interface';
 import { IMAGE_REPOSITORY } from './domain/repositories/image.repository.interface';
 import { OVERRIDE_REPOSITORY } from './domain/repositories/override.repository.interface';
 import { REVISION_LOG_REPOSITORY } from './domain/repositories/revision-log.repository.interface';
+import { STILL_REPOSITORY } from './domain/repositories/still.repository.interface';
 import { TEAM_REPOSITORY } from './domain/repositories/team.repository.interface';
 import { TITLE_REPOSITORY } from './domain/repositories/title.repository.interface';
 import { TRAILER_REPOSITORY } from './domain/repositories/trailer.repository.interface';
@@ -52,6 +56,7 @@ import { BullMqTitleResyncAdapter } from './infrastructure/adapters/bullmq-title
 import { DrizzleSourceWritesAdapter } from './infrastructure/adapters/drizzle-source-writes.adapter';
 import { createImageStore } from './infrastructure/adapters/image-store.factory';
 import { SharpImageProcessorAdapter } from './infrastructure/adapters/sharp-image-processor.adapter';
+import { StoredTitleStillsAdapter } from './infrastructure/adapters/stored-title-stills.adapter';
 import { TmdbTitleImagesAdapter } from './infrastructure/adapters/tmdb-title-images.adapter';
 import { YoutubeOembedAdapter } from './infrastructure/adapters/youtube-oembed.adapter';
 import { OtelOverrideMetricsAdapter } from './infrastructure/metrics/otel-override-metrics.adapter';
@@ -61,12 +66,14 @@ import { DrizzleImageUploadRepository } from './infrastructure/repositories/driz
 import { DrizzleImageRepository } from './infrastructure/repositories/drizzle-image.repository';
 import { DrizzleOverrideRepository } from './infrastructure/repositories/drizzle-override.repository';
 import { DrizzleRevisionLogRepository } from './infrastructure/repositories/drizzle-revision-log.repository';
+import { DrizzleStillRepository } from './infrastructure/repositories/drizzle-still.repository';
 import { DrizzleTeamRepository } from './infrastructure/repositories/drizzle-team.repository';
 import { DrizzleTitleRepository } from './infrastructure/repositories/drizzle-title.repository';
 import { DrizzleTrailerRepository } from './infrastructure/repositories/drizzle-trailer.repository';
 import { ImageUploadsController } from './presentation/controllers/image-uploads.controller';
 import { MediaImagesController } from './presentation/controllers/media-images.controller';
 import { ModerationController } from './presentation/controllers/moderation.controller';
+import { StillsController } from './presentation/controllers/stills.controller';
 import { TeamController } from './presentation/controllers/team.controller';
 import { TitleRefreshesController } from './presentation/controllers/title-refreshes.controller';
 import { TrailersController } from './presentation/controllers/trailers.controller';
@@ -90,11 +97,13 @@ import { WelcomeController } from './presentation/controllers/welcome.controller
     UserActionsModule,
     TmdbModule,
     CatalogPolicyModule,
+    EntityDocsModule,
   ],
   controllers: apiOnly(
     ImageUploadsController,
     MediaImagesController,
     ModerationController,
+    StillsController,
     TeamController,
     TitleRefreshesController,
     TrailersController,
@@ -107,11 +116,14 @@ import { WelcomeController } from './presentation/controllers/welcome.controller
       ImageUploadsService,
       OwnImagesService,
       RevisionLogService,
+      StillFixesService,
       TeamService,
       TitleImagesService,
       TitleRefreshService,
       TrailerFixesService,
       { provide: IMAGE_PROCESSOR_PORT, useClass: SharpImageProcessorAdapter },
+      { provide: STILL_REPOSITORY, useClass: DrizzleStillRepository },
+      { provide: TITLE_STILLS_PORT, useClass: StoredTitleStillsAdapter },
       { provide: TITLE_REPOSITORY, useClass: DrizzleTitleRepository },
       { provide: TITLE_REFRESH_PORT, useClass: BullMqTitleRefreshAdapter },
     ),

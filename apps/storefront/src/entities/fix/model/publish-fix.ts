@@ -9,12 +9,27 @@ const PICTURE_PROBLEMS = [
   'language_required',
 ] as const;
 
+const GONE_PROBLEMS: readonly string[] = [
+  'image_unknown',
+  'image_not_ready',
+] satisfies (typeof PICTURE_PROBLEMS)[number][];
+
+const FACT_PROBLEMS = [
+  'bad_date',
+  'date_out_of_range',
+  'year_not_past',
+  'bad_number',
+  'bad_choice',
+] as const;
+
 export type TextProblem = (typeof TEXT_PROBLEMS)[number];
+type FactProblem = (typeof FACT_PROBLEMS)[number];
+export type ValueProblem = TextProblem | FactProblem;
 export type PictureProblem = (typeof PICTURE_PROBLEMS)[number];
 
 interface InvalidValue {
   field: FixField;
-  problem: TextProblem | PictureProblem;
+  problem: ValueProblem | PictureProblem;
 }
 
 export type PublishOutcome =
@@ -27,14 +42,22 @@ export function isTextProblem(problem: string): problem is TextProblem {
   return TEXT_PROBLEMS.some((known) => known === problem);
 }
 
+export function isValueProblem(problem: string): problem is ValueProblem {
+  return isTextProblem(problem) || FACT_PROBLEMS.some((known) => known === problem);
+}
+
 export function isPictureProblem(problem: string): problem is PictureProblem {
   return PICTURE_PROBLEMS.some((known) => known === problem);
+}
+
+export function isGonePicture(problem: PictureProblem): boolean {
+  return GONE_PROBLEMS.includes(problem);
 }
 
 function invalidValueIn(details: unknown): InvalidValue | null {
   const { field, problem } = (details ?? {}) as { field?: FixField; problem?: string };
   if (!field || !problem) return null;
-  return isTextProblem(problem) || isPictureProblem(problem) ? { field, problem } : null;
+  return isValueProblem(problem) || isPictureProblem(problem) ? { field, problem } : null;
 }
 
 export async function publishFix(request: DirectFixRequest): Promise<PublishOutcome> {

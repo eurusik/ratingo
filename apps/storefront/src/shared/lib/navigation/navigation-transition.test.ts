@@ -4,6 +4,7 @@ interface StartedTransition {
   types: string[];
   showNextScreen: () => Promise<void>;
   finish: () => Promise<void>;
+  skipTransition: jest.Mock;
 }
 
 const started: StartedTransition[] = [];
@@ -17,7 +18,9 @@ function startViewTransition({ types, update }: { types: string[]; update: () =>
   const finished = new Promise<void>((resolve) => {
     markFinished = resolve;
   });
+  const skipTransition = jest.fn(markFinished);
   started.push({
+    skipTransition,
     types,
     showNextScreen: async () => {
       await update();
@@ -29,7 +32,7 @@ function startViewTransition({ types, update }: { types: string[]; update: () =>
       await finished;
     },
   });
-  return { ready, finished };
+  return { ready, finished, skipTransition };
 }
 
 const flush = () => new Promise((resolve) => setTimeout(resolve));
@@ -67,6 +70,36 @@ describe('runNavigationTransition', () => {
 
     await started[1].showNextScreen();
     expect(goFurtherBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('slides a screen in even when the server answers late', async () => {
+    jest.useFakeTimers();
+    let arrive = () => {};
+    const late = () => new Promise<void>((resolve) => (arrive = resolve));
+    void runNavigationTransition(['nav-forward'], jest.fn(), late);
+    const shown = started[0].showNextScreen();
+
+    await jest.advanceTimersByTimeAsync(1800);
+    arrive();
+    await shown;
+    await jest.runAllTimersAsync();
+
+    expect(started[0].skipTransition).not.toHaveBeenCalled();
+    expect(document.documentElement).toHaveAttribute('data-nav-transition', 'nav-forward');
+    jest.useRealTimers();
+  });
+
+  it('lets the old screen go without a slide when the next one never came', async () => {
+    jest.useFakeTimers();
+    void runNavigationTransition(['nav-forward'], jest.fn(), () => new Promise(() => {}));
+    const shown = started[0].showNextScreen();
+
+    await jest.runAllTimersAsync();
+    await shown;
+
+    expect(started[0].skipTransition).toHaveBeenCalledTimes(1);
+    expect(document.documentElement).not.toHaveAttribute('data-nav-transition');
+    jest.useRealTimers();
   });
 
   it('goes at once when the first screen has not arrived yet', () => {

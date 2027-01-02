@@ -234,6 +234,8 @@ describe('EpisodeDetail', () => {
         ],
         pictures: [],
         trailerCount: null,
+        facts: [],
+        usCertification: null,
       });
       jest.mocked(moderationApi.publish).mockResolvedValue({
         changes: [{ field: 'episode.overview', revisionId: 'change-1', seq: 1 }],

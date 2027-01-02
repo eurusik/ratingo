@@ -256,7 +256,9 @@ describe('ModeratorWelcome', () => {
       renderWelcome();
 
       const news = await findNews();
-      expect(news).toHaveTextContent('Оновити дані');
+      expect(news).toHaveTextContent('Дати й деталі');
+      expect(news).toHaveTextContent('Свій фон для телефону');
+      expect(news).toHaveTextContent('Кадри на сторінці');
     });
 
     it('is saved as seen when closed and does not begin the guide of a newcomer', async () => {

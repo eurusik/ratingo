@@ -6,7 +6,9 @@ import {
   type VideoLanguageEnum,
 } from '@/common/enums/video.enum';
 
+import { type AgeRating } from './age-rating';
 import { type ContentClass } from './content-class';
+import { type TitleStill } from './title-stills';
 
 /**
  * Cast member representation in normalized credits.
@@ -163,6 +165,9 @@ export interface NormalizedMedia {
   /** Alternative/alias titles for improved search (from TMDB alternative_titles) */
   alternativeTitles?: string[];
   overview?: string | null;
+  tagline?: string | null;
+  ageRating?: AgeRating | null;
+  usCertification?: string | null;
 
   ingestionStatus?: IngestionStatus;
 
@@ -250,6 +255,7 @@ export interface NormalizedMedia {
   }>;
 
   videos?: NormalizedVideo[];
+  stills?: TitleStill[];
   credits: Credits;
   fullCredits?: FullCredits;
 

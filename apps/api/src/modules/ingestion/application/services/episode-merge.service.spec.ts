@@ -150,6 +150,26 @@ describe('EpisodeMergeService', () => {
       input.details?.seasons?.[0].episodes,
     );
     expect(merged.alignment).toBeNull();
+    expect(merged.tmdbSeasons).toBeNull();
+  });
+
+  it('hands over the fetched TMDB seasons and only those TMDB failed to give', async () => {
+    const localized = new Map([[4, tmdb(3)]]);
+    align.mockResolvedValue({
+      records: [record(1, 7001)],
+      localized,
+      english: new Map(),
+      failedSeasons: [5, 4],
+      pending: null,
+    });
+
+    const { tmdbSeasons } = await service.merge(show(3), MediaType.SHOW);
+
+    expect(tmdbSeasons).toEqual({
+      episodes: localized,
+      failedSeasons: [5],
+      pairs: [record(1, 7001)],
+    });
   });
 
   it('leaves movies alone', async () => {
@@ -157,7 +177,7 @@ describe('EpisodeMergeService', () => {
 
     const merged = await service.merge(input, MediaType.MOVIE);
 
-    expect(merged).toEqual({ media: input, alignment: null });
+    expect(merged).toEqual({ media: input, alignment: null, tmdbSeasons: null });
     expect(align).not.toHaveBeenCalled();
   });
 

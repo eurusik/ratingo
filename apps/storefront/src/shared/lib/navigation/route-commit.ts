@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { reportNavigationStep } from '@ratingo/ui/motion';
+import { markVisit, markedVisitNumber } from './visit-mark';
 
 const listeners = new Set<() => void>();
 const visitedPaths: string[] = [];
@@ -11,12 +12,12 @@ const TAB_ARRIVAL_ATTRIBUTE = 'data-tab-arrival';
 const TAB_ARRIVAL_MS = 320;
 
 interface RouteArrival {
-  scrollY: number;
-  fadesIn: boolean;
+  scrollY?: number;
 }
 
 let nextArrival: RouteArrival | null = null;
 let traversedPath: string | null = null;
+let committedVisitNumber = 0;
 let pendingArrivalTimer: ReturnType<typeof setTimeout> | undefined;
 let fadeInTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -28,27 +29,41 @@ export function arriveOnNextRouteCommit(arrival: RouteArrival): void {
   }, PENDING_ARRIVAL_TTL_MS);
 }
 
-function arrive({ scrollY, fadesIn }: RouteArrival): void {
-  window.scrollTo(0, scrollY);
-  reportNavigationStep('tab-arrival', { scrollY, fadesIn });
-  if (!fadesIn) return;
+export function fadeInOnNextRouteCommit(): void {
+  arriveOnNextRouteCommit({});
+}
+
+function arrive({ scrollY }: RouteArrival): void {
+  if (scrollY !== undefined) window.scrollTo(0, scrollY);
+  reportNavigationStep('tab-arrival', { scrollY });
   const root = document.documentElement;
   root.setAttribute(TAB_ARRIVAL_ATTRIBUTE, '');
   clearTimeout(fadeInTimer);
   fadeInTimer = setTimeout(() => root.removeAttribute(TAB_ARRIVAL_ATTRIBUTE), TAB_ARRIVAL_MS);
 }
 
+function pathOfVisit(visitNumber: number): string | undefined {
+  return visitedPaths[visitNumber - 1];
+}
+
 function visitNumberOf(pathname: string): number {
-  if (visitedPaths.at(-1) === pathname) return visitedPaths.length;
-  const isTraversal = traversedPath === pathname;
-  const earlierVisit = isTraversal ? visitedPaths.lastIndexOf(pathname) : -1;
-  return earlierVisit === -1 ? visitedPaths.length + 1 : earlierVisit + 1;
+  const marked = markedVisitNumber();
+  if (marked !== null && pathOfVisit(marked) === pathname) return marked;
+  if (pathOfVisit(committedVisitNumber) === pathname) return committedVisitNumber;
+  const earlierPaths = visitedPaths.slice(0, committedVisitNumber);
+  const earlierVisit = traversedPath === pathname ? earlierPaths.lastIndexOf(pathname) : -1;
+  return earlierVisit === -1 ? committedVisitNumber + 1 : earlierVisit + 1;
 }
 
 function recordVisit(pathname: string): void {
-  visitedPaths.length = visitNumberOf(pathname) - 1;
-  visitedPaths.push(pathname);
+  const visitNumber = visitNumberOf(pathname);
+  if (pathOfVisit(visitNumber) !== pathname) {
+    visitedPaths.length = visitNumber - 1;
+    visitedPaths.push(pathname);
+  }
+  committedVisitNumber = visitNumber;
   traversedPath = null;
+  markVisit(visitNumber);
 }
 
 export function currentVisitNumber(): number {
@@ -60,15 +75,16 @@ function rememberTraversedPath(): void {
 }
 
 export function hasPreviousRoute(): boolean {
-  return visitedPaths.length > 1;
+  return committedVisitNumber > 1;
 }
 
 export function previousRoutePath(): string | undefined {
-  return visitedPaths.at(-2);
+  return pathOfVisit(committedVisitNumber - 1);
 }
 
 export function replaceCurrentVisit(href: string): void {
-  visitedPaths.splice(-1, 1, new URL(href, window.location.origin).pathname);
+  if (committedVisitNumber === 0) return;
+  visitedPaths[committedVisitNumber - 1] = new URL(href, window.location.origin).pathname;
 }
 
 export function waitForRouteCommit(): Promise<void> {

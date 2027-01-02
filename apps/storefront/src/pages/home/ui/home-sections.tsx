@@ -11,8 +11,8 @@ import {
 } from '../model/home-feed';
 import { RELEASE_LISTS, TOP_TEN_LISTS, startRail } from '../model/rail-start';
 import { AnticipatedPremieres } from './anticipated-premieres';
-import { HeroBanner } from './hero-banner';
 import { HomeSectionError } from './home-section-error';
+import { LeadBanner } from './lead-banner';
 import { LaunchIntroPlanner } from './launch-intro-planner';
 import { NewEpisodes } from './new-episodes';
 import { NewReleases } from './new-releases';
@@ -28,7 +28,7 @@ export async function HeroSection({ hero }: { hero: Promise<Loaded<HomeItem[]>> 
 
   return (
     <>
-      {lead ? <HeroBanner hero={lead} /> : null}
+      {lead ? <LeadBanner hero={lead} /> : null}
       <TopThree items={picks} firstRank={firstPickRank} />
     </>
   );

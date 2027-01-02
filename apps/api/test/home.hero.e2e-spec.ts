@@ -52,6 +52,7 @@ describe('Home e2e - Hero', () => {
         primaryTrailerKey: null,
         poster: buildImage('poster'),
         backdrop: buildImage('backdrop'),
+        mobileBackdrop: null,
         stats: {
           ratingoScore: 80,
           qualityScore: 70,

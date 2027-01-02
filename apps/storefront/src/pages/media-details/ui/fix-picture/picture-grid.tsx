@@ -3,10 +3,10 @@
 import type { ReactNode } from 'react';
 import { Skeleton } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
-import type { FixablePicture, ImageKind, TitleImage } from '@/shared/api';
+import type { ImageKind, TitleImage } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 import { Reveal, ShowMore } from '@/shared/ui';
-import { CurrentTile, PictureTile } from './picture-tile';
+import { PictureTile, SitePictureTile, type SitePictureTileProps } from './picture-tile';
 
 const GRID: Record<ImageKind, string> = {
   poster:
@@ -38,27 +38,23 @@ export function PictureGridSkeleton({ kind }: { kind: ImageKind }) {
 interface PictureGridProps {
   kind: ImageKind;
   upload: ReactNode;
-  current: FixablePicture | null;
-  currentLanguage: string | null;
+  onSite: readonly Omit<SitePictureTileProps, 'kind'>[];
   pictures: readonly TitleImage[];
-  picked?: TitleImage;
+  pickedPath?: string;
   shown: number;
   onShowMore: () => void;
   onPick: (picture: TitleImage) => void;
-  onEditCurrent?: () => void;
 }
 
 export function PictureGrid({
   kind,
   upload,
-  current,
-  currentLanguage,
+  onSite,
   pictures,
-  picked,
+  pickedPath,
   shown,
   onShowMore,
   onPick,
-  onEditCurrent,
 }: PictureGridProps) {
   const { dict } = useTranslation();
 
@@ -66,23 +62,18 @@ export function PictureGrid({
     <Reveal className="flex flex-col gap-4.5">
       <ul className={GRID[kind]}>
         {upload ? <li>{upload}</li> : null}
-        {current?.image ? (
-          <li>
-            <CurrentTile
-              kind={kind}
-              image={current.image}
-              language={currentLanguage}
-              onEdit={onEditCurrent}
-            />
+        {onSite.map((tile) => (
+          <li key={tile.label}>
+            <SitePictureTile kind={kind} {...tile} />
           </li>
-        ) : null}
+        ))}
         {pictures.slice(0, shown).map((picture, index) => (
           <li key={picture.path}>
             <PictureTile
               kind={kind}
               picture={picture}
               position={index + 1}
-              isPicked={picture.path === picked?.path}
+              isPicked={picture.path === pickedPath}
               onPick={onPick}
             />
           </li>

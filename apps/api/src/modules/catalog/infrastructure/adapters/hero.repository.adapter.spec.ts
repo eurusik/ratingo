@@ -35,6 +35,7 @@ describe('HeroRepositoryAdapter', () => {
       large: '/backdrop-large.jpg',
       original: '/backdrop-original.jpg',
     },
+    mobileBackdrop: null,
     releaseDate: new Date('2024-01-01'),
     isNew: true,
     isClassic: false,

@@ -32,7 +32,7 @@ export function SubPageTopBarFrame({
     >
       <div className="flex h-14 items-center gap-2.5 px-4">
         {leading}
-        <span className="flex min-w-0 flex-1 justify-center">{title}</span>
+        <div className="flex min-w-0 flex-1 justify-center">{title}</div>
         <span aria-hidden className="size-11 shrink-0" />
       </div>
     </div>

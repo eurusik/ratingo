@@ -20,6 +20,8 @@ const createThenable = (resolveWith: any = [], rejectWith?: Error) => {
   return thenable;
 };
 
+const STILL = { path: '/still.jpg', width: 3840, height: 2160 };
+
 describe('ShowDetailsQuery', () => {
   let query: ShowDetailsQuery;
   let db: any;
@@ -78,6 +80,7 @@ describe('ShowDetailsQuery', () => {
       mockWatchOffersQuery as any,
       mockRecentRatersQuery as any,
       mockCreditsSummaryQuery as any,
+      { findVisible: jest.fn().mockResolvedValue([STILL]) } as any,
     );
   };
 

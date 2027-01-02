@@ -2,6 +2,7 @@ import { render } from '@testing-library/react';
 import { runNavigationTransition } from '@ratingo/ui/motion';
 import { BrowserTraversalTransition } from './browser-traversal-transition';
 import { rememberPushedEntry } from './pushed-entries';
+import { fadeInOnNextRouteCommit } from './route-commit';
 
 let startTransition = () => {};
 
@@ -16,6 +17,11 @@ jest.mock('@ratingo/ui/motion', () => ({
     startTransition = navigate;
     return Promise.resolve();
   }),
+}));
+
+jest.mock('./route-commit', () => ({
+  ...jest.requireActual<typeof import('./route-commit')>('./route-commit'),
+  fadeInOnNextRouteCommit: jest.fn(),
 }));
 
 interface TraversalOptions {
@@ -82,6 +88,24 @@ describe('BrowserTraversalTransition', () => {
 
   afterEach(() => window.removeEventListener('popstate', router));
   afterAll(() => Reflect.deleteProperty(window, 'navigation'));
+
+  it('fades in the tab that the browser goes back to', () => {
+    traverse({ from: { path: '/calendar', index: 5 }, to: { path: '/my', index: 4 } });
+
+    expect(fadeInOnNextRouteCommit).toHaveBeenCalledTimes(1);
+    expect(runNavigationTransition).not.toHaveBeenCalled();
+    expect(router).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['inside one section', '/browse/shows-popular', '/browse/movies-popular', false],
+    ['after an edge swipe', '/calendar', '/my', true],
+  ])('does not fade the page %s', (_case, from, to, isShownByBrowser) => {
+    traverse({ from: { path: from, index: 5 }, to: { path: to, index: 4 }, isShownByBrowser });
+
+    expect(fadeInOnNextRouteCommit).not.toHaveBeenCalled();
+    expect(router).toHaveBeenCalledTimes(1);
+  });
 
   it('slides back when the browser has not moved the screen itself', () => {
     traverse({ from: person, to: film });

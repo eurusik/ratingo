@@ -31,6 +31,22 @@ export class MovieResponseDto extends MediaBaseDto {
   releaseDate: Date | null;
 
   @ApiProperty({
+    type: Date,
+    required: false,
+    nullable: true,
+    description: 'Release in cinemas: the US date, or the Ukrainian one',
+  })
+  theatricalReleaseDate?: Date | null;
+
+  @ApiProperty({
+    type: Date,
+    required: false,
+    nullable: true,
+    description: 'Digital release: the US date, or the Ukrainian one',
+  })
+  digitalReleaseDate?: Date | null;
+
+  @ApiProperty({
     type: CardMetaDto,
     required: false,
     nullable: true,

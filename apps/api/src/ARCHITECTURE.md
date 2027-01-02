@@ -6,14 +6,14 @@
 
 ## Tech Stack
 
-| Category      | Technology                |
-| ------------- | ------------------------- |
-| Framework     | NestJS + Fastify          |
-| Database      | PostgreSQL + Drizzle ORM  |
-| Queues        | BullMQ (Redis)            |
-| External APIs | TMDB, Trakt, OMDb, TVMaze |
-| File Storage  | S3 / Cloudflare R2        |
-| Docs          | Swagger (`/docs`)         |
+| Category      | Technology                         |
+| ------------- | ---------------------------------- |
+| Framework     | NestJS + Fastify                   |
+| Database      | PostgreSQL + Drizzle ORM           |
+| Queues        | BullMQ (Redis)                     |
+| External APIs | TMDB, Trakt, OMDb, MDBList, TVMaze |
+| File Storage  | S3 / Cloudflare R2                 |
+| Docs          | Swagger (`/docs`)                  |
 
 ---
 
@@ -149,6 +149,7 @@ module/
 
 - Metadata import from TMDB
 - Enrichment: TVMaze (episodes), Trakt/OMDb (ratings)
+- Ratings OMDb lacks: OMDb answers `N/A` for the IMDb rating of many titles released since spring 2026 and often omits Rotten Tomatoes, so `BackfillMdblistRatingsPipeline` takes the IMDb rating with its votes and both Rotten Tomatoes scores from MDBList (one request per title, `/tmdb/{movie|show}/{tmdbId}`). Every day it queues released titles that miss any of the three ratings or came out in the last 365 days (`MDBLIST_RATINGS_SETTLE_DAYS`), because a fresh rating keeps moving and a sync without an OMDb value keeps the stored one. `media_items.rt_fetched_at` is the time of the last MDBList answer, whatever ratings it held: the next request comes after 90 days, or after 3 days in the first 30 days after the release. An empty answer stamps it too, a failed request does not. A missing value never erases a stored one; when both sources have a rating, the later write wins. The title's score takes the new rating on its next sync. Up to 900 titles a day are queued, in no order of popularity
 - Episode merge (`domain/episode-alignment.ts`, `episode-sync-merge.ts`, `episode-backfill-plan.ts`): TVMaze leads for episodes it knows, TMDB fills per field (Ukrainian title and overview win; still, runtime, rating fill only gaps; a date-only TMDB air date fills an undated episode only two days after it passed). TVMaze and TMDB episodes are paired by one sequence alignment over the whole show, seasons ignored: both lists in (season, number) order, steps 1:1, 1:2 (a TVMaze episode titled `A / B` that TMDB lists as two segments), 2:1 (a TMDB two-parter), an adjacent swap, or a skip on either side. Each step is scored by air date gap (a `YYYY-01-01` date counts as year only), title similarity (character bigrams against the English and the Ukrainian TMDB title; numbered placeholders give no evidence), runtime and same season and number. Shows too long for one pass (over a million cells) are split at anchors: unique exact titles, the same season and number on the same day, or the only episode on a given air day on both sides, which carries daily shows whose TVMaze seasons are years. A pair is kept only at confidence 0.7 or more; a pair with no date or title evidence is kept only between two confident pairs with no skip in between; unpaired episodes with the same unique title are then paired out of order. Pairs live in `episode_tmdb_pairs` (our episode, TMDB episode, segment part, method, confidence) and `show_episode_alignments` holds per show a fingerprint of our list, one per TMDB season, the algorithm version and aired/paired counts. Sync reuses stored pairs while both fingerprints match and otherwise realigns by the fresh TVMaze titles, fetching English TMDB titles only then; a realignment that would change an existing pair keeps those episodes out and queues `align-show-episodes-item`. Details backfill and texts refresh never align: they apply stored pairs and queue that job when the show has no alignment or TMDB changed. The job realigns by TVMaze's own list and titles, rewrites title, overview and TMDB still from the new pairs, and for an episode left unpaired goes back to the TVMaze text only where its Ukrainian text or still belongs to another episode's twin. A show TVMaze cannot find by IMDb id gets an empty marker row unless sync already aligned it. `POST /ingestion/backfill/episode-alignment` queues every TVMaze show with no current alignment. Coverage goes to the `app.episode_alignment.coverage` histogram and to `reporting.episode_alignment_coverage`, from which Veronica's digest notes shows aligned in the last day with fewer than 60% of 5+ aired episodes paired. An undated season takes the date of its first episode. TMDB episodes after the last pair are kept as the season's tail only when that pair has the same season and number on both sides, they air on or after TVMaze's last episode and not within 2 days of any episode of another season, unless the tail is longer than both TVMaze's list and 13 episodes, which means TVMaze lists the show only in part; the season then counts the merged list. A sync prunes stored episodes its source no longer lists only when nobody marked them, dated or not. `BackfillEpisodeDetailsPipeline` applies the same rule to stored episodes every Sunday and skips shows checked in the last 28 days (`shows.episode_details_checked_at`). `RefreshEpisodeTextsPipeline` keeps Ukrainian episode texts fresh between full syncs: every 3 hours (`50 1,4,7,10,13,16,19,22`, clear of trending at :00 and the 08:00/20:00 tracked sync) it reads TMDB's day-granular `/tv/changes`, keeps the shows we store, asks `/tv/{id}/changes` whether any season changed after `shows.episode_texts_synced_at`, and then refreshes the show's episodes from TMDB on the backfill queue (TMDB only, no TVMaze/Trakt/OMDb). A run is skipped while the backfill queue holds 500+ jobs or a tracked-shows batch is still syncing. An episode title counts as Ukrainian when it has a Ukrainian letter and no Russian-only letter and is not a placeholder; overviews need a Ukrainian majority
 - TVMaze reliability: `TvMazeAdapter` returns no episodes only for a 404 and throws `EpisodeScheduleUnavailableError` for 429, 5xx, network errors and empty bodies (401/403/429 also emit `external-api.failure` for provider `tvmaze`); it starts at most 18 requests per 10 s. When TVMaze is unavailable the sync drops seasons, `totalEpisodes`, `lastAirDate` and `nextAirDate` from the payload (`domain/stored-episode-schedule.ts`), so stored episodes and show dates stay as they are and no TMDB fallback runs; scoring uses the stored `lastAirDate`
 - English titles: `media_items.english_title` holds the English TMDB title (US English first, then any English) for titles whose original has non-Latin letters. A sync asks `/{movie|tv}/{id}/translations` (`EnglishTitleService`, one extra TMDB call) only when the original has a non-Latin letter, differs from the title (trimmed, case ignored, as on the storefront) and no English title is stored, and not again within 30 days of the last check of the same original (`ENGLISH_TITLE_RECHECK_DAYS`, `english_title_checked_at`); it marks a stored title checked after every answer, writes the title only when TMDB has one, so a stored value is never wiped, and marks nothing when TMDB fails. "Non-Latin" is one definition for SQL and code: the character ranges in `common/constants/latin-script.constants.ts` are removed and any alphabetic character left counts (`hasNonLatinLetter` in `database/script-conditions.ts` and `ingestion/domain/title-script.ts`). The storefront shows it under the Ukrainian title only when the reader cannot read the original. `BackfillEnglishTitlesPipeline` is a one-off (`POST /ingestion/backfill/english-titles`): it queues live titles whose `original_title` has non-Latin letters (Cyrillic included) and differs from the title, no English title and no `media_items.english_title_checked_at` on the ingestion queue at low priority; each item reads the translations once and marks the title checked even when TMDB has no English name. Details and local search results return `englishTitle`
@@ -307,6 +308,7 @@ They are described in `modules/fixes/README.md`. Our text lies in the ordinary c
 | `CLEAN_UNUSED_IMAGES`                                   | Nightly: delete uploads nobody published  |
 | `BACKFILL_EPISODE_ORIGINAL_TITLES_DISPATCHER` / `_ITEM` | One-off: fill `episodes.original_title`   |
 | `BACKFILL_ENGLISH_TITLES_DISPATCHER` / `_ITEM`          | One-off: fill `media_items.english_title` |
+| `BACKFILL_TITLE_STILLS_DISPATCHER` / `_ITEM`            | Nightly: fetch stills titles lack         |
 
 **First run.** Scheduled jobs only fire on their cron, so a fresh install would wait hours for its first catalog. `FirstRunSeedService` (worker role, `onApplicationBootstrap`) queues one pass when `media_items` is empty, an active catalog policy exists and the scheduler is on: trending (2 pages, no Trakt stats), now playing, new releases, upcoming movies, and the now-playing flags 15 minutes later. It reuses each job's payload from `scheduler.config.ts`, skips jobs turned off there, uses `first-run-<job>` job ids so parallel workers don't double-queue, and logs `catalog.first_run.seeded` or the reason it skipped. Once the catalog has a title it never runs again.
 
@@ -329,17 +331,19 @@ They are described in `modules/fixes/README.md`. Our text lies in the ordinary c
 
 ## External Integrations
 
-| Service    | Data                                         |
-| ---------- | -------------------------------------------- |
-| **TMDB**   | Metadata, posters, trailers, watch providers |
-| **Trakt**  | Ratings, watchers, trending lists            |
-| **OMDb**   | IMDb/Rotten Tomatoes/Metacritic ratings      |
-| **TVMaze** | Show episode schedule                        |
+| Service     | Data                                         |
+| ----------- | -------------------------------------------- |
+| **TMDB**    | Metadata, posters, trailers, watch providers |
+| **Trakt**   | Ratings, watchers, trending lists            |
+| **OMDb**    | IMDb/Rotten Tomatoes/Metacritic ratings      |
+| **MDBList** | IMDb and Rotten Tomatoes ratings OMDb lacks  |
+| **TVMaze**  | Show episode schedule                        |
 
 ### Adapters
 
 ```
 infrastructure/adapters/
+├── mdblist/        # MdblistAdapter
 ├── omdb/           # OmdbAdapter
 ├── trakt/          # TraktRatingsAdapter, TraktListsAdapter
 └── tvmaze/         # TvMazeAdapter

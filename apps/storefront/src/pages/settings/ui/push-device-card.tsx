@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import { Button, toast } from '@heroui/react';
-import { refusePush, usePushDevice, type InstallGap } from '@/entities/push-device';
+import { refusePush, usePushDevice, type InstallGap, type PushState } from '@/entities/push-device';
 import { InstallSteps, useTurnOnPush } from '@/features/turn-on-push';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import {
@@ -13,7 +13,7 @@ import {
   track,
   useBrowserOrigin,
 } from '@/shared/lib';
-import { CARD_LIST, SettingSwitch, SettingSwitchSkeleton } from '@/shared/ui';
+import { CARD_LIST, Reveal, SettingSwitch, SettingSwitchSkeleton } from '@/shared/ui';
 
 const NOTE_ACTION = 'mt-2 min-h-tap rounded-full px-5 text-[15px] font-bold';
 
@@ -166,18 +166,16 @@ function DeviceSwitch({
   );
 }
 
-export function PushDeviceCard({ hasNothingToSend }: { hasNothingToSend: boolean }) {
-  const { state } = usePushDevice();
+type KnownPushDevice = Exclude<PushState, { status: 'unknown' | 'unavailable' }>;
 
+function KnownDevice({
+  state,
+  hasNothingToSend,
+}: {
+  state: KnownPushDevice;
+  hasNothingToSend: boolean;
+}) {
   switch (state.status) {
-    case 'unknown':
-      return (
-        <DeviceRow>
-          <SettingSwitchSkeleton />
-        </DeviceRow>
-      );
-    case 'unavailable':
-      return null;
     case 'needs-install':
       return <InstallNote gap={state.gap} />;
     case 'blocked':
@@ -194,4 +192,22 @@ export function PushDeviceCard({ hasNothingToSend }: { hasNothingToSend: boolean
         />
       );
   }
+}
+
+export function PushDeviceCard({ hasNothingToSend }: { hasNothingToSend: boolean }) {
+  const { state } = usePushDevice();
+
+  if (state.status === 'unknown') {
+    return (
+      <DeviceRow>
+        <SettingSwitchSkeleton />
+      </DeviceRow>
+    );
+  }
+  if (state.status === 'unavailable') return null;
+  return (
+    <Reveal>
+      <KnownDevice state={state} hasNothingToSend={hasNothingToSend} />
+    </Reveal>
+  );
 }

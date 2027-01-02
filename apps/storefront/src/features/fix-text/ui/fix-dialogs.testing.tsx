@@ -49,6 +49,8 @@ export const siteHas = (...texts: FixableText[]) => {
     texts,
     pictures: [],
     trailerCount: null,
+    facts: [],
+    usCertification: null,
   };
   jest.mocked(moderationApi.getFixContext).mockResolvedValueOnce(context);
 };

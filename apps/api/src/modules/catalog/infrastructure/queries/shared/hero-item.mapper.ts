@@ -20,6 +20,7 @@ export interface HeroQueryRow {
   overview: string | null;
   posterPath: string | null;
   backdropPath: string | null;
+  mobileBackdropPath: string | null;
   releaseDate: Date | null;
   videos: unknown;
   ratingoScore: number | null;
@@ -79,6 +80,7 @@ export function mapHeroResults(
       primaryTrailerKey,
       poster: ImageMapper.toPoster(item.posterPath),
       backdrop: ImageMapper.toBackdrop(item.backdropPath),
+      mobileBackdrop: ImageMapper.toBackdrop(item.mobileBackdropPath),
       releaseDate: item.releaseDate,
       isNew: releaseDate ? releaseDate >= ninetyDaysAgo : false,
       isClassic: releaseDate ? releaseDate <= fiveYearsAgo : false,

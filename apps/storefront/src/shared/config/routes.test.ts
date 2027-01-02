@@ -10,6 +10,7 @@ import {
   parseReviewThreadHash,
   reviewThreadRoute,
   parsePersonParam,
+  personIdOfPath,
   personRoute,
   publicProfileRoute,
   showSeasonRoute,
@@ -116,6 +117,17 @@ describe('showSeasonRoute', () => {
   it('links to a season of the show when one is given', () => {
     expect(showSeasonRoute('arcane')).toBe('/shows/arcane');
     expect(showSeasonRoute('arcane', 2)).toBe('/shows/arcane?season=2');
+  });
+});
+
+describe('personIdOfPath', () => {
+  it.each([
+    ['/people/137427-denis-villeneuve', 137427],
+    ['/people/137427', 137427],
+    ['/people/denis', null],
+    ['/movies/137427-dune', null],
+  ])('reads %s as %s', (path, id) => {
+    expect(personIdOfPath(path)).toBe(id);
   });
 });
 

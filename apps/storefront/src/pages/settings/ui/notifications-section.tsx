@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { cn } from '@ratingo/web-core/lib';
-import { useRevealedRows, useSearchTerm } from '@/shared/lib';
+import { usePendingWhileMoving, useRevealedRows, useSearchTerm } from '@/shared/lib';
 import {
   CARD_LIST,
   EmptyState,
@@ -11,6 +11,7 @@ import {
   LateReveal,
   ListSearch,
   PHONE_CARD_LIST,
+  Reveal,
   SectionError,
   SettingSwitch,
   ShowMore,
@@ -29,6 +30,7 @@ function FollowedTitles() {
   const [query, setQuery] = useState('');
   const term = useSearchTerm(query);
   const followed = useFollowedTitles(term);
+  const isPending = usePendingWhileMoving(followed.isPending);
   const matching = followed.data ?? [];
   const reveal = useRevealedRows(matching, term ?? '');
 
@@ -41,10 +43,14 @@ function FollowedTitles() {
     />
   );
 
-  if (followed.isPending) return <FollowedSkeleton />;
-  if (term === undefined && !followed.data) return failure;
+  if (isPending) return <FollowedSkeleton />;
+  if (term === undefined && !followed.data) return <Reveal>{failure}</Reveal>;
   if (term === undefined && matching.length === 0 && !followed.isPlaceholderData) {
-    return <EmptyState title={copy.empty.title} text={copy.empty.text} />;
+    return (
+      <Reveal>
+        <EmptyState title={copy.empty.title} text={copy.empty.text} />
+      </Reveal>
+    );
   }
 
   const renderMatches = () => {
@@ -82,7 +88,7 @@ function FollowedTitles() {
   };
 
   return (
-    <>
+    <Reveal className="flex flex-col gap-2">
       <ListSearch
         label={copy.searchLabel}
         placeholder={copy.searchPlaceholder}
@@ -98,7 +104,7 @@ function FollowedTitles() {
         rearmKey={reveal.shownCount}
         onMore={reveal.showMore}
       />
-    </>
+    </Reveal>
   );
 }
 

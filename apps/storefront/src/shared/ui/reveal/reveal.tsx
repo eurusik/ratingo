@@ -18,3 +18,7 @@ export function Reveal({ isEnabled = true, fromOpacity, className, children }: R
     </div>
   );
 }
+
+export function AppearingReveal(props: Omit<RevealProps, 'fromOpacity'>) {
+  return <Reveal {...props} fromOpacity={0} />;
+}

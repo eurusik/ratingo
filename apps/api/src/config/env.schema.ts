@@ -60,11 +60,12 @@ const sharedEnvKeys = {
         '{{#label}} is the placeholder from .env.example; get a free key at https://www.themoviedb.org/settings/api',
     }),
   TMDB_API_URL: Joi.string().uri().default('https://api.themoviedb.org/3'),
+  TMDB_IMAGE_URL: Joi.string().uri().default('https://image.tmdb.org/t/p'),
 
   TRAKT_CLIENT_ID: Joi.string().empty('').optional(),
   OMDB_API_KEY: Joi.string().empty('').optional(),
 
-  // MDBList (optional — used only for Rotten Tomatoes ratings backfill;
+  // MDBList (optional — used only for the IMDb and Rotten Tomatoes ratings backfill;
   // pipeline no-ops when key is absent)
   MDBLIST_API_KEY: optionalString().optional(),
   MDBLIST_API_URL: optionalString().uri().optional(),

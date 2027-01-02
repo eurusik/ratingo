@@ -17,6 +17,13 @@ describe('listFieldsOf', () => {
       FixField.MEDIA_OVERVIEW,
       FixField.MEDIA_POSTER,
       FixField.MEDIA_BACKDROP,
+      FixField.MEDIA_MOBILE_BACKDROP,
+      FixField.MEDIA_TAGLINE,
+      FixField.MEDIA_RELEASE_DATE,
+      FixField.MEDIA_THEATRICAL_RELEASE_DATE,
+      FixField.MEDIA_DIGITAL_RELEASE_DATE,
+      FixField.MEDIA_RUNTIME,
+      FixField.MEDIA_AGE_RATING,
     ]);
     expect(listFieldsOf(episode)).toEqual([FixField.EPISODE_TITLE, FixField.EPISODE_OVERVIEW]);
   });
@@ -43,6 +50,7 @@ describe('toFixTarget', () => {
     ['an episode field of a title', movie, FixField.EPISODE_TITLE],
     ['a title field of an episode', episode, FixField.MEDIA_TITLE],
     ['a poster of an episode', episode, FixField.MEDIA_POSTER],
+    ['a still, which has its own request', movie, FixField.MEDIA_STILLS],
   ])('refuses %s', (_, place, field) => {
     expect(() => toFixTarget(place, field, { id: 'new', anchor })).toThrow(
       expect.objectContaining({ problem: FixValueProblem.WRONG_PLACE }),

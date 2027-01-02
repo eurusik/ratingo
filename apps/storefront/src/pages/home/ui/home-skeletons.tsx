@@ -1,8 +1,7 @@
 import type { ComponentType } from 'react';
 import { Skeleton } from '@heroui/react';
+import { HERO_FRAME_CLASS, RankCorner } from '@/widgets/hero-banner';
 import { TopRankTileSkeleton, TrendingCardSkeleton } from '@/entities/media';
-import { HERO_FRAME_CLASS } from './hero-frame';
-import { RankCorner } from './rank-corner';
 
 const CARD_PLACEHOLDERS = 4;
 const TILE_PLACEHOLDERS = 8;
@@ -179,7 +178,8 @@ function TopThreeSkeleton() {
   );
 }
 
-export const HOME_ROOT = 'flex flex-col gap-8 pb-8 md:gap-10';
+export const HOME_SECTIONS = 'flex flex-col gap-8 md:gap-10';
+export const HOME_ROOT = `${HOME_SECTIONS} pb-8`;
 
 export function HeroSkeletons() {
   return (

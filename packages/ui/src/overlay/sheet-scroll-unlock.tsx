@@ -3,7 +3,7 @@
 import { useContext, useEffect, useEffectEvent, useRef } from 'react';
 import { OverlayTriggerStateContext } from 'react-aria-components';
 import { blurFocusedInputWithin } from './blur-focused-input';
-import { cancelPressAfterSlop, type TouchPress } from './cancel-press-on-drag';
+import { cancelPressAfterSlop, touchPressOf, type TouchPress } from './cancel-press-on-drag';
 import { startManualScrollHandoff, type ManualScrollHandoff } from './manual-scroll-handoff';
 import { springSheetOpen, startSheetPullDown, type SheetPullDown } from './sheet-pull-down';
 import { startSheetTopGesture, type SheetTopGesture } from './sheet-top-gesture';
@@ -74,8 +74,7 @@ export function SheetScrollUnlock({ closeRequests = 0, onSettledOpen }: SheetScr
     let touchPress: TouchPress | null = null;
 
     const onPointerDown = (event: PointerEvent) => {
-      if (event.pointerType !== 'touch' || !event.isPrimary || !event.target) return;
-      touchPress = { target: event.target, pointerId: event.pointerId, startY: event.clientY };
+      touchPress = touchPressOf(event) ?? touchPress;
     };
 
     const update = (event?: Event) => {

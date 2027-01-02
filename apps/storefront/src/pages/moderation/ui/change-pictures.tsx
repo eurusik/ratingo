@@ -8,6 +8,7 @@ import {
   PicturePair,
   isPictureField,
   pictureKindOf,
+  pictureNameOf,
 } from '@/entities/fix';
 import type {
   ImageKind,
@@ -16,12 +17,21 @@ import type {
   RevisionDetails,
   RevisionPicture,
 } from '@/shared/api';
-import { useTranslation } from '@/shared/i18n';
+import { useTranslation, type Dictionary } from '@/shared/i18n';
 
 const LINE_ART: Record<ImageKind, { size: string; sizes: string }> = {
   poster: { size: 'w-9 rounded-md', sizes: '36px' },
   backdrop: { size: 'w-20 rounded-lg', sizes: '80px' },
 };
+
+function pictureTitleOf(field: PictureFixField, { fixPicture, moderation }: Dictionary): string {
+  const name = pictureNameOf(field);
+  return name === 'mobileBackdrop' ? moderation.change.mobileBackdrop : fixPicture.title[name];
+}
+
+function isOnSharedBackdrop(field: PictureFixField): boolean {
+  return pictureNameOf(field) === 'mobileBackdrop';
+}
 
 interface ChangePicturesProps {
   revision: Revision;
@@ -33,18 +43,19 @@ export function ChangePictures({ revision, field }: ChangePicturesProps) {
   const copy = dict.moderation.change;
   const kind = pictureKindOf(field);
   const { pictureBefore, pictureAfter, isBeforeOurs, isAfterOurs } = revision;
+  const sharedBackdrop = isOnSharedBackdrop(field) ? copy.sharedBackdrop : undefined;
 
   return (
     <section aria-labelledby="changed-field" className="flex flex-col gap-3">
       <h3 id="changed-field" className="text-[15px] font-bold">
-        {dict.fixPicture.title[kind]}
+        {pictureTitleOf(field, dict)}
       </h3>
       <PicturePair kind={kind}>
         <PictureCard
           kind={kind}
           label={isBeforeOurs || !pictureBefore ? copy.before : copy.beforeFromSource}
           picture={pictureBefore}
-          emptyText={copy.noPictureBefore}
+          emptyText={sharedBackdrop ?? copy.noPictureBefore}
           brokenText={copy.pictureGone}
         />
         <PictureCard
@@ -52,7 +63,7 @@ export function ChangePictures({ revision, field }: ChangePicturesProps) {
           label={isAfterOurs || !pictureAfter ? copy.after : copy.afterFromSource}
           tone="accent"
           picture={pictureAfter}
-          emptyText={copy.noPictureAfter}
+          emptyText={sharedBackdrop ?? copy.noPictureAfter}
           brokenText={copy.pictureGone}
         />
       </PicturePair>
@@ -70,22 +81,18 @@ export function RestoredPictureNote({ details }: { details: RevisionDetails }) {
   return <p className="text-[13px] text-muted">{copy[pictureKindOf(field)]}</p>;
 }
 
-interface PictureLineProps {
-  kind: ImageKind;
+interface LineProps {
   label: string;
   tone?: 'accent';
-  picture: RevisionPicture | null;
 }
 
-export function PictureLine({ kind, label, tone, picture }: PictureLineProps) {
-  const { dict } = useTranslation();
-  if (!picture) {
-    return (
-      <FixCard label={label} tone={tone}>
-        <p className="text-[15px] text-muted">{dict.fixPicture.conflict.none}</p>
-      </FixCard>
-    );
-  }
+interface ArtLineProps extends LineProps {
+  kind: ImageKind;
+  picture: RevisionPicture;
+  name: string;
+}
+
+export function ArtLine({ kind, label, tone, picture, name }: ArtLineProps) {
   const { size, sizes } = LINE_ART[kind];
 
   return (
@@ -108,8 +115,36 @@ export function PictureLine({ kind, label, tone, picture }: PictureLineProps) {
           className="col-start-2 text-[15px]"
         />
       ) : (
-        <p className="col-start-2 text-[15px]">{dict.fixPicture.title[kind]}</p>
+        <p className="col-start-2 text-[15px]">{name}</p>
       )}
     </FixCard>
+  );
+}
+
+interface PictureLineProps extends LineProps {
+  field: PictureFixField;
+  picture: RevisionPicture | null;
+}
+
+export function PictureLine({ field, picture, ...line }: PictureLineProps) {
+  const { dict } = useTranslation();
+  if (!picture) {
+    return (
+      <FixCard {...line}>
+        <p className="text-[15px] text-muted">
+          {isOnSharedBackdrop(field)
+            ? dict.moderation.change.sharedBackdrop
+            : dict.fixPicture.conflict.none}
+        </p>
+      </FixCard>
+    );
+  }
+  return (
+    <ArtLine
+      {...line}
+      kind={pictureKindOf(field)}
+      picture={picture}
+      name={pictureTitleOf(field, dict)}
+    />
   );
 }

@@ -37,6 +37,7 @@ import {
   type NormalizedEpisode,
 } from '../ingestion/public';
 
+import { TEXTLESS_IMAGES_ONLY } from './constants/image-language.constants';
 import {
   isTitleSearchItem,
   type TmdbSearchResult,
@@ -151,8 +152,10 @@ export class TmdbAdapter implements MetadataProviderPort {
   public async getMovie(tmdbId: number): Promise<NormalizedMedia | null> {
     try {
       const data = await this.fetch<TmdbMediaResponse | null>(`/movie/${tmdbId}`, {
-        append_to_response: 'credits,videos,release_dates,watch/providers,alternative_titles',
+        append_to_response:
+          'credits,videos,images,release_dates,watch/providers,alternative_titles',
         include_video_language: 'uk,en',
+        include_image_language: TEXTLESS_IMAGES_ONLY,
       });
       if (!data) throw new TmdbApiException('Empty response body', HttpStatus.BAD_GATEWAY);
       const result = TmdbMapper.toDomain(data, MediaType.MOVIE);

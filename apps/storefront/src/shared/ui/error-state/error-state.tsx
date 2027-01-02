@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { buttonVariants } from '@heroui/react';
-import { InPlaceLink } from '../in-place-link/in-place-link';
+import { BackLink } from '../back-link/back-link';
 import { Mascot } from '../mascot';
 
 const MASCOT_OPENINGS = { grumpy: 'entrance', offline: 'greeting' } as const;
@@ -11,19 +11,17 @@ export const ERROR_STATE_TEXT = 'text-[15px] leading-normal text-pretty text-mut
 
 export const ERROR_STATE_ACTION =
   'h-12 w-full rounded-full px-5 text-[15px] font-bold no-underline md:w-auto';
+export const ERROR_STATE_LINK = buttonVariants({
+  variant: 'secondary',
+  size: 'lg',
+  className: `${ERROR_STATE_ACTION} text-foreground`,
+});
 
 export function ErrorStateLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <InPlaceLink
-      href={href}
-      className={buttonVariants({
-        variant: 'secondary',
-        size: 'lg',
-        className: `${ERROR_STATE_ACTION} text-foreground`,
-      })}
-    >
+    <BackLink fallbackHref={href} returnsOnlyToFallback className={ERROR_STATE_LINK}>
       {children}
-    </InPlaceLink>
+    </BackLink>
   );
 }
 

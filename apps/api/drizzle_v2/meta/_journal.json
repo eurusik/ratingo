@@ -568,6 +568,20 @@
       "when": 1798800247145,
       "tag": "0080_imports_as_one_action",
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1798802168291,
+      "tag": "0081_refetch_missing_imdb_ratings",
+      "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1798804556728,
+      "tag": "0082_title_stills_and_facts",
+      "breakpoints": true
     }
   ]
 }

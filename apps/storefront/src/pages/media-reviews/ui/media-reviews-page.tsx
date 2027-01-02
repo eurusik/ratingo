@@ -3,7 +3,7 @@ import { AllReviewsSection, ReviewsBoardSkeleton, parseReviewSort } from '@/widg
 import type { MediaType } from '@/shared/api';
 import { mediaRoute } from '@/shared/config';
 import { getDictionary, interpolate, type Locale } from '@/shared/i18n';
-import { SubPageBackLink, SubPageTopBar } from '@/shared/ui';
+import { AfterNavigationTransition, Reveal, SubPageBackLink, SubPageTopBar } from '@/shared/ui';
 import { loadReviewsSubject } from '../api/load-reviews-subject';
 
 interface MediaReviewsPageProps {
@@ -30,7 +30,11 @@ export async function MediaReviewsPage({ type, slug, sort, locale }: MediaReview
         <Suspense
           fallback={<ReviewsBoardSkeleton label={getDictionary(locale).common.loading} withSort />}
         >
-          <AllReviewsSection media={media} community={community} sort={parseReviewSort(sort)} />
+          <AfterNavigationTransition>
+            <Reveal>
+              <AllReviewsSection media={media} community={community} sort={parseReviewSort(sort)} />
+            </Reveal>
+          </AfterNavigationTransition>
         </Suspense>
       </div>
     </article>

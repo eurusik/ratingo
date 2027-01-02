@@ -41,6 +41,7 @@ describe('hero-item.mapper', () => {
       overview: 'A test movie overview',
       posterPath: '/poster.jpg',
       backdropPath: '/backdrop.jpg',
+      mobileBackdropPath: null,
       releaseDate: new Date('2025-05-01'),
       videos: [{ key: 'trailer123' }],
       ratingoScore: 75,

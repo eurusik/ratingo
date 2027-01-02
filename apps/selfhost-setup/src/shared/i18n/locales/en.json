@@ -63,7 +63,7 @@
     "omdbHint": "Adds IMDb and Metacritic ratings.",
     "omdbLink": "Get an OMDb key",
     "mdblistLabel": "MDBList key",
-    "mdblistHint": "Adds Rotten Tomatoes ratings.",
+    "mdblistHint": "Adds Rotten Tomatoes ratings and IMDb ratings for new titles.",
     "mdblistLink": "Get an MDBList key",
     "submit": "Start Ratingo"
   },

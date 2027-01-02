@@ -4,6 +4,7 @@ import { MdblistAdapter } from './mdblist.adapter';
 import mdblistConfig from '@/config/mdblist.config';
 import { MediaType } from '@/common/enums/media-type.enum';
 import { MdblistApiException } from '@/common/exceptions/external-api.exception';
+import { noSupplementalRatings } from '@/modules/ingestion/domain/ports/supplemental-ratings.port';
 
 // Mock global fetch
 const mockFetch = jest.fn();
@@ -84,8 +85,8 @@ describe('MdblistAdapter', () => {
     adapter = module.get<MdblistAdapter>(MdblistAdapter);
   });
 
-  describe('getRottenTomatoesRatings', () => {
-    it('parses critics and audience scores from ratings array', async () => {
+  describe('getSupplementalRatings', () => {
+    it('parses IMDb, critics and audience ratings from ratings array', async () => {
       mockFetch.mockResolvedValue({
         ok: true,
         json: () =>
@@ -100,13 +101,52 @@ describe('MdblistAdapter', () => {
           }),
       });
 
-      const result = await adapter.getRottenTomatoesRatings(85552, MediaType.SHOW);
+      const result = await adapter.getSupplementalRatings(85552, MediaType.SHOW);
 
       expect(result).toEqual({
+        imdbRating: 8.2,
+        imdbVotes: 298241,
         rottenTomatoesCritics: 78,
         rottenTomatoesAudience: 76,
       });
     });
+
+    const imdbOf = async (entry: Record<string, unknown>) => {
+      mockFetch.mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve({ ratings: [{ source: 'imdb', url: 8, ...entry }] }),
+      });
+      const { imdbRating, imdbVotes } = await adapter.getSupplementalRatings(1, MediaType.MOVIE);
+      return { imdbRating, imdbVotes };
+    };
+
+    it('takes the 0-10 IMDb value of tmdb movie 1623160, not its 0-100 score', async () => {
+      await expect(imdbOf({ value: 7.5, score: 75, votes: 32791 })).resolves.toEqual({
+        imdbRating: 7.5,
+        imdbVotes: 32791,
+      });
+    });
+
+    it.each([
+      ['no rating yet', { value: null, score: null, votes: null }],
+      ['a zero rating', { value: 0, score: 0, votes: 0 }],
+      ['a rating above the scale', { value: 75, score: 75, votes: 32791 }],
+      ['a rating that is not a number', { value: 'N/A', score: null, votes: 12 }],
+      ['votes without a rating', { value: null, score: null, votes: 12 }],
+      ['only a 0-100 score', { value: null, score: 75, votes: 12 }],
+    ])('returns no IMDb rating and no votes for %s', async (_case, entry) => {
+      await expect(imdbOf(entry)).resolves.toEqual({ imdbRating: null, imdbVotes: null });
+    });
+
+    it.each([null, undefined, 0, -3, 1.5, 2 ** 31])(
+      'keeps the IMDb rating without votes when votes are %s',
+      async (votes) => {
+        await expect(imdbOf({ value: 6.8, score: 68, votes })).resolves.toEqual({
+          imdbRating: 6.8,
+          imdbVotes: null,
+        });
+      },
+    );
 
     it('uses /tmdb/show/:id path for shows', async () => {
       mockFetch.mockResolvedValue({
@@ -114,7 +154,7 @@ describe('MdblistAdapter', () => {
         json: () => Promise.resolve({ ratings: [] }),
       });
 
-      await adapter.getRottenTomatoesRatings(85552, MediaType.SHOW);
+      await adapter.getSupplementalRatings(85552, MediaType.SHOW);
 
       expect(mockFetch).toHaveBeenCalledWith(
         expect.stringContaining('/tmdb/show/85552'),
@@ -128,7 +168,7 @@ describe('MdblistAdapter', () => {
         json: () => Promise.resolve({ ratings: [] }),
       });
 
-      await adapter.getRottenTomatoesRatings(550, MediaType.MOVIE);
+      await adapter.getSupplementalRatings(550, MediaType.MOVIE);
 
       expect(mockFetch).toHaveBeenCalledWith(
         expect.stringContaining('/tmdb/movie/550'),
@@ -142,7 +182,7 @@ describe('MdblistAdapter', () => {
         json: () => Promise.resolve({ ratings: [] }),
       });
 
-      await adapter.getRottenTomatoesRatings(550, MediaType.MOVIE);
+      await adapter.getSupplementalRatings(550, MediaType.MOVIE);
 
       expect(mockFetch).toHaveBeenCalledWith(
         expect.stringContaining('apikey=test-api-key'),
@@ -155,12 +195,12 @@ describe('MdblistAdapter', () => {
         ok: true,
         json: () =>
           Promise.resolve({
-            ratings: [{ source: 'imdb', value: 8.0, score: 80, votes: 100, url: null }],
+            ratings: [{ source: 'letterboxd', value: 4.0, score: 80, votes: 100, url: null }],
           }),
       });
 
-      const result = await adapter.getRottenTomatoesRatings(1, MediaType.MOVIE);
-      expect(result).toEqual({ rottenTomatoesCritics: null, rottenTomatoesAudience: null });
+      const result = await adapter.getSupplementalRatings(1, MediaType.MOVIE);
+      expect(result).toEqual(noSupplementalRatings());
     });
 
     it('returns null fields when rating value is null', async () => {
@@ -175,8 +215,8 @@ describe('MdblistAdapter', () => {
           }),
       });
 
-      const result = await adapter.getRottenTomatoesRatings(1, MediaType.MOVIE);
-      expect(result).toEqual({ rottenTomatoesCritics: null, rottenTomatoesAudience: null });
+      const result = await adapter.getSupplementalRatings(1, MediaType.MOVIE);
+      expect(result).toEqual(noSupplementalRatings());
     });
 
     it('clamps out-of-range scores to 0-100', async () => {
@@ -191,8 +231,8 @@ describe('MdblistAdapter', () => {
           }),
       });
 
-      const result = await adapter.getRottenTomatoesRatings(1, MediaType.MOVIE);
-      expect(result).toEqual({ rottenTomatoesCritics: 100, rottenTomatoesAudience: 0 });
+      const result = await adapter.getSupplementalRatings(1, MediaType.MOVIE);
+      expect(result).toMatchObject({ rottenTomatoesCritics: 100, rottenTomatoesAudience: 0 });
     });
 
     it('returns null fields on 404 (genuine not-found)', async () => {
@@ -203,8 +243,8 @@ describe('MdblistAdapter', () => {
         headers: new Headers(),
       });
 
-      const result = await adapter.getRottenTomatoesRatings(1, MediaType.MOVIE);
-      expect(result).toEqual({ rottenTomatoesCritics: null, rottenTomatoesAudience: null });
+      const result = await adapter.getSupplementalRatings(1, MediaType.MOVIE);
+      expect(result).toEqual(noSupplementalRatings());
     });
 
     it.each([401, 403, 429, 500, 503])(
@@ -217,7 +257,7 @@ describe('MdblistAdapter', () => {
           headers: new Headers(),
         });
 
-        await expect(adapter.getRottenTomatoesRatings(1, MediaType.MOVIE)).rejects.toMatchObject({
+        await expect(adapter.getSupplementalRatings(1, MediaType.MOVIE)).rejects.toMatchObject({
           details: { statusCode: status },
         });
       },
@@ -226,7 +266,7 @@ describe('MdblistAdapter', () => {
     it('throws on network failure', async () => {
       mockFetch.mockRejectedValue(new Error('network down'));
 
-      await expect(adapter.getRottenTomatoesRatings(1, MediaType.MOVIE)).rejects.toBeInstanceOf(
+      await expect(adapter.getSupplementalRatings(1, MediaType.MOVIE)).rejects.toBeInstanceOf(
         MdblistApiException,
       );
     });
@@ -235,15 +275,15 @@ describe('MdblistAdapter', () => {
       const cases: Array<number> = [0, -1, NaN, 1.5, 2 ** 31];
       for (const badId of cases) {
         mockFetch.mockReset();
-        const result = await adapter.getRottenTomatoesRatings(badId, MediaType.MOVIE);
-        expect(result).toEqual({ rottenTomatoesCritics: null, rottenTomatoesAudience: null });
+        const result = await adapter.getSupplementalRatings(badId, MediaType.MOVIE);
+        expect(result).toEqual(noSupplementalRatings());
         expect(mockFetch).not.toHaveBeenCalled();
       }
     });
 
     it('returns null fields and does not fetch for invalid media type', async () => {
-      const result = await adapter.getRottenTomatoesRatings(123, 'invalid' as MediaType);
-      expect(result).toEqual({ rottenTomatoesCritics: null, rottenTomatoesAudience: null });
+      const result = await adapter.getSupplementalRatings(123, 'invalid' as MediaType);
+      expect(result).toEqual(noSupplementalRatings());
       expect(mockFetch).not.toHaveBeenCalled();
     });
 
@@ -252,8 +292,8 @@ describe('MdblistAdapter', () => {
       // and TYPE_PATH['toString'] would template a native function into the URL.
       for (const key of ['toString', 'constructor', 'hasOwnProperty']) {
         mockFetch.mockReset();
-        const result = await adapter.getRottenTomatoesRatings(1, key as unknown as MediaType);
-        expect(result).toEqual({ rottenTomatoesCritics: null, rottenTomatoesAudience: null });
+        const result = await adapter.getSupplementalRatings(1, key as unknown as MediaType);
+        expect(result).toEqual(noSupplementalRatings());
         expect(mockFetch).not.toHaveBeenCalled();
       }
     });
@@ -270,9 +310,9 @@ describe('MdblistAdapter', () => {
       const adapterNoKey = moduleWithoutKey.get<MdblistAdapter>(MdblistAdapter);
 
       expect(adapterNoKey.isConfigured()).toBe(false);
-      await expect(
-        adapterNoKey.getRottenTomatoesRatings(1, MediaType.MOVIE),
-      ).rejects.toBeInstanceOf(MdblistApiException);
+      await expect(adapterNoKey.getSupplementalRatings(1, MediaType.MOVIE)).rejects.toBeInstanceOf(
+        MdblistApiException,
+      );
       expect(mockFetch).not.toHaveBeenCalled();
     });
 

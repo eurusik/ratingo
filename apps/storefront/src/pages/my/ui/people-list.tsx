@@ -15,6 +15,7 @@ import {
   Rail,
   RailItem,
   RailPager,
+  Reveal,
   RowStatus,
   SECTION_COUNT,
   SectionHeader,
@@ -142,9 +143,9 @@ export function PeopleList() {
 
   const rows = people.data.map((person) => toPersonRow(person, dict, locale));
   return (
-    <div className="flex flex-col gap-6 md:gap-7">
+    <Reveal className="flex flex-col gap-6 md:gap-7">
       <UpcomingRail />
       <FollowingSection rows={rows} />
-    </div>
+    </Reveal>
   );
 }

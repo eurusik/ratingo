@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { act, render, screen } from '@testing-library/react';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
+import { rememberPublishedValues, type FixPlace } from '@/entities/fix';
+import type { FixField } from '@/shared/api';
 import type { PageSnapshot } from '@/pages/media-details/model/refresh/page-snapshot';
 import {
   showRefreshed,
@@ -28,6 +30,8 @@ const SNAPSHOT: PageSnapshot = {
   rest: 'a',
 };
 
+const FACTS = { 'media.ageRating': '16+' };
+
 let showCount: (count: number) => void = () => {};
 
 function Page() {
@@ -37,7 +41,7 @@ function Page() {
   }, []);
   return (
     <I18nProvider locale="uk" dictionary={getDictionary('uk')}>
-      <PageRefresh mediaItemId="bear" snapshot={{ ...SNAPSHOT, episodeCount: count }}>
+      <PageRefresh mediaItemId="bear" snapshot={{ ...SNAPSHOT, episodeCount: count }} facts={FACTS}>
         <p data-testid="count">
           <FreshNumber value={count} text={`${count} серій`} />
         </p>
@@ -100,6 +104,21 @@ describe('PageRefresh', () => {
 
     expect(update).toEqual({ kind: 'same' });
     expect(mockRefresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('reloads once for a fact that was published over the one on the page', () => {
+    render(<Page />);
+    const publish = (place: FixPlace, field: FixField, before: string | null, value: string) =>
+      act(() => rememberPublishedValues(place, [{ field, value, replaced: [before] }]));
+
+    publish({ mediaItemId: 'other' }, 'media.ageRating', '16+', '12+');
+    publish({ mediaItemId: 'bear' }, 'media.ageRating', '0+', '16+');
+    expect(mockRefresh).not.toHaveBeenCalled();
+
+    publish({ mediaItemId: 'bear' }, 'media.ageRating', '16+', '12+');
+    publish({ mediaItemId: 'bear', stillPath: '/a.jpg' }, 'media.stills', null, 'hidden');
+    publish({ mediaItemId: 'bear' }, 'media.title', 'Ведмідь', 'Кухня');
+    expect(mockRefresh).toHaveBeenCalledTimes(2);
   });
 
   it('answers that the page was left when it goes away', async () => {

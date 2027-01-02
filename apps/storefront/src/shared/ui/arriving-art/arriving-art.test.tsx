@@ -23,12 +23,23 @@ describe('ArrivingArt', () => {
     expect(image).toHaveAttribute('src', 'https://img.test/judy-w154.jpg');
 
     act(() => jest.advanceTimersByTime(50));
-    expect(image).not.toHaveClass('opacity-0');
+    expect(image?.parentElement).not.toHaveClass('opacity-0');
 
     document.documentElement.removeAttribute('data-nav-transition');
     act(() => jest.advanceTimersByTime(50));
-    expect(image).toHaveClass('opacity-0');
+    expect(image?.parentElement).toHaveClass('opacity-0');
     jest.useRealTimers();
+  });
+
+  it('hands the same picture from the skeleton to the page, so it is never loaded or decoded twice', () => {
+    clickAvatarLink();
+    const { container, rerender } = render(<ArrivingArt key="skeleton" />);
+    const pictureOfSkeleton = container.querySelector('img');
+    expect(pictureOfSkeleton).toHaveProperty('decoding', 'sync');
+
+    rerender(<ArrivingArt key="page" />);
+    expect(container.querySelectorAll('img')).toHaveLength(1);
+    expect(container.querySelector('img')).toBe(pictureOfSkeleton);
   });
 
   it('shows the fallback when the page was opened by a link without art', () => {

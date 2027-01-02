@@ -1,8 +1,9 @@
 import { cn } from '@ratingo/web-core/lib';
 import { getDictionary, type Locale } from '@/shared/i18n';
+import { formatCalendarDate } from '@/shared/lib';
 import { ForwardLink } from '@/shared/ui';
 import type { CreditName } from '../model/credits';
-import { formatDate, formatMoney } from '../model/details-format';
+import { formatMoney } from '../model/details-format';
 import type { MediaDetailsView } from '../model/details-view';
 import { FreshText } from './refresh/fresh-text';
 
@@ -32,7 +33,8 @@ function crewFacts(view: MediaDetailsView, locale: Locale): Fact[] {
 
 function factsOf(view: MediaDetailsView, locale: Locale): Fact[] {
   const dict = getDictionary(locale).details;
-  const date = (iso?: string) => (iso ? formatDate(iso, locale) : undefined);
+  const date = (iso?: string) => (iso ? formatCalendarDate(iso, locale) : undefined);
+  const releaseDate = view.isReleaseYearOnly ? view.year?.toString() : date(view.releaseDate);
   const money = (amount?: number) =>
     amount === undefined ? undefined : formatMoney(amount, locale, dict);
 
@@ -40,14 +42,16 @@ function factsOf(view: MediaDetailsView, locale: Locale): Fact[] {
     return [
       { label: dict.facts.status, value: view.status && dict.movieStatus[view.status] },
       ...crewFacts(view, locale),
-      { label: dict.facts.premiere, value: date(view.upcomingRelease?.date ?? view.releaseDate) },
+      { label: dict.facts.worldPremiere, value: releaseDate },
+      { label: dict.facts.inTheaters, value: date(view.theatricalReleaseDate) },
+      { label: dict.facts.online, value: date(view.digitalReleaseDate) },
       { label: dict.facts.budget, value: money(view.budget) },
       { label: dict.facts.revenue, value: money(view.revenue) },
     ];
   }
   return [
     ...crewFacts(view, locale),
-    { label: dict.facts.premiere, value: date(view.releaseDate) },
+    { label: dict.facts.premiere, value: releaseDate },
     { label: dict.facts.lastEpisode, value: date(view.lastAirDate) },
   ];
 }
@@ -61,13 +65,7 @@ function PeopleValue({ people }: { people: CreditName[] }) {
     <dd className="flex flex-col items-end gap-1 text-end text-sm font-semibold">
       {people.map((person) =>
         person.href ? (
-          <ForwardLink
-            key={person.id}
-            href={person.href}
-            rel={person.rel}
-            prefetch={false}
-            className={PERSON_LINK}
-          >
+          <ForwardLink key={person.id} href={person.href} rel={person.rel} className={PERSON_LINK}>
             {person.name}
           </ForwardLink>
         ) : (

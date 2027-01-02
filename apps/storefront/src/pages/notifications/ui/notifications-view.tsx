@@ -23,12 +23,13 @@ import type { NotificationItem } from '@/shared/api';
 import { LibraryShell } from '@/widgets/library-nav';
 import { MY_ROUTE, NOTIFICATION_SETTINGS_ROUTE } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
-import { useClientNow } from '@/shared/lib';
+import { useClientNow, usePendingWhileMoving } from '@/shared/lib';
 import {
   BackLink,
   EmptyPage,
   ForwardLink,
   PageHeader,
+  Reveal,
   SECTION_TITLE_DESKTOP,
   SectionError,
   SegmentedFilter,
@@ -64,11 +65,13 @@ function NoNotifications({ filter }: { filter: NotificationFilter }) {
   const { allCaughtUp, empty } = dict.notifications;
 
   return (
-    <EmptyPage
-      mascot="plane"
-      title={filter === 'unread' ? allCaughtUp.title : empty}
-      text={allCaughtUp.text}
-    />
+    <Reveal className="flex flex-1 flex-col">
+      <EmptyPage
+        mascot="plane"
+        title={filter === 'unread' ? allCaughtUp.title : empty}
+        text={allCaughtUp.text}
+      />
+    </Reveal>
   );
 }
 
@@ -85,18 +88,19 @@ function NotificationList({ filter, pages, opened, onOpen }: NotificationListPro
   const { dict } = useTranslation();
   const now = useClientNow();
   const markRead = useMarkNotificationRead();
+  const isPending = usePendingWhileMoving(pages.isPending);
 
-  if (pages.isPending) return <ListSkeleton />;
+  if (pages.isPending || isPending) return <ListSkeleton />;
   if (pages.isError) {
     return (
-      <div className="py-4">
+      <Reveal className="py-4">
         <SectionError
           title={dict.notifications.failedTitle}
           onRetry={() => void pages.refetch()}
           isRetrying={pages.isFetching}
           className="min-h-80"
         />
-      </div>
+      </Reveal>
     );
   }
 
@@ -107,7 +111,7 @@ function NotificationList({ filter, pages, opened, onOpen }: NotificationListPro
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <Reveal className="flex flex-col gap-3">
       {groupByAge(items, now).map(({ group, items: groupItems }) => (
         <section key={group} aria-labelledby={`notifications-${group}`}>
           <h2 id={`notifications-${group}`} className="mb-1.5 text-sm font-bold text-muted">
@@ -138,7 +142,7 @@ function NotificationList({ filter, pages, opened, onOpen }: NotificationListPro
         rearmKey={pages.data.pages.length}
         onMore={() => void pages.fetchNextPage({ cancelRefetch: false })}
       />
-    </div>
+    </Reveal>
   );
 }
 

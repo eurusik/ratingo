@@ -1,28 +1,41 @@
+export { detailInputLabel, detailLabel, detailText, isYearOnly } from './model/detail-text';
+export { fixableValueIn, type FixableValue, type WrittenField } from './model/fixable-value';
 export {
+  HIDDEN_STILL,
+  STILL_FIELD,
   TRAILER_FIELD,
+  detailNameOf,
+  isDetailField,
   isPictureField,
+  isStillField,
   isTextField,
   isTrailerField,
   pictureKindOf,
+  pictureNameOf,
   siteTextOf,
   textKindOf,
   textNameOf,
   trimmedText,
   type FixPlace,
+  type PictureName,
   type PublishedFix,
+  type StillField,
   type TextName,
   type TrailerField,
 } from './model/fix-target';
 export {
+  isGonePicture,
   isPictureProblem,
   isTextProblem,
+  isValueProblem,
   publishFix,
   type PictureProblem,
-  type TextProblem,
+  type ValueProblem,
 } from './model/publish-fix';
 export {
   forgetPublishedValues,
   hasPublishedValues,
+  publishedStillsOf,
   publishedValueOf,
   rememberPublishedValues,
   usePublishedValue,

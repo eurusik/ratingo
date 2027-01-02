@@ -12,7 +12,7 @@ import {
 } from '@/shared/api';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
 import { FixTitleDialog } from '../fix-title-dialog';
-import { PageTrailers } from '../page-trailers';
+import { PageFootage } from '../page-footage';
 
 jest.mock('next/navigation', () => ({
   usePathname: () => '/movies/matrix',
@@ -31,7 +31,7 @@ jest.mock('@/shared/api', () => ({
 }));
 
 const LINK = 'https://youtu.be/newtrailer1';
-const MOVIE = { mediaItemId: 'movie' };
+const MOVIE = { mediaItemId: 'movie', type: 'movie' as const, title: 'Матриця' };
 
 const trailer = (key: string, changes: Partial<ModeratedTrailer> = {}): ModeratedTrailer => ({
   key,
@@ -91,8 +91,12 @@ describe('the trailers of a title', () => {
         <I18nProvider locale="uk" dictionary={getDictionary('uk')}>
           <FixTitleDialog media={MOVIE} isOpen onClose={onClose} onFixMore={jest.fn()} />
           <div data-testid="page">
-            <PageTrailers
+            <PageFootage
               mediaItemId="movie"
+              type="movie"
+              slug="matrix"
+              title="Матриця"
+              stills={{ total: 0, items: [] }}
               pageTrailers={[{ key: 'a', title: 'Трейлер зі сторінки', language: 'uk' }]}
             />
           </div>
@@ -128,7 +132,9 @@ describe('the trailers of a title', () => {
   const sentRequest = () => jest.mocked(moderationApi.publishTrailer).mock.calls[0]?.[0];
 
   beforeEach(() => {
-    Element.prototype.animate = jest.fn();
+    Element.prototype.animate = jest.fn(
+      () => ({ pause: jest.fn(), play: jest.fn() }) as unknown as Animation,
+    );
     jest.spyOn(console, 'error').mockImplementation(() => {});
     jest.mocked(useAuth).mockReturnValue({
       user: { id: 'nadia' },
@@ -141,6 +147,8 @@ describe('the trailers of a title', () => {
       texts: [],
       pictures: [],
       trailerCount: 2,
+      facts: [],
+      usCertification: null,
     });
   });
 

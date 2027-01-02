@@ -1,3 +1,4 @@
+export { formatCalendarDate } from './calendar-date';
 export { daysFromToday } from './days-from-today';
 export { localDayKey, localMonthKey } from './local-day';
 export { initialOf } from './initial';

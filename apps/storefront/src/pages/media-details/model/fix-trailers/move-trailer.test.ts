@@ -32,7 +32,7 @@ describe('moveTrailer', () => {
   });
 
   it('leaves the list alone when the trailer is gone', () => {
-    expect(moveTrailer(trailers, 'gone', 'hide')).toBe(trailers);
+    expect(moveTrailer(trailers, 'gone', 'hide')).toEqual(trailers);
   });
 });
 

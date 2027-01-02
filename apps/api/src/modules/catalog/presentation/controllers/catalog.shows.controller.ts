@@ -41,6 +41,7 @@ import { ShowDetailsService } from '@/modules/catalog/application/services/show-
 import { ShowSyncService } from '@/modules/catalog/application/services/show-sync.service';
 import { ShowsCalendarService } from '@/modules/catalog/application/services/shows-calendar.service';
 import { TitleCreditsService } from '@/modules/catalog/application/services/title-credits.service';
+import { TitleStillsService } from '@/modules/catalog/application/services/title-stills.service';
 import {
   type IShowRepository,
   SHOW_REPOSITORY,
@@ -59,6 +60,7 @@ import { SeasonOverviewsParamsDto } from '../dtos/season-overviews-params.dto';
 import { EpisodeOverviewDto, ShowResponseDto } from '../dtos/show-response.dto';
 import { SyncRequestResponseDto } from '../dtos/sync-request-response.dto';
 import { CrewResponseDto, ShowCastResponseDto } from '../dtos/title-credits.dto';
+import { TitleStillsDto } from '../dtos/title-stills.dto';
 import { TrendingShowsQueryDto, TrendingShowsResponseDto } from '../dtos/trending.dto';
 import { CatalogDomainExceptionFilter } from '../filters';
 import { toCrewResponseDto, toShowCastResponseDto } from '../mappers/title-credits.mapper';
@@ -85,6 +87,7 @@ export class CatalogShowsController {
     private readonly showSyncService: ShowSyncService,
     private readonly anticipatedShowsService: AnticipatedShowsService,
     private readonly titleCreditsService: TitleCreditsService,
+    private readonly titleStillsService: TitleStillsService,
   ) {}
 
   @Get('trending')
@@ -263,6 +266,23 @@ export class CatalogShowsController {
   @ApiOkResponse({ type: [EpisodeOverviewDto] })
   async getSeasonOverviews(@Param() params: SeasonOverviewsParamsDto) {
     return this.showDetailsService.getSeasonOverviews(params.slug, params.seasonNumber);
+  }
+
+  @Get(':slug/stills')
+  @ApiOperation({
+    summary: 'Stills of a show',
+    description:
+      'Every still without text in one response, up to 240. Hidden stills are left out. Public and identical for every viewer.',
+  })
+  @ApiOkResponse({ type: TitleStillsDto })
+  @ApiNotFoundResponse({ description: 'Show not found, not ready or deleted' })
+  async getShowStills(
+    @Param('slug') slug: string,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<TitleStillsDto> {
+    const stills = await this.titleStillsService.getStills(MediaType.SHOW, slug);
+    reply.header('Cache-Control', PUBLIC_TITLE_CACHE_CONTROL);
+    return stills;
   }
 
   @Get(':slug/cast')

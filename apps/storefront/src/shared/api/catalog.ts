@@ -21,6 +21,8 @@ export type ShowDetails = components['schemas']['ShowResponseDto'];
 export type MovieCast = components['schemas']['MovieCastResponseDto'];
 export type ShowCast = components['schemas']['ShowCastResponseDto'];
 export type TitleCrew = components['schemas']['CrewResponseDto'];
+export type TitleStills = components['schemas']['TitleStillsDto'];
+export type TitleStill = TitleStills['items'][number];
 export type CastPerson = components['schemas']['CastPersonDto'];
 export type CrewPerson = components['schemas']['CrewPersonDto'];
 export type ShowSeason = components['schemas']['SeasonDto'];
@@ -189,6 +191,11 @@ export const catalogApi = {
       `catalog/${kind}/${encodeURIComponent(slug)}/crew`,
       cacheOptions(cache),
     );
+  },
+
+  getStills(type: MediaType, slug: string, signal?: AbortSignal): Promise<TitleStills> {
+    const kind = type === 'movie' ? 'movies' : 'shows';
+    return apiGet<TitleStills>(`catalog/${kind}/${encodeURIComponent(slug)}/stills`, { signal });
   },
 
   getSeasonOverviews(

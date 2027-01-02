@@ -863,7 +863,8 @@
         "movie": "movie cast and rating",
         "show": "TV series cast and rating"
       },
-      "titleKeywordsShort": "cast",
+      "titleKeywordsWithoutKind": "cast and rating",
+      "titleKeywordsShort": "rating",
       "castLabel": "Starring",
       "withoutOverview": "Add it to your list on Ratingo."
     },
@@ -1198,6 +1199,23 @@
       "title": "Trailers",
       "watch": "Watch: {title}, {language}"
     },
+    "stills": {
+      "title": "Stills",
+      "withTrailers": "Trailers and stills",
+      "open": "Open still {number}",
+      "allCount": {
+        "one": "All {count} still",
+        "few": "All {count} stills",
+        "many": "All {count} stills"
+      },
+      "viewer": "Stills: {title}",
+      "position": "{number} of {total}",
+      "description": "Still {number} of {total}",
+      "previous": "Previous still",
+      "next": "Next still",
+      "imageFailed": "This still didn’t load",
+      "loadFailed": "Couldn’t load the stills"
+    },
     "cast": {
       "title": "Cast",
       "allCount": {
@@ -1213,6 +1231,9 @@
       "writing": "Writers",
       "creators": "Created by",
       "premiere": "Premiere",
+      "worldPremiere": "World premiere",
+      "inTheaters": "In theaters",
+      "online": "Online",
       "lastEpisode": "Last episode",
       "budget": "Budget",
       "revenue": "Box office"
@@ -2705,11 +2726,19 @@
     },
     "news": {
       "title": "New in moderation",
-      "text": "No more waiting for a page to update by itself.",
+      "text": "Three things you asked for",
       "items": {
-        "refresh": {
-          "title": "Refresh data",
-          "text": "Tap “…” on a movie or show page. Your edits stay."
+        "details": {
+          "title": "Dates and details",
+          "text": "Premieres, runtime, age rating and tagline. Find them under “Fix”."
+        },
+        "phoneBackdrop": {
+          "title": "A backdrop just for phones",
+          "text": "Phones and computers can now show different pictures."
+        },
+        "stills": {
+          "title": "Stills on the page",
+          "text": "They sit next to the trailers. You can hide a bad one."
         }
       },
       "gotIt": "Got it"
@@ -2718,7 +2747,7 @@
       "title": "Available now",
       "fix": {
         "title": "Fix movies and shows",
-        "text": "Titles, descriptions, posters, backdrops and trailers. For episodes, titles and descriptions."
+        "text": "Titles, descriptions, dates, posters, backdrops, trailers and stills. For episodes, titles and descriptions."
       },
       "publish": {
         "title": "Publish right away",
@@ -3012,6 +3041,90 @@
       "gotIt": "Got it"
     }
   },
+  "fixFacts": {
+    "title": "Dates and details",
+    "none": "Not set",
+    "minutes": "{count} min",
+    "fields": {
+      "releaseDate": "World premiere",
+      "premiere": "Premiere",
+      "theatricalReleaseDate": "In theaters",
+      "digitalReleaseDate": "Online",
+      "runtime": "Runtime",
+      "ageRating": "Age rating",
+      "tagline": "Tagline"
+    },
+    "runtimeInput": "Runtime, minutes",
+    "releaseYear": {
+      "movie": "Year of the world premiere",
+      "show": "Year of the premiere"
+    },
+    "yearOnly": "I only know the year",
+    "hints": {
+      "releaseDate": "The page takes the year from here",
+      "theatricalReleaseDate": "If it came out on another day in Ukraine, use the Ukrainian date",
+      "upcomingTheatricalReleaseDate": "People will be notified about the release on this day",
+      "digitalReleaseDate": "When it came to streaming",
+      "upcomingDigitalReleaseDate": "When it comes to streaming. Leave it empty if you don’t know",
+      "tagline": "In Ukrainian, as on the official poster",
+      "usCertification": "TMDB has none for Ukraine, in the US it’s {certification}"
+    },
+    "source": {
+      "has": "On TMDB: {value}",
+      "empty": "Not on TMDB",
+      "restore": "Use it",
+      "remove": "Remove"
+    },
+    "problems": {
+      "incomplete": "Finish the date: it needs a day, a month and a year",
+      "bad_year": "Write the year in four digits",
+      "bad_date": "There is no such date. Check the day and the month",
+      "date_out_of_range": "Check the year, it can’t be right",
+      "year_not_past": "Only a past year can go without a day and a month",
+      "bad_number": "Write a number from 1 to 999",
+      "bad_choice": "Choose a rating from the list",
+      "not_clearable": "This came from TMDB, so it can only be changed"
+    },
+    "leave": {
+      "title": "Discard changes?",
+      "text": "What you entered will be gone.",
+      "keep": "Stay",
+      "confirm": "Discard"
+    },
+    "clear": {
+      "title": {
+        "releaseDate": "Remove the premiere date?",
+        "theatricalReleaseDate": "Remove the theatrical date?",
+        "digitalReleaseDate": "Remove the online date?",
+        "runtime": "Remove the runtime?",
+        "ageRating": "Remove the age rating?",
+        "tagline": "Remove the tagline?"
+      },
+      "manyTitle": "Remove these details?",
+      "toSource": "The page will show what TMDB has: {value}",
+      "toNothing": "TMDB doesn’t have it, so the page won’t either.",
+      "manyText": "The page will show what TMDB has. What it doesn’t have will be gone.",
+      "keep": "Cancel",
+      "confirm": "Remove"
+    },
+    "conflict": {
+      "title": {
+        "releaseDate": "The premiere date has changed",
+        "theatricalReleaseDate": "The theatrical date has changed",
+        "digitalReleaseDate": "The online date has changed",
+        "runtime": "The runtime has changed",
+        "ageRating": "The age rating has changed",
+        "tagline": "The tagline has changed"
+      },
+      "manyTitle": "Several fields have changed",
+      "text": "Another moderator changed it while you were writing.",
+      "manyText": "Another moderator changed them while you were writing.",
+      "mine": "Yours",
+      "publishMine": "Publish mine",
+      "keepSite": "Keep what’s on the site",
+      "editMine": "Edit mine"
+    }
+  },
   "fixLanguage": {
     "pick": "Choose a language",
     "search": "Find a language",
@@ -3075,10 +3188,7 @@
       "posterFromTmdb": "Poster from TMDB",
       "inLists": "This is how it looks in lists",
       "inListsShort": "In lists",
-      "canReturn": "You can bring this poster back in “Changes”.",
-      "pageRule": "This is how the page will look. If something important is cut off, choose another backdrop.",
-      "onPhone": "On a phone",
-      "onDesktop": "On a computer"
+      "canReturn": "You can bring this poster back in “Changes”."
     },
     "problems": {
       "image_unknown": "TMDB no longer has this picture. Choose another one.",
@@ -3093,10 +3203,7 @@
       "confirm": "Discard"
     },
     "conflict": {
-      "title": {
-        "poster": "The poster has changed",
-        "backdrop": "The backdrop has changed"
-      },
+      "title": "The poster has changed",
       "text": "Someone changed it while you were choosing.",
       "mine": {
         "poster": "Your poster",
@@ -3119,10 +3226,7 @@
       "release": "Drop to add",
       "nothingPasted": "There’s no picture to paste",
       "mark": "Uploaded",
-      "title": {
-        "poster": "Your poster",
-        "backdrop": "Your backdrop"
-      },
+      "title": "Your poster",
       "checking": "Checking the picture…",
       "sizeFits": "The size fits, {width} × {height}",
       "sizeFitsCropped": "The size fits, the edges are cut a little",
@@ -3156,6 +3260,40 @@
         }
       },
       "pickAnotherPicture": "Choose another"
+    }
+  },
+  "fixBackdrop": {
+    "title": {
+      "phone": "Backdrop on a phone",
+      "desktop": "Backdrop on a computer"
+    },
+    "phoneRule": "A phone shows the middle of the picture. Look for one where the main thing isn’t at the side.",
+    "previewRule": "If something important is cut off, choose another one for that screen.",
+    "screens": {
+      "phone": "On a phone",
+      "desktop": "On a computer"
+    },
+    "previews": {
+      "page": "Title page",
+      "home": "Home"
+    },
+    "isNew": "New",
+    "asNow": "As now",
+    "pickAnother": "Choose another",
+    "keep": "Keep as now",
+    "bringBackNew": "Use the new one",
+    "ownForPhone": "Its own for phones",
+    "tryUploadAgain": "Upload again",
+    "conflict": {
+      "title": {
+        "phone": "The phone backdrop has changed",
+        "desktop": "The computer backdrop has changed",
+        "both": "Both backdrops have changed"
+      },
+      "textBoth": "Someone changed them while you were choosing.",
+      "publishBoth": "Publish mine",
+      "keepBoth": "Keep the ones on the site",
+      "pickOthers": "Choose others"
     }
   },
   "fixTrailer": {
@@ -3222,6 +3360,32 @@
       "keep": "Stay",
       "confirm": "Discard"
     }
+  },
+  "fixStills": {
+    "count": {
+      "one": "{count} still",
+      "few": "{count} stills",
+      "many": "{count} stills"
+    },
+    "none": "None",
+    "onlyHidden": "All hidden",
+    "menu": "Still actions",
+    "useAsBackdrop": "Use as backdrop",
+    "hide": "Hide still",
+    "show": "Bring still back",
+    "hidden": "Hidden",
+    "openHidden": "Open hidden still {number}",
+    "allHidden": "All stills are hidden, so the page has no Stills tab. Bring at least one back and it will return.",
+    "empty": "Stills will be here as soon as TMDB has them",
+    "switched": {
+      "hide": "Still hidden",
+      "show": "Still brought back"
+    },
+    "failed": "Couldn’t change the still. Try again.",
+    "changedByOther": "Someone has just changed the stills",
+    "gone": "This still is no longer there",
+    "lostAccess": "Stills can’t be hidden or brought back any more",
+    "backdropFailed": "Couldn’t open the backdrop. Try again."
   },
   "appointModerator": {
     "roles": {
@@ -3308,7 +3472,8 @@
         "englishTitle": "English title added: {after}",
         "overview": "Description added",
         "poster": "Poster added",
-        "backdrop": "Backdrop added"
+        "backdrop": "Backdrop added",
+        "mobileBackdrop": "Separate backdrop for phones added"
       },
       "changed": {
         "title": "Title: {before} → {after}",
@@ -3316,7 +3481,8 @@
         "englishTitle": "English title: {before} → {after}",
         "overview": "Description changed",
         "poster": "Poster changed",
-        "backdrop": "Backdrop changed"
+        "backdrop": "Backdrop changed",
+        "mobileBackdrop": "Backdrop on phones changed"
       },
       "cleared": {
         "title": "Title of the source returned",
@@ -3324,7 +3490,8 @@
         "englishTitle": "English title of the source returned",
         "overview": "Description of the source returned",
         "poster": "Poster from TMDB returned",
-        "backdrop": "Backdrop from TMDB returned"
+        "backdrop": "Backdrop from TMDB returned",
+        "mobileBackdrop": "Separate backdrop for phones removed"
       },
       "removed": {
         "title": "Title removed",
@@ -3332,7 +3499,8 @@
         "englishTitle": "English title removed",
         "overview": "Description removed",
         "poster": "Poster removed",
-        "backdrop": "Backdrop removed"
+        "backdrop": "Backdrop removed",
+        "mobileBackdrop": "Separate backdrop for phones removed"
       },
       "restored": {
         "title": "Title returned: {after}",
@@ -3340,7 +3508,8 @@
         "englishTitle": "English title returned: {after}",
         "overview": "Old description returned",
         "poster": "Old poster returned",
-        "backdrop": "Old backdrop returned"
+        "backdrop": "Old backdrop returned",
+        "mobileBackdrop": "Old backdrop on phones returned"
       },
       "trailer": {
         "added": "Trailer added: {name}",
@@ -3351,6 +3520,14 @@
         "shown": "Trailer shown: {name}",
         "returned": "Trailer returned: {name}",
         "removed": "Trailer removed: {name}"
+      },
+      "still": {
+        "hidden": "Still hidden",
+        "returned": "Still returned"
+      },
+      "detail": {
+        "changed": "{name}: {before} → {after}",
+        "none": "not set"
       },
       "site": {
         "relocate": {
@@ -3405,6 +3582,8 @@
       "noPictureBefore": "There was none",
       "noPictureAfter": "None",
       "pictureGone": "This picture is gone",
+      "mobileBackdrop": "Backdrop on phones",
+      "sharedBackdrop": "One backdrop for all screens",
       "restoredFromSource": {
         "poster": "This returns the poster TMDB has now.",
         "backdrop": "This returns the backdrop TMDB has now."
@@ -3432,6 +3611,17 @@
         "restoredFromSource": "This returns the trailer TMDB has now.",
         "restoredToNothing": "TMDB no longer has this trailer, so it will just be gone."
       },
+      "still": {
+        "name": "Still",
+        "heading": {
+          "hidden": "Hidden still",
+          "returned": "Returned still"
+        },
+        "label": {
+          "hidden": "Hidden",
+          "returned": "Back on the page"
+        }
+      },
       "reason": "Reason",
       "revert": "Put it back",
       "reverting": "Putting it back…",
@@ -3449,7 +3639,10 @@
         "overview": "Return the old description?",
         "poster": "Return the old poster?",
         "backdrop": "Return the old backdrop?",
-        "trailer": "Return the trailer as it was?"
+        "mobileBackdrop": "Return the old backdrop on phones?",
+        "trailer": "Return the trailer as it was?",
+        "detail": "Put it back as it was?",
+        "still": "Return the still?"
       },
       "oneLaterTitle": "There was one more change after this one",
       "laterTitle": "There are newer changes after this one: {count}",
@@ -3457,7 +3650,8 @@
         "text": "If you return the old text, the newer changes will go away too.",
         "poster": "If you return the old poster, the newer changes will go away too.",
         "backdrop": "If you return the old backdrop, the newer changes will go away too.",
-        "trailer": "If you return the trailer, the newer changes will be gone too."
+        "trailer": "If you return the trailer, the newer changes will be gone too.",
+        "value": "If you put it back, the newer changes will go away too."
       },
       "returns": "Will return",
       "removes": "Will go away, {author}, {time}",
@@ -3480,6 +3674,14 @@
         "removeConfirm": "Remove",
         "disappears": "Disappears from the page",
         "inRussian": "In Russian"
+      },
+      "detail": {
+        "inaccurate": "Wrong data"
+      },
+      "still": {
+        "hideTitle": "Hide the still?",
+        "hideReasonLabel": "Why are you hiding it?",
+        "hideConfirm": "Hide"
       },
       "pickReason": "Pick a reason",
       "noteLabel": "What is wrong",

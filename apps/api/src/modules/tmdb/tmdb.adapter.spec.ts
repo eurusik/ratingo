@@ -163,6 +163,20 @@ describe('TmdbAdapter', () => {
       await expect(adapter.getMovie(550)).rejects.toThrow(TmdbApiException);
     });
 
+    it('should ask for movie pictures without text in the same request', async () => {
+      mockFetch.mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve({ id: 550, title: 'Test', name: 'Test' }),
+      });
+
+      await adapter.getMovie(550);
+
+      const url = new URL(mockFetch.mock.calls[0][0]);
+      expect(url.pathname).toContain('/movie/550');
+      expect(url.searchParams.get('append_to_response')?.split(',')).toContain('images');
+      expect(url.searchParams.get('include_image_language')).toBe('null');
+    });
+
     it('should include append_to_response params', async () => {
       mockFetch.mockResolvedValue({
         ok: true,

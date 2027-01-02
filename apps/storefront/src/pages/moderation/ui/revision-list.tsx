@@ -3,12 +3,12 @@
 import type { ReactNode } from 'react';
 import { Skeleton } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
-import { PictureFrame, TrailerFrame } from '@/entities/fix';
+import { PictureFrame, TrailerFrame, isPictureField, pictureKindOf } from '@/entities/fix';
 import { useUserCard } from '@/entities/user';
-import type { Revision } from '@/shared/api';
+import type { ImageUrls, Revision } from '@/shared/api';
 import { moderationChangeRoute } from '@/shared/config';
 import { interpolateNodes, useTranslation } from '@/shared/i18n';
-import { formatMoment, useClientNow } from '@/shared/lib';
+import { formatMoment, useClientNow, usePendingWhileMoving } from '@/shared/lib';
 import {
   MEDIA_ROW_POSTER,
   MediaRow,
@@ -43,17 +43,25 @@ export function RevisionListSkeleton() {
   );
 }
 
-function ChangedArt({ field, pictureAfter, trailer }: Revision) {
+function wideImageOf({ field, pictureAfter, still }: Revision): ImageUrls | undefined {
+  if (still) return still.image;
+  const isBackdrop = isPictureField(field) && pictureKindOf(field) === 'backdrop';
+  return isBackdrop ? pictureAfter?.image : undefined;
+}
+
+function ChangedArt({ revision }: { revision: Revision }) {
+  const { trailer } = revision;
   if (trailer) {
     return <TrailerFrame videoKey={trailer.key} sizes="72px" className="w-18 rounded-lg" />;
   }
-  if (field !== 'media.backdropPath' || !pictureAfter) return null;
+  const image = wideImageOf(revision);
+  if (!image) return null;
 
   return (
     <PictureFrame
-      key={pictureAfter.image.medium}
+      key={image.medium}
       kind="backdrop"
-      image={pictureAfter.image}
+      image={image}
       sizes="72px"
       className="w-18 rounded-lg"
     />
@@ -85,7 +93,7 @@ function RevisionRow({ revision, now }: { revision: Revision; now: number }) {
         identity={<span className="line-clamp-2">{revisionSummary(revision, dict, locale)}</span>}
         note={time ? interpolateNodes(copy.changes.byLine, { author, time }) : author}
         imageUrl={revision.title.poster?.medium}
-        trailingArt={<ChangedArt {...revision} />}
+        trailingArt={<ChangedArt revision={revision} />}
         status={revision.isReverted ? <RowStatus>{copy.changes.reverted}</RowStatus> : undefined}
       />
       {overlay}
@@ -96,18 +104,21 @@ function RevisionRow({ revision, now }: { revision: Revision; now: number }) {
 function RevisionRows({ pages, empty }: Pick<RevisionListProps, 'pages' | 'empty'>) {
   const { dict } = useTranslation();
   const now = useClientNow();
+  const isPending = usePendingWhileMoving(pages.isPending);
 
-  if (pages.isError && !pages.data) {
+  if (isPending) return <RevisionListSkeleton />;
+  if (!pages.data) {
     return (
-      <SectionError
-        title={dict.moderation.changes.failed}
-        onRetry={() => void pages.refetch()}
-        isRetrying={pages.isFetching}
-        className="min-h-80"
-      />
+      <Reveal>
+        <SectionError
+          title={dict.moderation.changes.failed}
+          onRetry={() => void pages.refetch()}
+          isRetrying={pages.isFetching}
+          className="min-h-80"
+        />
+      </Reveal>
     );
   }
-  if (!pages.data) return <RevisionListSkeleton />;
 
   const revisions = pages.data.pages.flatMap((page) => page.data);
   return (

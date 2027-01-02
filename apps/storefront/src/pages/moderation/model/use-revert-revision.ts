@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { toast } from '@heroui/react';
-import { isPictureField, useRevertFix, type RevertOutcome } from '@/entities/fix';
+import { HIDDEN_STILL, isPictureField, useRevertFix, type RevertOutcome } from '@/entities/fix';
 import type { Revision, RevisionDetails, RevisionPicture, RevisionReason } from '@/shared/api';
 import { tmdbPathOf } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
@@ -17,11 +17,14 @@ function pathOf(picture: RevisionPicture | null): string | null {
   return tmdbPathOf(picture?.image.original) ?? null;
 }
 
-function valueReturnedBy({ field, textBefore, restoredPicture }: RevisionDetails): string | null {
+function valueReturnedBy(details: RevisionDetails): string | null {
+  const { field, textBefore, restoredPicture, still } = details;
+  if (still) return still.kind === 'returned' ? HIDDEN_STILL : null;
   return isPictureField(field) ? pathOf(restoredPicture) : textBefore;
 }
 
-function valueSetBy({ field, textAfter, pictureAfter }: Revision): string | null {
+function valueSetBy({ field, textAfter, pictureAfter, still }: Revision): string | null {
+  if (still) return still.kind === 'hidden' ? HIDDEN_STILL : null;
   return isPictureField(field) ? pathOf(pictureAfter) : textAfter;
 }
 
@@ -32,11 +35,11 @@ export function useRevertRevision(onSettled: () => void) {
   const copy = dict.moderation.revert;
 
   const revert = async ({ details, reason }: RevertRequest): Promise<RevertOutcome> => {
-    const { title, seasonNumber, episodeNumber, laterChanges } = details;
+    const { title, seasonNumber, episodeNumber, still, laterChanges } = details;
     const episode =
       seasonNumber === null || episodeNumber === null ? undefined : { seasonNumber, episodeNumber };
     const outcome = await revertFix({
-      place: { mediaItemId: title.id, episode },
+      place: { mediaItemId: title.id, episode, stillPath: tmdbPathOf(still?.image.original) },
       field: details.field,
       revisionId: details.id,
       expectedHeadSeq: details.headSeq,

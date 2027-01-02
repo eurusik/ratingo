@@ -20,6 +20,7 @@ import type {
   ListContext,
   ScoreFilterOptions,
 } from '../types/query.types';
+import { type TitleExtras } from '../types/title-extras.types';
 import { type DatabaseTransaction } from '../types/transaction.type';
 
 // Re-export query types for convenience
@@ -138,7 +139,7 @@ export interface CalendarMovieReleases {
 /**
  * Movie details - full information for detail page.
  */
-export interface MovieDetails {
+export interface MovieDetails extends TitleExtras {
   id: string;
   tmdbId: number;
   title: string;
@@ -209,18 +210,6 @@ export interface IMovieRepository {
    * Sets isNowPlaying flag for movies.
    */
   setNowPlaying(tmdbIds: number[]): Promise<void>;
-
-  /**
-   * Updates release dates for a movie.
-   */
-  updateReleaseDates(
-    mediaItemId: string,
-    data: {
-      theatricalReleaseDate?: Date | null;
-      digitalReleaseDate?: Date | null;
-      releases?: ReleaseInfo[];
-    },
-  ): Promise<void>;
 
   /**
    * Upserts movie details transactionally.

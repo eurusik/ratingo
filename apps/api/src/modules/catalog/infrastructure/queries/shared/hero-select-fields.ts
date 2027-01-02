@@ -22,6 +22,7 @@ export const HERO_SELECT_FIELDS = {
   overview: schema.mediaItems.overview,
   posterPath: schema.mediaItems.posterPath,
   backdropPath: schema.mediaItems.backdropPath,
+  mobileBackdropPath: schema.mediaItems.mobileBackdropPath,
   releaseDate: schema.mediaItems.releaseDate,
   videos: schema.mediaItems.videos,
 

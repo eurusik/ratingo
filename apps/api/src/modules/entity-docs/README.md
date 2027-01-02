@@ -1,6 +1,6 @@
 # Entity documents: TMDB display data as one document per entity (ADR-003)
 
-Status: accepted 2026-12-17. First user: person pages (`people` module). Title cast and crew are the next candidate (see "Later").
+Status: accepted 2026-12-17. Users: person pages (`people` module) and title stills (`movie_stills` and `show_stills`, `catalog` and `fixes` modules; a movie and a show can share a TMDB number, so each has its kind). Title cast and crew are the next candidate (see "Later").
 
 ## Context
 

@@ -1,10 +1,10 @@
+import { TOUCH_MEDIA_QUERY } from '@/shared/config';
 import type { SwipeReveal } from './swipe-reveal';
 
 const SWIPE_HINT_KEY = 'ratingo:swipe-hint';
 const LEARNED = 'learned';
 const MAX_HINTS = 3;
 const HINT_DELAY_MS = 700;
-const COARSE_POINTER_QUERY = '(pointer: coarse)';
 const AREA_CLEAR_OF_HEADER_AND_TAB_BAR = '-64px 0px -112px 0px';
 
 let isPlayedThisPage = false;
@@ -85,7 +85,7 @@ export function playSwipeHintWhenSeen(row: HTMLElement, reveal: Peekable): () =>
   const canHint =
     isSwipeHintDue() &&
     typeof IntersectionObserver !== 'undefined' &&
-    window.matchMedia(COARSE_POINTER_QUERY).matches;
+    window.matchMedia(TOUCH_MEDIA_QUERY).matches;
   if (!canHint) return () => undefined;
 
   const observer = new IntersectionObserver(

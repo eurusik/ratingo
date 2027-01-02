@@ -1,14 +1,29 @@
 import {
+  detailLabel,
+  detailNameOf,
+  detailText,
+  isDetailField,
   isPictureField,
+  isStillField,
   isTextField,
   isTrailerField,
-  pictureKindOf,
+  pictureNameOf,
   textKindOf,
   textNameOf,
+  type PictureName,
+  type StillField,
   type TextName,
   type TrailerField,
+  type WrittenField,
 } from '@/entities/fix';
-import type { FixReason, ImageKind, PictureFixField, Revision, TextFixField } from '@/shared/api';
+import type {
+  DetailFixField,
+  FixReason,
+  MediaType,
+  PictureFixField,
+  Revision,
+  TextFixField,
+} from '@/shared/api';
 import { interpolate, type Dictionary, type Locale } from '@/shared/i18n';
 import { trailerSummary } from './trailer-changes';
 
@@ -17,14 +32,20 @@ type SiteOrigin = keyof ModerationDictionary['changes']['site'];
 
 type NamedField = TextFixField | PictureFixField;
 
-export type KnownField = NamedField | TrailerField;
+export type KnownField = NamedField | DetailFixField | TrailerField | StillField;
 
-export function isKnownField(field: string): field is KnownField {
-  return isTextField(field) || isPictureField(field) || isTrailerField(field);
+function isNamedField(field: string): field is NamedField {
+  return isTextField(field) || isPictureField(field);
 }
 
-export function fieldNameOf(field: NamedField): TextName | ImageKind {
-  return isPictureField(field) ? pictureKindOf(field) : textNameOf(field);
+export function isKnownField(field: string): field is KnownField {
+  return (
+    isNamedField(field) || isDetailField(field) || isTrailerField(field) || isStillField(field)
+  );
+}
+
+export function fieldNameOf(field: NamedField): TextName | PictureName {
+  return isPictureField(field) ? pictureNameOf(field) : textNameOf(field);
 }
 
 function siteOriginOf({ origin }: Revision): SiteOrigin | null {
@@ -48,8 +69,48 @@ export function reasonLabel(
   field: string,
   { revert }: ModerationDictionary,
 ): string {
-  const isRussianTrailer = code === 'copied_or_russian' && isTrailerField(field);
-  return isRussianTrailer ? revert.trailer.inRussian : revert.reasons[code];
+  if (code === 'copied_or_russian' && isTrailerField(field)) return revert.trailer.inRussian;
+  if (code === 'inaccurate' && isDetailField(field) && detailNameOf(field) !== 'tagline') {
+    return revert.detail.inaccurate;
+  }
+  return revert.reasons[code];
+}
+
+export function isWrittenField(field: string): field is WrittenField {
+  return isTextField(field) || isDetailField(field);
+}
+
+export function writtenFieldTitle(field: WrittenField, type: MediaType, dict: Dictionary): string {
+  return isDetailField(field)
+    ? detailLabel(field, type, dict.fixFacts)
+    : dict.moderation.change.field[textNameOf(field)];
+}
+
+export function shownText(
+  field: WrittenField,
+  text: string | null,
+  { fixFacts }: Dictionary,
+  locale: Locale,
+): string | null {
+  return text && isDetailField(field) ? detailText(field, text, fixFacts, locale) : text;
+}
+
+export function emptyTextOf(field: WrittenField, { fixFacts, moderation }: Dictionary): string {
+  return isDetailField(field) ? fixFacts.none : moderation.change.noText;
+}
+
+function detailSummary(
+  { title, textBefore, textAfter }: Revision,
+  field: DetailFixField,
+  dict: Dictionary,
+  locale: Locale,
+): string {
+  const { detail } = dict.moderation.changes;
+  return interpolate(detail.changed, {
+    name: writtenFieldTitle(field, title.type, dict),
+    before: shownText(field, textBefore, dict, locale) ?? detail.none,
+    after: shownText(field, textAfter, dict, locale) ?? detail.none,
+  });
 }
 
 export function revisionSummary(revision: Revision, dict: Dictionary, locale: Locale): string {
@@ -57,7 +118,9 @@ export function revisionSummary(revision: Revision, dict: Dictionary, locale: Lo
   const { field, origin, textBefore, textAfter, pictureBefore, pictureAfter, isAfterOurs } =
     revision;
   if (revision.trailer) return trailerSummary(revision.trailer, dict, locale);
-  if (!isKnownField(field) || isTrailerField(field)) return changes.unknown;
+  if (revision.still) return changes.still[revision.still.kind];
+  if (isDetailField(field)) return detailSummary(revision, field, dict, locale);
+  if (!isNamedField(field)) return changes.unknown;
   const siteOrigin = siteOriginOf(revision);
   if (siteOrigin && isTextField(field)) return changes.site[siteOrigin][textKindOf(field)];
   const name = fieldNameOf(field);

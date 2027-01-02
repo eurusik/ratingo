@@ -76,6 +76,14 @@ export function buildTitleCreditsRefreshJobId(mediaItemId: string, day: string):
   return `refresh-title-credits_${mediaItemId}_${day}`;
 }
 
+export function buildTitleStillsBackfillJobId(
+  type: MediaType,
+  tmdbId: number,
+  day: string,
+): string {
+  return `backfill-title-stills_${type}_${tmdbId}_${day}`;
+}
+
 export function buildEpisodeTextsRefreshJobId(showId: string, window: string): string {
   return `refresh-episode-texts_${showId}_${window}`;
 }

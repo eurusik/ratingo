@@ -1,13 +1,27 @@
 import type { Revision } from '@/shared/api';
 import { getDictionary } from '@/shared/i18n';
-import { revisionAuthor, revisionPlace, revisionSummary } from './revision-texts';
-import { POSTER_CHANGE, UNKNOWN_FIELD, revision } from './revision.fixture';
+import { reasonLabel, revisionAuthor, revisionPlace, revisionSummary } from './revision-texts';
+import {
+  POSTER_CHANGE,
+  UNKNOWN_FIELD,
+  detailChange,
+  revision,
+  stillChange,
+} from './revision.fixture';
 
 const uk = getDictionary('uk');
 const { moderation } = uk;
 const OVERVIEW = { field: 'episode.overview' } as const;
 const ORIGINAL = { field: 'media.originalTitle' } as const;
 const ENGLISH = { field: 'media.englishTitle' } as const;
+const PHONE_BACKDROP = { ...POSTER_CHANGE, field: 'media.mobileBackdropPath' } as const;
+const MOVIE = {
+  id: 'dune',
+  type: 'movie',
+  slug: 'dune',
+  title: 'Дюна',
+  poster: null,
+} as const;
 const NOTHING_LEFT = { textAfter: null, isAfterOurs: false } as const;
 
 describe('revisionPlace', () => {
@@ -65,6 +79,55 @@ describe('revisionSummary', () => {
       { ...POSTER_CHANGE, pictureAfter: null, isAfterOurs: false, origin: 'revert' },
       'Прибрано постер',
     ],
+    ['a new backdrop on phones', PHONE_BACKDROP, 'Змінено фон на телефоні'],
+    [
+      'the first backdrop for phones',
+      { ...PHONE_BACKDROP, pictureBefore: null },
+      'Додано окремий фон для телефону',
+    ],
+    [
+      'the backdrop for phones that is gone',
+      { ...PHONE_BACKDROP, pictureAfter: null, isAfterOurs: false },
+      'Прибрано окремий фон для телефону',
+    ],
+    [
+      'a restored backdrop on phones',
+      { ...PHONE_BACKDROP, origin: 'revert' },
+      'Повернуто старий фон на телефоні',
+    ],
+    ['a hidden still', stillChange('hidden'), 'Сховано кадр'],
+    ['a returned still', stillChange('returned'), 'Повернуто кадр'],
+    [
+      'a new day in cinemas',
+      detailChange('media.theatricalReleaseDate', '2024-03-01', '2024-02-29'),
+      'У кіно: 1 березня 2024 р. → 29 лютого 2024 р.',
+    ],
+    [
+      'the last day of a year without a shift',
+      detailChange('media.digitalReleaseDate', '2026-12-31', '2027-01-01'),
+      'Онлайн: 31 грудня 2026 р. → 1 січня 2027 р.',
+    ],
+    [
+      'a day replaced by a year',
+      { ...detailChange('media.releaseDate', '1999-05-02', '1998'), title: MOVIE },
+      'Світова премʼєра: 2 травня 1999 р. → 1998',
+    ],
+    [
+      'the first day of a show',
+      detailChange('media.releaseDate', null, '1998'),
+      'Премʼєра: не вказано → 1998',
+    ],
+    ['a runtime', detailChange('media.runtime', '118', '120'), 'Тривалість: 118 хв → 120 хв'],
+    [
+      'an age rating that is gone',
+      { ...detailChange('media.ageRating', '12+', null), isAfterOurs: false },
+      'Вікове обмеження: 12+ → не вказано',
+    ],
+    [
+      'a restored tagline',
+      { ...detailChange('media.tagline', 'Страх', 'Бійся'), origin: 'revert' },
+      'Слоган: Страх → Бійся',
+    ],
     ['a title moved by the site', { origin: 'relocate' }, 'Назву перенесено за серією'],
     [
       'an overview hidden by the site',
@@ -89,5 +152,13 @@ describe('revisionAuthor', () => {
     expect(revisionAuthor(revision(), moderation)).toBe('oksana');
     expect(revisionAuthor(revision({ actor: null }), moderation)).toBe('Видалений акаунт');
     expect(revisionAuthor(revision({ actor: null, origin: 'relocate' }), moderation)).toBe('Сайт');
+  });
+});
+
+describe('reasonLabel', () => {
+  it('speaks about data where nothing was translated', () => {
+    expect(reasonLabel('inaccurate', 'media.runtime', moderation)).toBe('Неправильні дані');
+    expect(reasonLabel('inaccurate', 'media.tagline', moderation)).toBe('Неточний переклад');
+    expect(reasonLabel('inaccurate', 'media.title', moderation)).toBe('Неточний переклад');
   });
 });

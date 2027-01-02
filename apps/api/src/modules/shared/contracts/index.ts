@@ -29,6 +29,7 @@ export {
   TitleRefreshOutcome,
   type TitleRefreshOutcomeType,
   type BackfillEnglishTitleJobData,
+  type BackfillTitleStillsJobData,
   type BackfillEpisodeOriginalTitlesJobData,
   type SyncMediaJobData,
   type AlignShowEpisodesJobData,
@@ -39,6 +40,8 @@ export {
 export { ContentClassValues, type ContentClass } from './content-class';
 export { MEDIA_CREDIT_KIND, type MediaCreditKind } from './media-credit-kind';
 export type { TitleCreditsRefreshTarget } from './title-credits-refresh';
+export { AGE_RATINGS, type AgeRating } from './age-rating';
+export type { CheckedStill, StillEpisode, TitleStill } from './title-stills';
 
 export type {
   NormalizedMedia,

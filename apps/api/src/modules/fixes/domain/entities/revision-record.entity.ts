@@ -5,6 +5,7 @@ import type { RevisionOriginType } from '../constants/override.constants';
 
 import type { TextPlace } from './catalog-text.entity';
 import type { RevisionReason } from './override-revision.entity';
+import type { RevisionStill } from './still.entity';
 import type { LoggedTrailer, RevisionTrailer } from './trailer.entity';
 
 export interface RevisionActor {
@@ -39,6 +40,7 @@ export interface RevisionRecord extends TextPlace {
   pictureAfter: RevisionPicture | null;
   isAfterOurs: boolean;
   trailer: RevisionTrailer | null;
+  still: RevisionStill | null;
   actor: RevisionActor | null;
   reason: RevisionReason | null;
   isReverted: boolean;

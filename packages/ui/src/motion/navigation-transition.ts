@@ -8,6 +8,7 @@ const NAV_TRANSITION_ATTRIBUTE = 'data-nav-transition';
 export const SKIP_VIEW_TRANSITION_ATTRIBUTE = 'data-skip-view-transition';
 const PROGRAMMATIC_BACK_TTL_MS = 2000;
 const NAVIGATION_TIMEOUT_MS = 1000;
+const LATE_SCREEN_MS = 2500;
 
 type StartViewTransition = (options: {
   update: () => Promise<void>;
@@ -49,6 +50,13 @@ function withTimeout(promise: Promise<void>): Promise<void> {
   return Promise.race([
     promise,
     new Promise<void>((resolve) => setTimeout(resolve, NAVIGATION_TIMEOUT_MS)),
+  ]);
+}
+
+function arrivesInTime(screen: Promise<void>): Promise<boolean> {
+  return Promise.race([
+    screen.then(() => true),
+    new Promise<boolean>((resolve) => setTimeout(() => resolve(false), LATE_SCREEN_MS)),
   ]);
 }
 
@@ -114,10 +122,12 @@ export function runNavigationTransition(
   try {
     transition = start({
       types,
-      update: () => {
+      update: async () => {
         reportNavigationStep('transition-update', { types });
         navigate();
-        return withTimeout(committed());
+        if (await arrivesInTime(committed())) return;
+        reportNavigationStep('transition-late', { types });
+        transition.skipTransition();
       },
     });
   } catch (error) {

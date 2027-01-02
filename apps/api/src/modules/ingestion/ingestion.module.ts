@@ -8,6 +8,7 @@ import fixesConfig from '@/config/fixes.config';
 import mdblistConfig from '@/config/mdblist.config';
 import omdbConfig from '@/config/omdb.config';
 import schedulerConfig from '@/config/scheduler.config';
+import tmdbConfig from '@/config/tmdb.config';
 import tvmazeConfig from '@/config/tvmaze.config';
 
 import { CatalogModule } from '../catalog/catalog.module';
@@ -40,6 +41,7 @@ import { SnapshotsPipeline } from './application/pipelines/snapshots.pipeline';
 import { TitleCreditsBackfillPipeline } from './application/pipelines/title-credits-backfill.pipeline';
 import { TitleCreditsRefreshPipeline } from './application/pipelines/title-credits-refresh.pipeline';
 import { TitleRefreshPipeline } from './application/pipelines/title-refresh.pipeline';
+import { TitleStillsBackfillPipeline } from './application/pipelines/title-stills-backfill.pipeline';
 import { TrackedShowsPipeline } from './application/pipelines/tracked-shows.pipeline';
 import { TrendingPipeline } from './application/pipelines/trending.pipeline';
 import { UpcomingMoviesPipeline } from './application/pipelines/upcoming-movies.pipeline';
@@ -51,10 +53,13 @@ import { FirstRunSeedService } from './application/services/first-run-seed.servi
 import { IngestionJobStatusService } from './application/services/ingestion-job-status.service';
 import { IngestionSchedulerService } from './application/services/ingestion-scheduler.service';
 import { MediaPageCacheService } from './application/services/media-page-cache.service';
+import { MovieStillsService } from './application/services/movie-stills.service';
 import { SeasonLayoutService } from './application/services/season-layout.service';
+import { ShowStillsService } from './application/services/show-stills.service';
 import { SnapshotRetentionService } from './application/services/snapshot-retention.service';
 import { SnapshotsService } from './application/services/snapshots.service';
 import { SyncMediaService } from './application/services/sync-media.service';
+import { TitleStillsSyncService } from './application/services/title-stills-sync.service';
 import { TmdbEpisodeSourcesService } from './application/services/tmdb-episode-sources.service';
 import { TrackedSyncService } from './application/services/tracked-sync.service';
 import { TvMazeEnrichmentService } from './application/services/tvmaze-enrichment.service';
@@ -68,8 +73,9 @@ import { AGGREGATED_RATINGS_PORT } from './domain/ports/aggregated-ratings.port'
 import { EPISODE_ALIGNMENT_METRICS_PORT } from './domain/ports/episode-alignment-metrics.port';
 import { EPISODE_SCHEDULE_PORT } from './domain/ports/episode-schedule.port';
 import { INGESTION_JOB_STATUS_PORT } from './domain/ports/ingestion-job-status.port';
-import { ROTTEN_TOMATOES_RATINGS_PORT } from './domain/ports/rotten-tomatoes-ratings.port';
+import { PICTURE_READER_PORT } from './domain/ports/picture-reader.port';
 import { SNAPSHOT_RETENTION_METRICS_PORT } from './domain/ports/snapshot-retention-metrics.port';
+import { SUPPLEMENTAL_RATINGS_PORT } from './domain/ports/supplemental-ratings.port';
 import { TITLE_CREDITS_JOB_QUEUE_PORT } from './domain/ports/title-credits-job-queue.port';
 import { TITLE_CREDITS_SOURCE_PORT } from './domain/ports/title-credits-source.port';
 import { AIRING_EPISODES_REPOSITORY } from './domain/repositories/airing-episodes.repository.interface';
@@ -80,14 +86,15 @@ import { EPISODE_ALIGNMENT_REPOSITORY } from './domain/repositories/episode-alig
 import { EPISODE_DETAILS_BACKFILL_REPOSITORY } from './domain/repositories/episode-details-backfill.repository.interface';
 import { EPISODE_ORIGINAL_TITLES_REPOSITORY } from './domain/repositories/episode-original-titles.repository.interface';
 import { IMDB_BACKFILL_REPOSITORY } from './domain/repositories/imdb-backfill.repository.interface';
-import { ROTTEN_TOMATOES_BACKFILL_REPOSITORY } from './domain/repositories/rotten-tomatoes-backfill.repository.interface';
 import { SNAPSHOTS_REPOSITORY } from './domain/repositories/snapshots.repository.interface';
+import { SUPPLEMENTAL_RATINGS_BACKFILL_REPOSITORY } from './domain/repositories/supplemental-ratings-backfill.repository.interface';
 import { TRACKED_SHOW_REPOSITORY } from './domain/repositories/tracked-show.repository.interface';
 import { UPCOMING_MOVIES_REPOSITORY } from './domain/repositories/upcoming-movies.repository.interface';
 import { BullMqIngestionJobStatusAdapter } from './infrastructure/adapters/job-status/bullmq-ingestion-job-status.adapter';
 import { MdblistAdapter } from './infrastructure/adapters/mdblist/mdblist.adapter';
 import { OmdbAdapter } from './infrastructure/adapters/omdb/omdb.adapter';
 import { BullMqTitleCreditsJobsAdapter } from './infrastructure/adapters/title-credits/bullmq-title-credits-jobs.adapter';
+import { TmdbPictureReaderAdapter } from './infrastructure/adapters/tmdb-pictures/tmdb-picture-reader.adapter';
 import { TvMazeAdapter } from './infrastructure/adapters/tvmaze/tvmaze.adapter';
 import { AnticipatedShowsGaugeObserver } from './infrastructure/metrics/anticipated-shows-gauge.observer';
 import { OtelEpisodeAlignmentMetricsAdapter } from './infrastructure/metrics/otel-episode-alignment-metrics.adapter';
@@ -100,8 +107,8 @@ import { EpisodeAlignmentRepository } from './infrastructure/repositories/episod
 import { EpisodeDetailsBackfillRepository } from './infrastructure/repositories/episode-details-backfill.repository';
 import { EpisodeOriginalTitlesRepository } from './infrastructure/repositories/episode-original-titles.repository';
 import { ImdbBackfillRepository } from './infrastructure/repositories/imdb-backfill.repository';
-import { RottenTomatoesBackfillRepository } from './infrastructure/repositories/rotten-tomatoes-backfill.repository';
 import { SnapshotsRepository } from './infrastructure/repositories/snapshots.repository';
+import { SupplementalRatingsBackfillRepository } from './infrastructure/repositories/supplemental-ratings-backfill.repository';
 import { TrackedShowRepository } from './infrastructure/repositories/tracked-show.repository';
 import { UpcomingMoviesRepository } from './infrastructure/repositories/upcoming-movies.repository';
 import {
@@ -136,6 +143,7 @@ import { IngestionController } from './presentation/controllers/ingestion.contro
     ConfigModule.forFeature(fixesConfig),
     ConfigModule.forFeature(omdbConfig),
     ConfigModule.forFeature(mdblistConfig),
+    ConfigModule.forFeature(tmdbConfig),
     ConfigModule.forFeature(tvmazeConfig),
     ConfigModule.forFeature(schedulerConfig),
     BullModule.registerQueue({
@@ -174,8 +182,8 @@ import { IngestionController } from './presentation/controllers/ingestion.contro
       useClass: SnapshotsRepository,
     },
     {
-      provide: ROTTEN_TOMATOES_BACKFILL_REPOSITORY,
-      useClass: RottenTomatoesBackfillRepository,
+      provide: SUPPLEMENTAL_RATINGS_BACKFILL_REPOSITORY,
+      useClass: SupplementalRatingsBackfillRepository,
     },
     {
       provide: UPCOMING_MOVIES_REPOSITORY,
@@ -240,8 +248,12 @@ import { IngestionController } from './presentation/controllers/ingestion.contro
       useClass: OmdbAdapter,
     },
     {
-      provide: ROTTEN_TOMATOES_RATINGS_PORT,
+      provide: SUPPLEMENTAL_RATINGS_PORT,
       useClass: MdblistAdapter,
+    },
+    {
+      provide: PICTURE_READER_PORT,
+      useClass: TmdbPictureReaderAdapter,
     },
     {
       provide: EPISODE_SCHEDULE_PORT,
@@ -292,6 +304,10 @@ import { IngestionController } from './presentation/controllers/ingestion.contro
     EnglishTitleService,
     BackfillMdblistRatingsPipeline,
     TitleCreditsRefreshPipeline,
+    TitleStillsBackfillPipeline,
+    MovieStillsService,
+    TitleStillsSyncService,
+    ShowStillsService,
     TitleCreditsBackfillPipeline,
     TitleRefreshPipeline,
   ],

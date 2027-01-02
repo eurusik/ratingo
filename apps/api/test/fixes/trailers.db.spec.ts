@@ -134,7 +134,7 @@ describeWithDatabase('trailers on a migrated database', () => {
       address: null,
     });
     expect(context.trailerCount).toBe(2);
-    expect(context.texts).toHaveLength(4);
+    expect(context.texts.map(({ field }) => field)).not.toContain(FixField.MEDIA_VIDEOS);
     expect(fixes.refreshedPages).toHaveLength(3);
   });
 

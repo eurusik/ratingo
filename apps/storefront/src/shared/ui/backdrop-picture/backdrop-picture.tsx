@@ -8,6 +8,7 @@ const BACKDROP_HEIGHT = 720;
 
 interface BackdropPictureProps {
   url: string;
+  mobileUrl?: string;
   placeholderUrl?: string;
   className?: string;
   isPriority?: boolean;
@@ -15,28 +16,29 @@ interface BackdropPictureProps {
 
 export function BackdropPicture({
   url,
+  mobileUrl,
   placeholderUrl,
   className = '',
   isPriority = false,
 }: BackdropPictureProps) {
-  const [urlWithoutWide, setUrlWithoutWide] = useState<string>();
-  const dropWide = () => setUrlWithoutWide(url);
-  const dropWideIfFailedBeforeHydration = useCallback(
+  const [brokenKey, setBrokenKey] = useState<string>();
+  const pictureKey = `${url} ${mobileUrl ?? ''}`;
+  const isBroken = brokenKey === pictureKey;
+  const fallBack = () => setBrokenKey(pictureKey);
+  const fallBackIfFailedBeforeHydration = useCallback(
     (image: HTMLImageElement | null) => {
-      if (image?.complete && image.naturalWidth === 0) setUrlWithoutWide(url);
+      if (image?.complete && image.naturalWidth === 0) setBrokenKey(pictureKey);
     },
-    [url],
+    [pictureKey],
   );
 
   return (
     <picture>
-      {urlWithoutWide === url ? null : (
-        <source media={DESKTOP_MEDIA_QUERY} srcSet={wideBackdropUrl(url)} />
-      )}
+      {isBroken ? null : <source media={DESKTOP_MEDIA_QUERY} srcSet={wideBackdropUrl(url)} />}
       <img
-        ref={dropWideIfFailedBeforeHydration}
-        onError={dropWide}
-        src={url}
+        ref={fallBackIfFailedBeforeHydration}
+        onError={fallBack}
+        src={isBroken ? url : (mobileUrl ?? url)}
         alt=""
         width={BACKDROP_WIDTH}
         height={BACKDROP_HEIGHT}

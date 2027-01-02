@@ -7,7 +7,7 @@ import { useAuth } from '@ratingo/web-core/auth';
 import { ModeratorWelcomeDialog, openModeratorHelp } from '@/features/welcome-moderator';
 import { useTranslation } from '@/shared/i18n';
 import { preloadWhenIdle } from '@/shared/lib';
-import { Reveal } from '@/shared/ui';
+import { AppearingReveal } from '@/shared/ui';
 
 export function HelpButton() {
   const { dict } = useTranslation();
@@ -20,7 +20,7 @@ export function HelpButton() {
   if (!canModerate) return null;
 
   return (
-    <Reveal isEnabled={hasRoleArrivedLate}>
+    <AppearingReveal isEnabled={hasRoleArrivedLate}>
       <Button
         isIconOnly
         variant="ghost"
@@ -30,6 +30,6 @@ export function HelpButton() {
       >
         <CircleHelp aria-hidden className="size-5.5" />
       </Button>
-    </Reveal>
+    </AppearingReveal>
   );
 }

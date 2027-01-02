@@ -19,6 +19,7 @@ import { BackfillAltTitlesPipeline } from '../pipelines/backfill-alt-titles.pipe
 import { BackfillEpisodeDetailsPipeline } from '../pipelines/backfill-episode-details.pipeline';
 import { RefreshEpisodeTextsPipeline } from '../pipelines/refresh-episode-texts.pipeline';
 import { BackfillImdbPipeline } from '../pipelines/backfill-imdb.pipeline';
+import { TitleStillsBackfillPipeline } from '../pipelines/title-stills-backfill.pipeline';
 
 import { BackfillWorker } from './backfill.worker';
 
@@ -32,6 +33,7 @@ describe('BackfillWorker', () => {
   let backfillEpisodeDetailsPipeline: any;
   let refreshEpisodeTextsPipeline: { processItem: jest.Mock };
   let backfillImdbPipeline: any;
+  let titleStillsBackfillPipeline: { processItem: jest.Mock };
   let resolveImportDispatcherPipeline: any;
   let resolveImportItemPipeline: any;
   let linkPendingImportsSweeper: any;
@@ -54,6 +56,10 @@ describe('BackfillWorker', () => {
     };
 
     backfillImdbPipeline = {
+      processItem: jest.fn().mockResolvedValue(undefined),
+    };
+
+    titleStillsBackfillPipeline = {
       processItem: jest.fn().mockResolvedValue(undefined),
     };
 
@@ -84,6 +90,7 @@ describe('BackfillWorker', () => {
         { provide: BackfillEpisodeDetailsPipeline, useValue: backfillEpisodeDetailsPipeline },
         { provide: RefreshEpisodeTextsPipeline, useValue: refreshEpisodeTextsPipeline },
         { provide: BackfillImdbPipeline, useValue: backfillImdbPipeline },
+        { provide: TitleStillsBackfillPipeline, useValue: titleStillsBackfillPipeline },
         {
           provide: ResolveImportDispatcherPipeline,
           useValue: resolveImportDispatcherPipeline,
@@ -126,6 +133,20 @@ describe('BackfillWorker', () => {
         title: 'Test Movie',
         originalTitle: 'Original Test',
       });
+    });
+  });
+
+  describe('process - BACKFILL_TITLE_STILLS_ITEM', () => {
+    it('should route to titleStillsBackfillPipeline.processItem()', async () => {
+      const title = { mediaItemId: 'item-1', tmdbId: 550, type: MediaType.MOVIE };
+
+      await worker.process({
+        name: IngestionJob.BACKFILL_TITLE_STILLS_ITEM,
+        data: title,
+        id: 'title-stills-1',
+      } as Job);
+
+      expect(titleStillsBackfillPipeline.processItem).toHaveBeenCalledWith(title);
     });
   });
 

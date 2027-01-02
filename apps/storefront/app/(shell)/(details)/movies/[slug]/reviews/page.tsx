@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getRequestLocale } from '@/app/entrypoint';
 import { MediaReviewsPage, reviewsMetadata } from '@/pages/media-reviews';
+import { AfterNavigationTransition } from '@/shared/ui';
 
 interface ReviewsRouteProps {
   params: Promise<{ slug: string }>;
@@ -19,11 +20,13 @@ export default async function ReviewsRoute({ params, searchParams }: ReviewsRout
     getRequestLocale(),
   ]);
   return (
-    <MediaReviewsPage
-      type="movie"
-      slug={slug}
-      sort={typeof sort === 'string' ? sort : undefined}
-      locale={locale}
-    />
+    <AfterNavigationTransition>
+      <MediaReviewsPage
+        type="movie"
+        slug={slug}
+        sort={typeof sort === 'string' ? sort : undefined}
+        locale={locale}
+      />
+    </AfterNavigationTransition>
   );
 }

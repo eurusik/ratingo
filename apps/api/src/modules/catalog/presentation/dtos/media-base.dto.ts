@@ -8,6 +8,7 @@ import { IngestionStatus } from '@/common/enums/ingestion-status.enum';
 import { AvailabilityDto } from './availability.dto';
 import { CreditsDto } from './credits.dto';
 import { GenreDto } from './genre.dto';
+import { TitleStillsDto } from './title-stills.dto';
 import { UserMediaStateDto } from './user-media-state.dto';
 import { VideoDto } from './video.dto';
 
@@ -71,6 +72,56 @@ export class MediaBaseDto {
 
   @ApiProperty({ type: ImageDto, required: false, nullable: true })
   backdrop?: ImageDto | null;
+
+  @ApiProperty({
+    type: ImageDto,
+    required: false,
+    nullable: true,
+    description: 'Backdrop for phones; null when phones show the same backdrop as computers',
+  })
+  mobileBackdrop?: ImageDto | null;
+
+  @ApiProperty({
+    type: String,
+    example: 'Вітаємо в реальному світі',
+    required: false,
+    nullable: true,
+    description: 'Ukrainian tagline',
+  })
+  tagline?: string | null;
+
+  @ApiProperty({
+    type: String,
+    example: '16+',
+    required: false,
+    nullable: true,
+    description: 'Ukrainian age rating: 0+, 6+, 12+, 16+ or 18+',
+  })
+  ageRating?: string | null;
+
+  @ApiProperty({
+    type: String,
+    example: 'PG-13',
+    required: false,
+    nullable: true,
+    description: 'Age rating in the USA as TMDB gives it',
+  })
+  usCertification?: string | null;
+
+  @ApiProperty({
+    example: false,
+    required: false,
+    description: 'Only the year of releaseDate is known, its day and month mean nothing',
+  })
+  releaseDateYearOnly?: boolean;
+
+  @ApiProperty({
+    type: TitleStillsDto,
+    required: false,
+    nullable: true,
+    description: 'The first twelve stills and the total; null when there is nothing to show',
+  })
+  stills?: TitleStillsDto | null;
 
   @ApiProperty({ type: RatingoStatsDto, required: false, nullable: true })
   stats?: RatingoStatsDto | null;

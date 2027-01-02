@@ -2,45 +2,30 @@
 
 import { useId, type FormEvent, type ReactNode } from 'react';
 import { Form } from '@heroui/react';
-import { FixDialog, LostAccessNotice, textKindOf, textNameOf } from '@/entities/fix';
-import type { TextFixField } from '@/shared/api';
-import { DESKTOP_MEDIA_QUERY } from '@/shared/config';
-import { interpolate, useTranslation, type Dictionary } from '@/shared/i18n';
-import { useMediaQuery } from '@/shared/lib';
-import { ConfirmDialog, Reveal, SectionError, SheetAction, type ConfirmCopy } from '@/shared/ui';
-import type { FixFormState, FixInput } from '../model/use-fix-form';
+import { FixDialog, LostAccessNotice, type WrittenField } from '@/entities/fix';
+import { useTranslation } from '@/shared/i18n';
+import { ConfirmDialog, Reveal, SectionError, SheetAction } from '@/shared/ui';
+import type { FixFormState, InputProblem } from '../model/use-fix-form';
 import { ConflictView } from './conflict-view';
-import { FixFields, FixFieldsSkeleton } from './fix-fields';
+import type { FormCopy } from './form-copy';
 
-function clearCopy(cleared: readonly FixInput[], dict: Dictionary): ConfirmCopy {
-  const { title, manyTitle, bothTitles, toSource, toNothing, manyText, keep, confirm } =
-    dict.fixText.clear;
-  const [only, ...others] = cleared;
-  if (!only || others.length > 0) {
-    const areTitles = cleared.every(({ field }) => textKindOf(field) === 'title');
-    return { title: areTitles ? bothTitles : manyTitle, text: manyText, keep, confirm };
-  }
-  return {
-    title: title[textNameOf(only.field)],
-    text: only.sourceText
-      ? interpolate(toSource, { text: only.sourceText })
-      : toNothing[textKindOf(only.field)],
-    keep,
-    confirm,
-  };
+type FindProblemsInForm = (form: HTMLFormElement) => Partial<Record<WrittenField, InputProblem>>;
+
+interface FixFormViewProps<Field extends WrittenField> {
+  id: string;
+  form: FixFormState<Field>;
+  inputs: ReactNode;
+  skeleton: ReactNode;
+  findProblemsInForm?: FindProblemsInForm;
 }
 
-function FixFormView({
+function FixFormView<Field extends WrittenField>({
   id,
   form,
-  fields,
-  isDesktop,
-}: {
-  id: string;
-  form: FixFormState;
-  fields: readonly TextFixField[];
-  isDesktop: boolean;
-}) {
+  inputs,
+  skeleton,
+  findProblemsInForm,
+}: FixFormViewProps<Field>) {
   const { dict } = useTranslation();
   const { context } = form;
 
@@ -57,7 +42,7 @@ function FixFormView({
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    form.submit();
+    form.submit(findProblemsInForm?.(event.currentTarget));
   };
 
   return (
@@ -67,13 +52,7 @@ function FixFormView({
       validationBehavior="aria"
       className="flex flex-1 flex-col gap-4.5 md:min-h-0"
     >
-      {context.data ? (
-        <Reveal className="flex flex-1 flex-col gap-4.5">
-          <FixFields form={form} autoFocus={isDesktop} />
-        </Reveal>
-      ) : (
-        <FixFieldsSkeleton fields={fields} />
-      )}
+      {context.data ? <Reveal className="flex flex-1 flex-col gap-4.5">{inputs}</Reveal> : skeleton}
       {form.hasEpisodeMoved ? (
         <p role="alert" className="text-sm text-danger">
           {dict.fixText.episodeMoved}
@@ -89,9 +68,11 @@ function FixFormView({
   );
 }
 
-interface FixFormDialogProps {
-  form: FixFormState;
-  fields: readonly TextFixField[];
+interface FixFormDialogProps<Field extends WrittenField> extends Omit<
+  FixFormViewProps<Field>,
+  'id'
+> {
+  copy: FormCopy<Field>;
   isOpen: boolean;
   title: string;
   preview?: ReactNode;
@@ -100,18 +81,20 @@ interface FixFormDialogProps {
   onClose: () => void;
 }
 
-export function FixFormDialog({
+export function FixFormDialog<Field extends WrittenField>({
   form,
-  fields,
+  copy,
+  inputs,
+  skeleton,
+  findProblemsInForm,
   isOpen,
   title,
   preview,
   onSheetSettledOpen,
   onBack,
   onClose,
-}: FixFormDialogProps) {
+}: FixFormDialogProps<Field>) {
   const { dict } = useTranslation();
-  const isDesktop = useMediaQuery(DESKTOP_MEDIA_QUERY);
   const formId = useId();
   const hasConflict = form.conflicts.length > 0;
   const hasForm = !hasConflict && (!form.context.isError || form.context.data !== undefined);
@@ -123,7 +106,7 @@ export function FixFormDialog({
         isOpen={isOpen}
         isBusy={form.isPublishing}
         hasUnsaved={form.hasChanges}
-        leaveCopy={dict.fixText.leave}
+        leaveCopy={copy.leave}
         onSheetSettledOpen={onSheetSettledOpen}
         onBack={onBack}
         onClose={onClose}
@@ -142,17 +125,23 @@ export function FixFormDialog({
       >
         {hasConflict ? (
           <Reveal key="conflict" className="flex-1">
-            <ConflictView form={form} onClose={onClose} />
+            <ConflictView form={form} copy={copy} onClose={onClose} />
           </Reveal>
         ) : (
           <Reveal key="form" className="flex flex-1 flex-col gap-4.5">
             {preview}
-            <FixFormView id={formId} form={form} fields={fields} isDesktop={isDesktop} />
+            <FixFormView
+              id={formId}
+              form={form}
+              inputs={inputs}
+              skeleton={skeleton}
+              findProblemsInForm={findProblemsInForm}
+            />
           </Reveal>
         )}
       </FixDialog>
       <ConfirmDialog
-        copy={clearCopy(form.cleared, dict)}
+        copy={copy.clear(form.cleared)}
         isOpen={form.isAskingToClear}
         backSteps={1}
         onKeep={form.cancelClear}

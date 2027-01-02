@@ -1,5 +1,7 @@
 export const ENTITY_DOC_KIND = {
   PERSON: 'person',
+  MOVIE_STILLS: 'movie_stills',
+  SHOW_STILLS: 'show_stills',
 } as const;
 
 export type EntityDocKind = (typeof ENTITY_DOC_KIND)[keyof typeof ENTITY_DOC_KIND];

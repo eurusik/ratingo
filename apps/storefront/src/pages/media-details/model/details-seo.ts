@@ -2,7 +2,7 @@ import { MIN_RATINGS_FOR_AVERAGE } from '@/features/community-rating';
 import type { MediaType, MovieDetails, ShowDetails } from '@/shared/api';
 import { SITE_URL, mediaRoute } from '@/shared/config';
 import { DEFAULT_LOCALE, getDictionary } from '@/shared/i18n';
-import { sameTitle } from '@/shared/lib';
+import { sameTitle, yearFromDate } from '@/shared/lib';
 import { toCredits, type CreditName } from './credits';
 import { browseHrefFor } from './details-routes';
 
@@ -73,6 +73,14 @@ function absoluteImage(url: string | null | undefined): string | undefined {
   return url?.startsWith('/') ? `${SITE_URL}${url}` : (url ?? undefined);
 }
 
+function releaseDateOf({
+  releaseDate,
+  releaseDateYearOnly,
+}: MovieDetails | ShowDetails): string | undefined {
+  if (!releaseDate) return undefined;
+  return releaseDateYearOnly ? String(yearFromDate(releaseDate)) : releaseDate;
+}
+
 export function movieJsonLd(movie: MovieDetails): JsonLdData {
   const credits = toCredits(movie.credits);
   const actors = credits.cast.slice(0, ACTOR_LIMIT);
@@ -83,7 +91,8 @@ export function movieJsonLd(movie: MovieDetails): JsonLdData {
     ...identity('movie', movie),
     description: movie.overview ?? undefined,
     image: absoluteImage(movie.poster?.medium ?? movie.backdrop?.large),
-    datePublished: movie.releaseDate || undefined,
+    datePublished: releaseDateOf(movie),
+    contentRating: movie.ageRating ?? undefined,
     genre: (movie.genres ?? []).map((genre) => genre.name),
     aggregateRating: aggregateRating(movie),
     director: people(credits.directors),
@@ -98,10 +107,11 @@ export function showJsonLd(show: ShowDetails): JsonLdData {
     ...identity('show', show),
     description: show.overview ?? undefined,
     image: absoluteImage(show.poster?.medium),
-    startDate: show.releaseDate || undefined,
+    startDate: releaseDateOf(show),
     endDate: show.lastAirDate ?? undefined,
     numberOfSeasons: show.totalSeasons ?? undefined,
     numberOfEpisodes: show.totalEpisodes ?? undefined,
+    contentRating: show.ageRating ?? undefined,
     genre: (show.genres ?? []).map((genre) => genre.name),
     aggregateRating: aggregateRating(show),
   };

@@ -2,6 +2,7 @@ import { Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 
 import { FeatureDisabledException } from '@/common/exceptions';
 import { errorMessage } from '@/common/utils/error.utils';
+import { loadSharp, type SharpLibrary } from '@/common/utils/load-sharp';
 import {
   ImageFormat,
   type ImageFormatType,
@@ -15,8 +16,6 @@ import type {
   IImageProcessorPort,
   RenderedImage,
 } from '@/modules/fixes/domain/ports/image-processor.port';
-
-import { loadSharp, type SharpLibrary } from './load-sharp';
 
 const MAX_INPUT_PIXELS = 40_000_000;
 const READ_OPTIONS = { limitInputPixels: MAX_INPUT_PIXELS, failOn: 'error' } as const;

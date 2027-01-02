@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { readApiError } from '@ratingo/web-core/api';
-import { NO_TEXT_LANGUAGE } from '@/entities/fix';
 import {
   moderationApi,
   type ImageKind,
@@ -33,10 +32,13 @@ export type OwnPicture =
   | { status: 'ready'; url: string; file: File; picture: LocalPicture; isCropped: boolean }
   | { status: 'saved'; picture: TitleImage };
 
-const LANGUAGE_AT_FIRST: Record<ImageKind, string | null> = {
-  poster: null,
-  backdrop: NO_TEXT_LANGUAGE,
-};
+export type RefusedOwnPicture = Extract<OwnPicture, { status: 'wrongFile' | 'wrongShape' }>;
+
+type ReadyPicture = Extract<OwnPicture, { status: 'ready' }>;
+
+export function isRefused(own: OwnPicture | undefined): own is RefusedOwnPicture {
+  return own?.status === 'wrongFile' || own?.status === 'wrongShape';
+}
 
 function urlOf(own: OwnPicture | undefined): string | undefined {
   return own && 'url' in own ? own.url : undefined;
@@ -44,6 +46,21 @@ function urlOf(own: OwnPicture | undefined): string | undefined {
 
 function sameUrlAtEverySize(url: string): ImageUrls {
   return { thumb: url, small: url, medium: url, large: url, original: url };
+}
+
+interface MeasuredFile {
+  file: File;
+  url: string;
+  size: PictureSize | null;
+}
+
+function checkPicture(kind: ImageKind, { file, url, size }: MeasuredFile): OwnPicture {
+  if (!size) return { status: 'wrongFile', problem: 'not_image' };
+  const picture = { image: sameUrlAtEverySize(url), ...size };
+  const shape = checkShape(kind, size);
+  return shape.problem
+    ? { status: 'wrongShape', url, problem: shape.problem, picture }
+    : { status: 'ready', url, file, picture, isCropped: shape.isCropped };
 }
 
 async function readRefusal(error: unknown): Promise<unknown> {
@@ -82,30 +99,23 @@ export function useOwnPicture({ mediaItemId, kind }: OwnPictureOptions) {
     return lastChoice.current;
   };
 
-  const choose = async (file: File) => {
+  const choose = async (file: File): Promise<OwnPicture | undefined> => {
     const fileProblem = problemOfFile(file);
     if (fileProblem) {
-      start({ status: 'wrongFile', problem: fileProblem }, null);
-      return;
+      const refused: OwnPicture = { status: 'wrongFile', problem: fileProblem };
+      start(refused, null);
+      return refused;
     }
     const fileUrl = URL.createObjectURL(file);
-    const choice = start({ status: 'checking', url: fileUrl }, LANGUAGE_AT_FIRST[kind]);
+    const choice = start({ status: 'checking', url: fileUrl }, null);
     const size = await measurePicture(fileUrl);
-    if (choice !== lastChoice.current) return;
-    if (!size) {
-      setOwn({ status: 'wrongFile', problem: 'not_image' });
-      return;
-    }
-    const picture = { image: sameUrlAtEverySize(fileUrl), ...size };
-    const shape = checkShape(kind, size);
-    setOwn(
-      shape.problem
-        ? { status: 'wrongShape', url: fileUrl, problem: shape.problem, picture }
-        : { status: 'ready', url: fileUrl, file, picture, isCropped: shape.isCropped },
-    );
+    if (choice !== lastChoice.current) return undefined;
+    const checked = checkPicture(kind, { file, url: fileUrl, size });
+    setOwn(checked);
+    return checked;
   };
 
-  const send = async (ready: Extract<OwnPicture, { status: 'ready' }>) => {
+  const send = async (ready: ReadyPicture) => {
     if (uploaded.current?.url === ready.url) return uploaded.current.image;
     const controller = new AbortController();
     sending.current = controller;
@@ -155,10 +165,15 @@ export function useOwnPicture({ mediaItemId, kind }: OwnPictureOptions) {
     sentPercent,
     hasUploadFailed,
     choose,
-    open: (picture: TitleImage) =>
-      start({ status: 'saved', picture }, picture.language ?? LANGUAGE_AT_FIRST[kind]),
+    open: (picture: TitleImage) => start({ status: 'saved', picture }, picture.language),
     changeLanguage: setLanguage,
     cancelSending: () => sending.current?.abort(),
+    forget: () => {
+      lastChoice.current += 1;
+      sending.current?.abort();
+      setOwn(undefined);
+    },
+    send,
     prepare,
   };
 }

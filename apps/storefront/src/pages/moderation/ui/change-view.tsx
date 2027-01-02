@@ -5,11 +5,17 @@ import { Button, Skeleton, buttonVariants } from '@heroui/react';
 import { RotateCw, Undo2 } from 'lucide-react';
 import { cn } from '@ratingo/web-core/lib';
 import { UserCardTrigger } from '@/entities/user';
-import { TextCard, isPictureField, isTextField, textNameOf } from '@/entities/fix';
-import type { Revision, RevisionDetails, RevisionReason, TextFixField } from '@/shared/api';
+import { TextCard, isPictureField, type WrittenField } from '@/entities/fix';
+import type { Revision, RevisionDetails, RevisionReason } from '@/shared/api';
 import { MODERATION_ROUTE, mediaRoute, showSeasonRoute } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
-import { SHARED_ART_TARGET, formatMoment, useClientNow, useCloseOnHide } from '@/shared/lib';
+import {
+  SHARED_ART_TARGET,
+  formatMoment,
+  useClientNow,
+  useCloseOnHide,
+  usePendingWhileMoving,
+} from '@/shared/lib';
 import {
   BackLink,
   EmptyPage,
@@ -18,14 +24,24 @@ import {
   MASCOT_CARD_ACTION,
   MEDIA_ROW_POSTER,
   MediaRowPoster,
+  AppearingReveal,
   Reveal,
   RowStatus,
   SectionError,
 } from '@/shared/ui';
 import { useRevision } from '../model/revision-queries';
-import { isKnownField, reasonLabel, revisionAuthor } from '../model/revision-texts';
+import {
+  emptyTextOf,
+  isKnownField,
+  isWrittenField,
+  reasonLabel,
+  revisionAuthor,
+  shownText,
+  writtenFieldTitle,
+} from '../model/revision-texts';
 import { useRevertRevision } from '../model/use-revert-revision';
 import { ChangePictures, RestoredPictureNote } from './change-pictures';
+import { ChangeStill } from './change-still';
 import { ChangeTrailer, RestoredTrailerNote } from './change-trailer';
 import { ModerationShell } from './moderation-shell';
 import { RevertDialog } from './revert-dialog';
@@ -175,34 +191,36 @@ function UnknownChange() {
   );
 }
 
-function ChangeTexts({ revision, field }: { revision: Revision; field: TextFixField }) {
-  const { dict } = useTranslation();
+function ChangeTexts({ revision, field }: { revision: Revision; field: WrittenField }) {
+  const { dict, locale } = useTranslation();
   const copy = dict.moderation.change;
+  const emptyText = emptyTextOf(field, dict);
 
   return (
     <section aria-labelledby="changed-field" className="flex flex-col gap-3">
       <h3 id="changed-field" className="text-[15px] font-bold">
-        {copy.field[textNameOf(field)]}
+        {writtenFieldTitle(field, revision.title.type, dict)}
       </h3>
       <TextCard
         label={revision.isBeforeOurs || !revision.textBefore ? copy.before : copy.beforeFromSource}
-        text={revision.textBefore}
-        emptyText={copy.noText}
+        text={shownText(field, revision.textBefore, dict, locale)}
+        emptyText={emptyText}
       />
       <TextCard
         label={revision.isAfterOurs || !revision.textAfter ? copy.after : copy.afterFromSource}
         tone="accent"
-        text={revision.textAfter}
-        emptyText={copy.noText}
+        text={shownText(field, revision.textAfter, dict, locale)}
+        emptyText={emptyText}
       />
     </section>
   );
 }
 
 function ChangedValues({ revision }: { revision: Revision }) {
-  const { field, trailer } = revision;
+  const { field, trailer, still } = revision;
   if (trailer) return <ChangeTrailer trailer={trailer} />;
-  if (isTextField(field)) return <ChangeTexts revision={revision} field={field} />;
+  if (still) return <ChangeStill still={still} />;
+  if (isWrittenField(field)) return <ChangeTexts revision={revision} field={field} />;
   if (isPictureField(field)) return <ChangePictures revision={revision} field={field} />;
   return <UnknownChange />;
 }
@@ -233,15 +251,19 @@ function Change({ revisionId }: { revisionId: string }) {
   useCloseOnHide(setIsAsking);
   const { query, details, revision } = useRevision(revisionId);
   const revert = useRevertRevision(() => setIsAsking(false));
+  const isPending = usePendingWhileMoving(!revision && query.isPending);
 
+  if (isPending) return <ChangeSkeleton />;
   if (query.isError && !revision) {
     return (
-      <SectionError
-        title={copy.failed}
-        onRetry={() => void query.refetch()}
-        isRetrying={query.isFetching}
-        className="min-h-80"
-      />
+      <Reveal>
+        <SectionError
+          title={copy.failed}
+          onRetry={() => void query.refetch()}
+          isRetrying={query.isFetching}
+          className="min-h-80"
+        />
+      </Reveal>
     );
   }
   if (query.data === null) return <ChangeGone />;
@@ -265,7 +287,7 @@ function Change({ revisionId }: { revisionId: string }) {
       <ChangedValues revision={revision} />
       {revision.isReverted ? <RowStatus>{copy.isReverted}</RowStatus> : null}
       {details && isKnownField(details.field) && revert.canRevert(details) ? (
-        <Reveal className="flex flex-col gap-2">
+        <AppearingReveal className="flex flex-col gap-2">
           <Button
             variant="secondary"
             isPending={revert.isPending && !isAsking}
@@ -277,7 +299,7 @@ function Change({ revisionId }: { revisionId: string }) {
           </Button>
           <RestoredPictureNote details={details} />
           <RestoredTrailerNote {...details} />
-        </Reveal>
+        </AppearingReveal>
       ) : null}
       {asked && isKnownField(asked.field) ? (
         <RevertDialog

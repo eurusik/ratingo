@@ -30,6 +30,7 @@ export interface HeroMediaItem {
   primaryTrailerKey: string | null;
   poster: ImageData | null;
   backdrop: ImageData | null;
+  mobileBackdrop: ImageData | null;
   releaseDate: Date | null;
   isNew: boolean;
   isClassic: boolean;

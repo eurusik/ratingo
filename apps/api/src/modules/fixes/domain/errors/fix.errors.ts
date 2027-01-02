@@ -6,6 +6,11 @@ export const FixValueProblem = {
   HAS_CONTACTS: 'has_contacts',
   NOT_CLEARABLE: 'not_clearable',
   WRONG_PLACE: 'wrong_place',
+  BAD_DATE: 'bad_date',
+  DATE_OUT_OF_RANGE: 'date_out_of_range',
+  YEAR_NOT_PAST: 'year_not_past',
+  BAD_NUMBER: 'bad_number',
+  BAD_CHOICE: 'bad_choice',
   IMAGE_UNKNOWN: 'image_unknown',
   IMAGE_NOT_READY: 'image_not_ready',
   NOT_IMAGE: 'not_image',
@@ -22,6 +27,7 @@ export const FixValueProblem = {
   TRAILER_HIDDEN: 'trailer_hidden',
   TRAILER_LIMIT: 'trailer_limit',
   TRAILER_UNKNOWN: 'trailer_unknown',
+  STILL_UNKNOWN: 'still_unknown',
 } as const;
 export type FixValueProblemType = (typeof FixValueProblem)[keyof typeof FixValueProblem];
 
