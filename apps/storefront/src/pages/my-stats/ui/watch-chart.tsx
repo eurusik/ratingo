@@ -119,7 +119,7 @@ export function WatchChart({ stats, picked, onPick }: WatchChartProps) {
                     aria-pressed={bar === selected}
                     aria-label={[nameAndTime(bar), bar.details].filter(Boolean).join(', ')}
                     onClick={() => onPick(bar === selected ? null : bar.key)}
-                    className="flex flex-1 items-end justify-center rounded-sm outline-none hover:bg-foreground/8 focus-visible:outline-2 focus-visible:outline-focus"
+                    className="flex flex-1 items-end justify-center rounded-sm outline-none hover:bg-foreground/8 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-focus"
                   >
                     <span
                       className={cn(

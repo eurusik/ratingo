@@ -107,7 +107,7 @@ export function ShowStep({ item, flow, isDesktop }: ShowStepProps) {
               aria-busy={busy === choice}
               className={cn(
                 LIST_ROW,
-                'min-h-15 py-2.5 text-start outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-60',
+                'min-h-15 py-2.5 text-start outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-60',
               )}
             >
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">

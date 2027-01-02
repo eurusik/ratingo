@@ -173,7 +173,7 @@ function RowBody({
           className={cn(
             ROW_TEXT,
             ART_GAP[artGap],
-            'rounded-xl no-underline outline-none [-webkit-touch-callout:none] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
+            'rounded-xl no-underline outline-none [-webkit-touch-callout:none] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-focus',
           )}
         >
           {content}

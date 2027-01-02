@@ -28,7 +28,7 @@ const SWITCH_SCALE: Record<TitleSwitchSize, string> = {
 };
 
 const TITLE_OPTION =
-  'flex min-h-tap items-center rounded-lg leading-tight font-extrabold tracking-tight text-muted no-underline transition-colors outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-[current=page]:text-foreground aria-[current=true]:text-foreground';
+  'flex min-h-tap items-center rounded-lg leading-tight font-extrabold tracking-tight text-muted no-underline transition-colors outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-focus aria-[current=page]:text-foreground aria-[current=true]:text-foreground';
 
 export function TitleSwitch<T extends string>({
   label,

@@ -46,7 +46,7 @@ export function ReactionPicker({ mine, onToggle, className }: ReactionPickerProp
                 aria-pressed={isMine}
                 onClick={() => pick(reaction)}
                 className={cn(
-                  'flex size-11 touch-manipulation items-center justify-center rounded-full text-2xl leading-none outline-none transition-transform duration-150 hover:scale-115 focus-visible:outline-2 focus-visible:outline-focus motion-reduce:transition-none',
+                  'flex size-11 touch-manipulation items-center justify-center rounded-full text-2xl leading-none outline-none transition-transform duration-150 hover:scale-115 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-focus motion-reduce:transition-none',
                   isMine && 'bg-accent-soft',
                 )}
               >

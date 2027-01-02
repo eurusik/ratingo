@@ -49,7 +49,7 @@ export function UserCardTrigger({
         onKeyDown={onKeyDown}
         onClick={() => set(true)}
         className={cn(
-          'cursor-pointer text-start outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
+          'cursor-pointer text-start outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-focus',
           className,
         )}
       >

@@ -6,7 +6,7 @@ import { cn } from '@ratingo/web-core/lib';
 import { interpolate, useTranslation } from '@/shared/i18n';
 
 export const VIEWER_ACTION =
-  'flex items-center justify-center rounded-full bg-white/12 text-white transition-[background-color,opacity] outline-none hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-white';
+  'flex items-center justify-center rounded-full bg-white/12 text-white transition-[background-color,opacity] outline-none hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-white';
 export const VIEWER_BUTTON = `${VIEWER_ACTION} pointer-events-auto size-11 pointer-fine:size-13`;
 const SIDE_ARROW =
   'absolute top-1/2 hidden -translate-y-1/2 pointer-fine:flex aria-disabled:pointer-events-none aria-disabled:opacity-0';

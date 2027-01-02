@@ -3,7 +3,7 @@ import { cn } from '@ratingo/web-core/lib';
 import { InPlaceLink } from '../in-place-link/in-place-link';
 
 const SIDE_NAV_ITEM =
-  'flex items-center gap-2 rounded-xl px-3.5 text-foreground/85 no-underline outline-none transition-colors hover:bg-default focus-visible:outline-2 focus-visible:outline-focus aria-[current=page]:bg-surface aria-[current=page]:font-bold aria-[current=page]:text-foreground';
+  'flex items-center gap-2 rounded-xl px-3.5 text-foreground/85 no-underline outline-none transition-colors hover:bg-default focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-focus aria-[current=page]:bg-surface aria-[current=page]:font-bold aria-[current=page]:text-foreground';
 
 interface SideNavItemProps {
   href: string;

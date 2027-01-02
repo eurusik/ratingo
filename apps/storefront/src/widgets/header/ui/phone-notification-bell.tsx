@@ -18,7 +18,7 @@ export function PhoneNotificationBell() {
     <ForwardLink
       href={NOTIFICATIONS_ROUTE}
       aria-label={label}
-      className="group inline-flex size-tap items-center justify-center rounded-full text-foreground outline-none focus-visible:outline-2 focus-visible:outline-focus"
+      className="group inline-flex size-tap items-center justify-center rounded-full text-foreground outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-focus"
     >
       <span className="relative flex size-10 items-center justify-center rounded-full bg-header-control transition-colors group-hover:bg-default-hover">
         <span ref={bell} className="origin-[50%_8%]">
