@@ -8,6 +8,7 @@ import fixesConfig from '@/config/fixes.config';
 import mdblistConfig from '@/config/mdblist.config';
 import omdbConfig from '@/config/omdb.config';
 import schedulerConfig from '@/config/scheduler.config';
+import tmdbConfig from '@/config/tmdb.config';
 import tvmazeConfig from '@/config/tvmaze.config';
 
 import { CatalogModule } from '../catalog/catalog.module';
@@ -52,6 +53,7 @@ import { FirstRunSeedService } from './application/services/first-run-seed.servi
 import { IngestionJobStatusService } from './application/services/ingestion-job-status.service';
 import { IngestionSchedulerService } from './application/services/ingestion-scheduler.service';
 import { MediaPageCacheService } from './application/services/media-page-cache.service';
+import { MovieStillsService } from './application/services/movie-stills.service';
 import { SeasonLayoutService } from './application/services/season-layout.service';
 import { ShowStillsService } from './application/services/show-stills.service';
 import { SnapshotRetentionService } from './application/services/snapshot-retention.service';
@@ -71,6 +73,7 @@ import { AGGREGATED_RATINGS_PORT } from './domain/ports/aggregated-ratings.port'
 import { EPISODE_ALIGNMENT_METRICS_PORT } from './domain/ports/episode-alignment-metrics.port';
 import { EPISODE_SCHEDULE_PORT } from './domain/ports/episode-schedule.port';
 import { INGESTION_JOB_STATUS_PORT } from './domain/ports/ingestion-job-status.port';
+import { PICTURE_READER_PORT } from './domain/ports/picture-reader.port';
 import { SNAPSHOT_RETENTION_METRICS_PORT } from './domain/ports/snapshot-retention-metrics.port';
 import { SUPPLEMENTAL_RATINGS_PORT } from './domain/ports/supplemental-ratings.port';
 import { TITLE_CREDITS_JOB_QUEUE_PORT } from './domain/ports/title-credits-job-queue.port';
@@ -91,6 +94,7 @@ import { BullMqIngestionJobStatusAdapter } from './infrastructure/adapters/job-s
 import { MdblistAdapter } from './infrastructure/adapters/mdblist/mdblist.adapter';
 import { OmdbAdapter } from './infrastructure/adapters/omdb/omdb.adapter';
 import { BullMqTitleCreditsJobsAdapter } from './infrastructure/adapters/title-credits/bullmq-title-credits-jobs.adapter';
+import { TmdbPictureReaderAdapter } from './infrastructure/adapters/tmdb-pictures/tmdb-picture-reader.adapter';
 import { TvMazeAdapter } from './infrastructure/adapters/tvmaze/tvmaze.adapter';
 import { AnticipatedShowsGaugeObserver } from './infrastructure/metrics/anticipated-shows-gauge.observer';
 import { OtelEpisodeAlignmentMetricsAdapter } from './infrastructure/metrics/otel-episode-alignment-metrics.adapter';
@@ -139,6 +143,7 @@ import { IngestionController } from './presentation/controllers/ingestion.contro
     ConfigModule.forFeature(fixesConfig),
     ConfigModule.forFeature(omdbConfig),
     ConfigModule.forFeature(mdblistConfig),
+    ConfigModule.forFeature(tmdbConfig),
     ConfigModule.forFeature(tvmazeConfig),
     ConfigModule.forFeature(schedulerConfig),
     BullModule.registerQueue({
@@ -247,6 +252,10 @@ import { IngestionController } from './presentation/controllers/ingestion.contro
       useClass: MdblistAdapter,
     },
     {
+      provide: PICTURE_READER_PORT,
+      useClass: TmdbPictureReaderAdapter,
+    },
+    {
       provide: EPISODE_SCHEDULE_PORT,
       useClass: TvMazeAdapter,
     },
@@ -296,6 +305,7 @@ import { IngestionController } from './presentation/controllers/ingestion.contro
     BackfillMdblistRatingsPipeline,
     TitleCreditsRefreshPipeline,
     TitleStillsBackfillPipeline,
+    MovieStillsService,
     TitleStillsSyncService,
     ShowStillsService,
     TitleCreditsBackfillPipeline,

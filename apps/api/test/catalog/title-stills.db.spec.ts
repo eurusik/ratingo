@@ -137,6 +137,26 @@ describeWithDatabase('title stills on a migrated database', () => {
     await expect(repository.findVisibleBySlug(title.type, title.slug)).resolves.toEqual([SMALL]);
   });
 
+  it('keeps promo art of a movie in the document but never shows it', async () => {
+    const title = await addTitle();
+    const promo = { ...WIDE, path: '/promo.jpg', excluded: true as const };
+
+    await repository.save(title, [promo, WIDE], CHECKED_AT);
+
+    await expect(repository.findVisibleBySlug(title.type, title.slug)).resolves.toEqual([WIDE]);
+    await expect(repository.findChecked(title)).resolves.toEqual([promo, WIDE]);
+  });
+
+  it('does not show movie pictures that nobody checked for promo art', async () => {
+    const title = await addTitle();
+    await repository.save(title, [WIDE], CHECKED_AT);
+    await client`update entity_docs set schema_version = 2 where tmdb_id = ${title.tmdbId}`;
+
+    await expect(repository.findVisibleBySlug(title.type, title.slug)).resolves.toEqual([]);
+
+    await expect(ownTitlesToCheck(CHECKED_AT)).resolves.toEqual([title.mediaItemId]);
+  });
+
   it('drops a list stored in the old form and asks for it again', async () => {
     const title = await addTitle({ type: MediaType.SHOW });
     await repository.save(title, [SMALL], CHECKED_AT);

@@ -60,6 +60,7 @@ const sharedEnvKeys = {
         '{{#label}} is the placeholder from .env.example; get a free key at https://www.themoviedb.org/settings/api',
     }),
   TMDB_API_URL: Joi.string().uri().default('https://api.themoviedb.org/3'),
+  TMDB_IMAGE_URL: Joi.string().uri().default('https://image.tmdb.org/t/p'),
 
   TRAKT_CLIENT_ID: Joi.string().empty('').optional(),
   OMDB_API_KEY: Joi.string().empty('').optional(),

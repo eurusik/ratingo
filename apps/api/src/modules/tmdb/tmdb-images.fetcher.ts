@@ -5,8 +5,8 @@ import { TmdbApiException } from '@/common/exceptions/external-api.exception';
 import { ResilientHttpClient, type RetryConfig } from '@/common/http/resilient-http.client';
 import { type TitleStill } from '@/modules/shared/contracts';
 
-import { TEXTLESS_IMAGES_ONLY, TMDB_NO_LANGUAGE } from './constants/image-language.constants';
-import { toTitleStills } from './mappers/tmdb-stills.mapper';
+import { TMDB_NO_LANGUAGE } from './constants/image-language.constants';
+import { type TmdbPromoArt, toPromoArt, toTitleStills } from './mappers/tmdb-stills.mapper';
 import { type TmdbRequest } from './tmdb-person.fetcher';
 import { type TmdbImage, type TmdbImagesResponse } from './types/tmdb-api.types';
 
@@ -32,6 +32,11 @@ export interface TmdbTitleImages {
   backdrops: TmdbTitleImage[];
 }
 
+export interface TmdbMoviePictures {
+  stills: TitleStill[];
+  promoArt: TmdbPromoArt;
+}
+
 export class TmdbImagesFetcher {
   private readonly httpClient = new ResilientHttpClient(TMDB_IMAGES_RETRY_CONFIG);
 
@@ -42,26 +47,20 @@ export class TmdbImagesFetcher {
     return { posters: toTitleImages(images.posters), backdrops: toTitleImages(images.backdrops) };
   }
 
-  async getMovieStills(tmdbId: number): Promise<TitleStill[]> {
-    const { backdrops } = await this.fetchImages(tmdbId, MediaType.MOVIE, {
-      include_image_language: TEXTLESS_IMAGES_ONLY,
-    });
-    if (!backdrops) {
-      throw new TmdbApiException('Response body without backdrops', HttpStatus.BAD_GATEWAY);
+  async getMoviePictures(tmdbId: number): Promise<TmdbMoviePictures> {
+    const { backdrops, posters } = await this.fetchImages(tmdbId, MediaType.MOVIE);
+    if (!backdrops || !posters) {
+      throw new TmdbApiException('Response body without images', HttpStatus.BAD_GATEWAY);
     }
-    return toTitleStills(backdrops);
+    return { stills: toTitleStills(backdrops), promoArt: toPromoArt(backdrops, posters) };
   }
 
-  private async fetchImages(
-    tmdbId: number,
-    type: MediaType,
-    params: Record<string, string> = {},
-  ): Promise<TmdbImagesResponse> {
+  private async fetchImages(tmdbId: number, type: MediaType): Promise<TmdbImagesResponse> {
     const path = type === MediaType.MOVIE ? 'movie' : 'tv';
     try {
       const images = await this.request<TmdbImagesResponse | null>(
         `/${path}/${tmdbId}/images`,
-        params,
+        {},
         { httpClient: this.httpClient, skipLanguage: true },
       );
       return images ?? {};

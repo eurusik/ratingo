@@ -18,11 +18,12 @@ import { toVisibleStills } from '@/modules/catalog/domain/utils/title-stills.uti
 import {
   DOCUMENT_STORE,
   type IDocumentStore,
-  readStillsDocument,
+  readCheckedStills,
   TITLE_STILLS_SCHEMA_VERSION,
   toTitleStillsKey,
+  withoutExcluded,
 } from '@/modules/entity-docs/public';
-import { type TitleStill } from '@/modules/shared/contracts';
+import { type CheckedStill, type TitleStill } from '@/modules/shared/contracts';
 
 const { mediaItems } = schema;
 
@@ -48,10 +49,10 @@ export class DrizzleTitleStillsRepository implements ITitleStillsRepository {
     private readonly documents: IDocumentStore,
   ) {}
 
-  async save(title: StillsOwner, stills: readonly TitleStill[], checkedAt: Date): Promise<void> {
+  async save(title: StillsOwner, stills: readonly CheckedStill[], checkedAt: Date): Promise<void> {
     await this.documents.put({
       key: toTitleStillsKey(title),
-      schemaVersion: TITLE_STILLS_SCHEMA_VERSION,
+      schemaVersion: TITLE_STILLS_SCHEMA_VERSION[title.type],
       body: stills,
       fetchedAt: checkedAt,
     });
@@ -67,15 +68,19 @@ export class DrizzleTitleStillsRepository implements ITitleStillsRepository {
     );
   }
 
+  async findChecked(title: StillsOwner): Promise<CheckedStill[] | null> {
+    const document = await this.documents.get(toTitleStillsKey(title));
+    return document && readCheckedStills(title.type, document);
+  }
+
   async findVisible(title: StoredTitleStills): Promise<TitleStill[]> {
     if (title.stillsCheckedAt === null) return [];
-    const document = await this.documents.get(toTitleStillsKey(title));
-    const stills = document && readStillsDocument(document.schemaVersion, document.body);
+    const stills = await this.findChecked(title);
     if (stills === null) {
       await this.askToCheckAgain(title.mediaItemId);
       return [];
     }
-    return toVisibleStills(stills, title);
+    return toVisibleStills(withoutExcluded(stills), title);
   }
 
   async findVisibleBySlug(type: MediaType, slug: string): Promise<TitleStill[] | null> {

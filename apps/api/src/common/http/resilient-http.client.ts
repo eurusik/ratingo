@@ -266,6 +266,12 @@ export class ResilientHttpClient {
     return this.request(url, options, async (response) => (await response.json()) as T);
   }
 
+  async fetchBytes(url: string, options: RequestInit = {}): Promise<FetchResult<Buffer>> {
+    return this.request(url, options, async (response) =>
+      Buffer.from(await response.arrayBuffer()),
+    );
+  }
+
   async send(url: string, options: RequestInit): Promise<FetchResult<null>> {
     return this.request(url, options, async (response) => {
       await response.body?.cancel();

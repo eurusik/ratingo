@@ -2,7 +2,7 @@ import * as fc from 'fast-check';
 
 import { type TmdbImage } from '../types/tmdb-api.types';
 
-import { MAX_TITLE_STILLS, MIN_STILL_WIDTH, toTitleStills } from './tmdb-stills.mapper';
+import { MAX_TITLE_STILLS, MIN_STILL_WIDTH, toPromoArt, toTitleStills } from './tmdb-stills.mapper';
 
 const backdrop = (file_path: string, overrides: Partial<TmdbImage> = {}): TmdbImage => ({
   file_path,
@@ -57,6 +57,41 @@ describe('toTitleStills', () => {
         expect(stills).toEqual(toTitleStills([...backdrops].reverse()));
         expect(stills.length).toBeLessThanOrEqual(MAX_TITLE_STILLS);
         expect(new Set(stills.map(({ path }) => path)).size).toBe(stills.length);
+      }),
+    );
+  });
+});
+
+describe('toPromoArt', () => {
+  it('takes backdrops with a title and every poster, the best rated first', () => {
+    const backdrops = [
+      backdrop('/plain.jpg'),
+      backdrop('/no-language.jpg', { iso_639_1: 'xx' }),
+      backdrop('/uk.jpg', { iso_639_1: 'uk', vote_average: 4, width: 700 }),
+      backdrop('/en.jpg', { iso_639_1: 'en', vote_average: 8 }),
+    ];
+    const posters = [backdrop('/poster.jpg', { vote_average: 1 }), backdrop('/best-poster.jpg')];
+
+    expect(toPromoArt(backdrops, posters)).toEqual({
+      titledBackdrops: ['/en.jpg', '/uk.jpg'],
+      posters: ['/best-poster.jpg', '/poster.jpg'],
+    });
+  });
+
+  it('never calls one picture both a possible frame and promo art', () => {
+    const uniqueBackdrops = fc.uniqueArray(anyBackdrop, {
+      selector: ({ file_path }) => file_path,
+      maxLength: 400,
+    });
+
+    fc.assert(
+      fc.property(uniqueBackdrops, (backdrops) => {
+        const stills = new Set(toTitleStills(backdrops).map(({ path }) => path));
+        const { titledBackdrops, posters } = toPromoArt(backdrops, backdrops);
+
+        expect(titledBackdrops.some((path) => stills.has(path))).toBe(false);
+        expect(titledBackdrops.length).toBeLessThanOrEqual(80);
+        expect(posters.length).toBeLessThanOrEqual(60);
       }),
     );
   });

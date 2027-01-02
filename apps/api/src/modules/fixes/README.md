@@ -108,7 +108,7 @@ The tagline is a text. The rest are **facts**: `FACT_FIELDS` holds their checks,
 
 ## Stills
 
-The stills of a title are a stored document (`entity-docs`), written by a sync as TMDB sends them (see Stills in the catalog README). `arrangeStills` leaves the current backdrops of the page out of `shown`, as the site does, so both count the same stills. A moderator can only hide one. The override is about one still: `field = 'media.stills'`, `item_key = 'tmdb:<path>'` and the value `hidden`.
+The stills of a title are a stored document (`entity-docs`), written by a sync (see Stills in the catalog README, also for the promo art that is left out before a moderator sees the list). `arrangeStills` leaves the current backdrops of the page out of `shown`, as the site does, so both count the same stills. A moderator can only hide one. The override is about one still: `field = 'media.stills'`, `item_key = 'tmdb:<path>'` and the value `hidden`.
 
 `media_items.hidden_stills` keeps the hidden paths, `NULL` when there are none, so the public endpoint leaves them out without a join. It is always computed from the overrides. A sync never touches it, and the nightly check repairs it when it differs.
 

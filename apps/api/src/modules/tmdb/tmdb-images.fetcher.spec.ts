@@ -35,19 +35,26 @@ describe('TmdbImagesFetcher', () => {
     expect(images.backdrops).toEqual([]);
   });
 
-  it('asks only for pictures without text when it needs stills', async () => {
+  it('takes the pictures of a movie apart: possible frames, backdrops with a title, posters', async () => {
     const request = jest.fn().mockResolvedValue({
       backdrops: [image('/still.jpg', null), image('/with-title.jpg', 'en')],
+      posters: [image('/poster.jpg', 'uk'), image('/plain-poster.jpg', null)],
     });
 
-    const stills = await new TmdbImagesFetcher(request).getMovieStills(550);
+    const pictures = await new TmdbImagesFetcher(request).getMoviePictures(550);
 
     expect(request).toHaveBeenCalledWith(
       '/movie/550/images',
-      { include_image_language: 'null' },
+      {},
       expect.objectContaining({ skipLanguage: true }),
     );
-    expect(stills).toEqual([{ path: '/still.jpg', width: 2000, height: 3000, episode: null }]);
+    expect(pictures).toEqual({
+      stills: [{ path: '/still.jpg', width: 2000, height: 3000, episode: null }],
+      promoArt: {
+        titledBackdrops: ['/with-title.jpg'],
+        posters: ['/plain-poster.jpg', '/poster.jpg'],
+      },
+    });
   });
 
   it('counts the outdated Moldavian code as Romanian', async () => {
@@ -87,16 +94,22 @@ describe('TmdbImagesFetcher', () => {
       .fn()
       .mockRejectedValue(new TmdbApiException('not found', HttpStatus.NOT_FOUND));
 
-    await expect(new TmdbImagesFetcher(request).getMovieStills(1)).resolves.toEqual([]);
+    await expect(new TmdbImagesFetcher(request).getMoviePictures(1)).resolves.toEqual({
+      stills: [],
+      promoArt: { titledBackdrops: [], posters: [] },
+    });
   });
 
-  it.each([null, {}])('does not take the answer %p for a title without stills', async (answer) => {
-    const request = jest.fn().mockResolvedValue(answer);
+  it.each([null, {}, { backdrops: [] }])(
+    'does not take the answer %j for a title without stills',
+    async (answer) => {
+      const request = jest.fn().mockResolvedValue(answer);
 
-    await expect(new TmdbImagesFetcher(request).getMovieStills(1)).rejects.toThrow(
-      TmdbApiException,
-    );
-  });
+      await expect(new TmdbImagesFetcher(request).getMoviePictures(1)).rejects.toThrow(
+        TmdbApiException,
+      );
+    },
+  );
 
   it('does not hide other failures', async () => {
     const failure = new TmdbApiException('rate limited', HttpStatus.TOO_MANY_REQUESTS);
