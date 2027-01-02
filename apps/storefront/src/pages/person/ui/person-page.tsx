@@ -1,3 +1,4 @@
+import { connection } from 'next/server';
 import type { Visitor } from '@ratingo/web-core/visitor';
 import { JsonLd } from '@/shared/lib';
 import { resolvePerson } from '../api/resolve-person';
@@ -12,6 +13,7 @@ interface PersonPageProps {
 
 export async function PersonPage({ param, visitor }: PersonPageProps) {
   const person = await resolvePerson(param, visitor);
+  await connection();
   const renderedAt = new Date();
 
   return (

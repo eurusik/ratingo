@@ -3,6 +3,7 @@ import { UNMATCHED_ROUTE } from '@ratingo/node-telemetry';
 import type { Instrumentation } from 'next';
 
 import { METER_NAME, MISSING_LABEL, REQUEST_ERRORS_METRIC } from './constants';
+import { runOutsideRender } from './outside-render';
 
 type RequestErrorContext = Parameters<Instrumentation.onRequestError>[2];
 
@@ -28,5 +29,5 @@ export function recordRequestError(
   context: RequestErrorContext,
   counter: Counter = getErrorCounter(),
 ): void {
-  counter.add(1, requestErrorAttributes(context));
+  runOutsideRender(() => counter.add(1, requestErrorAttributes(context)));
 }

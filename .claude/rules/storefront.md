@@ -28,6 +28,11 @@ paths:
 - ISR `initialData` needs `initialDataUpdatedAt`, otherwise the client treats stale data as fresh
 - Keep `next.config` cache keys and ISR variants bounded: every distinct key is held in memory or on disk, and crawlers hit them all
 
+## Time during a prerender
+- Routes with `prefetch = 'partial'` are also prerendered on the server while a visitor is on the page. Reading the clock there (`new Date()`, `Date.now()`, a default `now` argument) stops the prerender and logs "encountered the unstable value". A server component loads its data, calls `await connection()` and only then reads the time
+- Next reports only the first such read of a prerender, so after fixing one open the page on a freshly started server and look at the log again
+- Telemetry and logs need the clock at any moment, so they run through `runOutsideRender` (`shared/telemetry`): Next takes span starts and its own `console` out of the render, but not span ends and not the `console` we replace
+
 ## Cache coherence
 - After a mutation invalidate the broad list prefix, not only the item key
 - Clear user-scoped caches on logout and when the user switches

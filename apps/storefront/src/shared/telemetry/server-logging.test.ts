@@ -1,3 +1,5 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
+
 import { metrics } from '@opentelemetry/api';
 import { MeterProvider, MetricReader } from '@opentelemetry/sdk-metrics';
 import {
@@ -47,6 +49,21 @@ describe('captureConsole', () => {
       error_message: 'fetch failed',
     });
     expect(records()[0].error_stack).toContain('at render (page.js:2:2)');
+  });
+
+  it('never reads the clock inside the render that logs', () => {
+    const render = new AsyncLocalStorage<string>();
+    const clockReadsIn: (string | undefined)[] = [];
+    const now = () => {
+      clockReadsIn.push(render.getStore());
+      return new Date();
+    };
+    const target = { ...console };
+    captureConsole(createStructuredLogger(SETTINGS, { write: jest.fn() }, now), target);
+
+    render.run('prerender', () => target.warn('slow'));
+
+    expect(clockReadsIn).toEqual([undefined]);
   });
 
   it('maps log, warn and debug onto info, warn and the level filter', () => {
