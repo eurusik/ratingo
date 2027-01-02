@@ -2,8 +2,9 @@ import { Inject, Injectable } from '@nestjs/common';
 
 import {
   DOCUMENT_STORE,
-  readStillsDocument,
+  readCheckedStills,
   toTitleStillsKey,
+  withoutExcluded,
   type IDocumentStore,
 } from '@/modules/entity-docs/public';
 import type { TitleIdentity } from '@/modules/fixes/domain/entities/title-identity.entity';
@@ -19,6 +20,6 @@ export class StoredTitleStillsAdapter implements ITitleStillsPort {
 
   async listStills(title: TitleIdentity): Promise<TitleStill[]> {
     const document = await this.documents.get(toTitleStillsKey(title));
-    return (document && readStillsDocument(document.schemaVersion, document.body)) ?? [];
+    return withoutExcluded((document && readCheckedStills(title.type, document)) ?? []);
   }
 }

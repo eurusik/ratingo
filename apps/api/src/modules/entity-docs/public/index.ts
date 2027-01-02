@@ -5,8 +5,9 @@ export {
 export { type EntityDocKey, type EntityDocToStore } from '../domain/entities/entity-doc';
 export { DOCUMENT_STORE, type IDocumentStore } from '../domain/ports/document-store.port';
 export {
-  readStillsDocument,
+  readCheckedStills,
   TITLE_STILLS_SCHEMA_VERSION,
   toTitleStillsKey,
+  withoutExcluded,
 } from '../domain/utils/title-stills-document';
 export { EntityDocsModule } from '../entity-docs.module';

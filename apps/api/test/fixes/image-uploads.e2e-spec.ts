@@ -16,10 +16,7 @@ import { IMAGE_STORE_PORT } from '../../src/modules/fixes/domain/ports/image-sto
 import { IMAGE_UPLOAD_REPOSITORY } from '../../src/modules/fixes/domain/repositories/image-upload.repository.interface';
 import { IMAGE_REPOSITORY } from '../../src/modules/fixes/domain/repositories/image.repository.interface';
 import { createImageStore } from '../../src/modules/fixes/infrastructure/adapters/image-store.factory';
-import {
-  loadSharp,
-  type SharpLibrary,
-} from '../../src/modules/fixes/infrastructure/adapters/load-sharp';
+import { loadSharp, type SharpLibrary } from '../../src/common/utils/load-sharp';
 import { SharpImageProcessorAdapter } from '../../src/modules/fixes/infrastructure/adapters/sharp-image-processor.adapter';
 import { ImageUploadsController } from '../../src/modules/fixes/presentation/controllers/image-uploads.controller';
 import { MediaImagesController } from '../../src/modules/fixes/presentation/controllers/media-images.controller';

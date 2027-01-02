@@ -19,16 +19,16 @@ function build() {
     save: jest.fn().mockResolvedValue(undefined),
   };
   const queue = { addBulk: jest.fn().mockResolvedValue([]) };
-  const images = { getMovieStills: jest.fn().mockResolvedValue([STILL]) };
+  const movieStills = { fetch: jest.fn().mockResolvedValue([STILL]) };
   const showStills = { fetch: jest.fn().mockResolvedValue([EPISODE_STILL]) };
   const pipeline = new TitleStillsBackfillPipeline(
     titleStills as never,
     queue as never,
-    { images } as never,
+    movieStills as never,
     showStills as never,
     { now: () => NOW },
   );
-  return { titleStills, queue, images, showStills, pipeline };
+  return { titleStills, queue, movieStills, showStills, pipeline };
 }
 
 describe('TitleStillsBackfillPipeline', () => {
@@ -39,7 +39,7 @@ describe('TitleStillsBackfillPipeline', () => {
 
     expect(titleStills.findTitlesToCheck).toHaveBeenCalledWith(
       new Date('2026-07-14T02:45:00Z'),
-      20_000,
+      5000,
     );
     expect(queue.addBulk.mock.calls[0][0]).toEqual([
       {
@@ -64,13 +64,13 @@ describe('TitleStillsBackfillPipeline', () => {
   });
 
   it('takes pictures of a movie and episode stills of a show', async () => {
-    const { titleStills, images, showStills, pipeline } = build();
+    const { titleStills, movieStills, showStills, pipeline } = build();
 
     await pipeline.processItem(MOVIE);
     await pipeline.processItem(SHOW);
 
-    expect(images.getMovieStills).toHaveBeenCalledTimes(1);
-    expect(images.getMovieStills).toHaveBeenCalledWith(27205);
+    expect(movieStills.fetch).toHaveBeenCalledTimes(1);
+    expect(movieStills.fetch).toHaveBeenCalledWith(27205);
     expect(showStills.fetch).toHaveBeenCalledWith(27205);
     expect(titleStills.save).toHaveBeenNthCalledWith(1, MOVIE, [STILL], NOW);
     expect(titleStills.save).toHaveBeenNthCalledWith(2, SHOW, [EPISODE_STILL], NOW);
@@ -85,9 +85,18 @@ describe('TitleStillsBackfillPipeline', () => {
     expect(titleStills.save).toHaveBeenCalledWith(SHOW, [], NOW);
   });
 
+  it('leaves a movie unchecked when its pictures cannot be compared', async () => {
+    const { titleStills, movieStills, pipeline } = build();
+    movieStills.fetch.mockResolvedValue(null);
+
+    await pipeline.processItem(MOVIE);
+
+    expect(titleStills.save).not.toHaveBeenCalled();
+  });
+
   it('saves nothing when TMDB fails, so the job runs again', async () => {
-    const { titleStills, images, showStills, pipeline } = build();
-    images.getMovieStills.mockRejectedValue(new Error('TMDB is down'));
+    const { titleStills, movieStills, showStills, pipeline } = build();
+    movieStills.fetch.mockRejectedValue(new Error('TMDB is down'));
     showStills.fetch.mockRejectedValue(new Error('TMDB is down'));
 
     await expect(pipeline.processItem(MOVIE)).rejects.toThrow('TMDB is down');

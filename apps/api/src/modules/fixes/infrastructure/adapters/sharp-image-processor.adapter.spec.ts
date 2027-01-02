@@ -2,7 +2,7 @@ import { Logger } from '@nestjs/common';
 
 import type { Color, Region } from 'sharp';
 
-import * as loader from './load-sharp';
+import * as loader from '@/common/utils/load-sharp';
 import { SharpImageProcessorAdapter } from './sharp-image-processor.adapter';
 
 const RED = { r: 255, g: 0, b: 0 };

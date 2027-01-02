@@ -9,3 +9,7 @@ export interface TitleStill {
   height: number | null;
   episode: StillEpisode | null;
 }
+
+export interface CheckedStill extends TitleStill {
+  excluded?: true;
+}

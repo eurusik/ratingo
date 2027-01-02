@@ -1,11 +1,16 @@
 import { MediaType } from '@/common/enums/media-type.enum';
 import { type PairedTmdbSeasons } from '@/modules/ingestion/domain/models/episode-sources.model';
-import { type NormalizedMedia, type TitleStill } from '@/modules/shared/contracts';
+import {
+  type CheckedStill,
+  type NormalizedMedia,
+  type TitleStill,
+} from '@/modules/shared/contracts';
 
 import { TitleStillsSyncService } from './title-stills-sync.service';
 
 const NOW = new Date('2027-01-01T12:00:00Z');
 const STILL: TitleStill = { path: '/still.jpg', width: 3840, height: 2160, episode: null };
+const PROMO: CheckedStill = { ...STILL, path: '/promo.jpg', excluded: true };
 const EPISODE_STILL: TitleStill = {
   path: '/episode.jpg',
   width: null,
@@ -20,34 +25,76 @@ const show = { type: MediaType.SHOW, externalIds: { tmdbId: 1399 } } as Normaliz
 
 function build() {
   const save = jest.fn().mockResolvedValue(undefined);
+  const findChecked = jest.fn().mockResolvedValue(null);
+  const movieStills = { fetch: jest.fn().mockResolvedValue([STILL, PROMO]) };
   const showStills = {
     fetch: jest.fn().mockResolvedValue([EPISODE_STILL]),
     collect: jest.fn().mockReturnValue([EPISODE_STILL]),
   };
-  const sync = new TitleStillsSyncService({ save } as never, showStills as never, {
-    now: () => NOW,
-  });
-  return { save, showStills, sync };
+  const sync = new TitleStillsSyncService(
+    { save, findChecked } as never,
+    movieStills as never,
+    showStills as never,
+    { now: () => NOW },
+  );
+  return { save, findChecked, movieStills, showStills, sync };
 }
 
 describe('TitleStillsSyncService', () => {
-  it.each([[[STILL]], [[]]])('saves the stills that came with a movie: %j', async (stills) => {
-    const { save, sync } = build();
+  it('checks the pictures of a movie that has no list yet', async () => {
+    const { save, movieStills, sync } = build();
 
-    await sync.saveFetched(movie(stills), 'm-1', null);
+    await sync.saveFetched(movie([STILL]), 'm-1', null);
 
+    expect(movieStills.fetch).toHaveBeenCalledWith(550);
     expect(save).toHaveBeenCalledWith(
       { mediaItemId: 'm-1', tmdbId: 550, type: MediaType.MOVIE },
-      stills,
+      [STILL, PROMO],
       NOW,
     );
   });
 
+  it('checks a movie again when TMDB has a new picture', async () => {
+    const { save, findChecked, movieStills, sync } = build();
+    findChecked.mockResolvedValue([STILL, PROMO]);
+
+    await sync.saveFetched(movie([STILL, { ...STILL, path: '/new.jpg' }]), 'm-1', null);
+
+    expect(movieStills.fetch).toHaveBeenCalledTimes(1);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['the same pictures', [STILL, PROMO]],
+    ['one picture less', [PROMO]],
+    ['no pictures', []],
+  ])('does not check a movie again when TMDB has %s', async (_, fromTmdb) => {
+    const { save, findChecked, movieStills, sync } = build();
+    findChecked.mockResolvedValue([STILL, PROMO]);
+
+    await sync.saveFetched(movie(fromTmdb), 'm-1', null);
+
+    expect(movieStills.fetch).not.toHaveBeenCalled();
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it('keeps the stored list when the pictures of a movie could not be checked', async () => {
+    const { save, movieStills, sync } = build();
+    movieStills.fetch.mockResolvedValueOnce(null);
+    await sync.saveFetched(movie([STILL]), 'm-1', null);
+
+    movieStills.fetch.mockRejectedValueOnce(new Error('TMDB picture did not load'));
+    await expect(sync.saveFetched(movie([STILL]), 'm-1', null)).resolves.toBeUndefined();
+
+    expect(save).not.toHaveBeenCalled();
+  });
+
   it('keeps the stored stills of a movie when the answer carried none', async () => {
-    const { save, sync } = build();
+    const { save, movieStills, sync } = build();
 
     await sync.saveFetched(movie(), 'm-1', null);
 
+    expect(movieStills.fetch).not.toHaveBeenCalled();
     expect(save).not.toHaveBeenCalled();
   });
 

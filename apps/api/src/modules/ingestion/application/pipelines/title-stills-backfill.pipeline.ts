@@ -11,21 +11,21 @@ import {
   type StillsOwner,
   TITLE_STILLS_REPOSITORY,
 } from '@/modules/catalog/public';
+import { MovieStillsService } from '@/modules/ingestion/application/services/movie-stills.service';
 import { ShowStillsService } from '@/modules/ingestion/application/services/show-stills.service';
 import {
   TITLE_STILLS_ENQUEUE_CHUNK_SIZE,
   TITLE_STILLS_JOB_PRIORITY,
   TITLE_STILLS_REFRESH_DAYS,
+  TITLE_STILLS_RUN_CAP,
 } from '@/modules/ingestion/domain/constants/title-stills.constants';
 import { buildTitleStillsBackfillJobId } from '@/modules/ingestion/domain/job-ids';
-import { TMDB_BACKFILL_RUN_CAP } from '@/modules/ingestion/ingestion.constants';
 import { CLOCK_PORT, type IClockPort } from '@/modules/shared/clock';
 import {
   BACKFILL_QUEUE,
   type BackfillTitleStillsJobData,
   IngestionJob,
 } from '@/modules/shared/contracts';
-import { TmdbAdapter } from '@/modules/tmdb/public';
 
 @Injectable()
 export class TitleStillsBackfillPipeline {
@@ -36,7 +36,7 @@ export class TitleStillsBackfillPipeline {
     private readonly titleStills: ITitleStillsStore,
     @InjectQueue(BACKFILL_QUEUE)
     private readonly queue: Queue,
-    private readonly tmdbAdapter: TmdbAdapter,
+    private readonly movieStills: MovieStillsService,
     private readonly showStills: ShowStillsService,
     @Inject(CLOCK_PORT)
     private readonly clock: IClockPort,
@@ -46,7 +46,7 @@ export class TitleStillsBackfillPipeline {
     const now = this.clock.now();
     const titles = await this.titleStills.findTitlesToCheck(
       addUtcDays(now, -TITLE_STILLS_REFRESH_DAYS),
-      TMDB_BACKFILL_RUN_CAP,
+      TITLE_STILLS_RUN_CAP,
     );
     const day = formatUtcDayId(now);
     for (const chunk of chunksOf(titles, TITLE_STILLS_ENQUEUE_CHUNK_SIZE)) {
@@ -55,15 +55,16 @@ export class TitleStillsBackfillPipeline {
     this.logger.log({
       message: 'ingestion.title_stills_backfill.queued',
       titlesQueued: titles.length,
-      hitRunCap: titles.length >= TMDB_BACKFILL_RUN_CAP,
+      hitRunCap: titles.length >= TITLE_STILLS_RUN_CAP,
     });
   }
 
   async processItem(title: BackfillTitleStillsJobData): Promise<void> {
     const stills =
       title.type === MediaType.MOVIE
-        ? await this.tmdbAdapter.images.getMovieStills(title.tmdbId)
+        ? await this.movieStills.fetch(title.tmdbId)
         : await this.showStills.fetch(title.tmdbId);
+    if (stills === null) return;
     await this.titleStills.save(title, stills, this.clock.now());
   }
 }
